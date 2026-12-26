@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.game;
 
+import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.core.Box;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.TeamColor;
@@ -13,6 +14,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -53,10 +55,10 @@ public final class Scan {
                 containers(level, level.getChunk(cx, cz), match, area, found);
             }
         }
-        for (PostKind kind : List.of(PostKind.DUNGEON, PostKind.BANNER)) {
+        for (PostKind kind : List.of(PostKind.DUNGEON, PostKind.BANNER, PostKind.GENERATOR)) {
             BlockPos post = Posts.pos(team, kind);
             if (post != null && !reachable(level, area, post)) {
-                found.add(new Finding("kulesavasi:" + (kind == PostKind.DUNGEON ? "dungeon_marker" : "banner_stand") + CLOSED_IN, post));
+                found.add(new Finding(BuiltInRegistries.BLOCK.getKey(ModBlocks.of(kind)) + CLOSED_IN, post));
             }
         }
         AABB space = new AABB(area.minX(), area.minY(), area.minZ(), area.maxX() + 1, area.maxY() + 1, area.maxZ() + 1);

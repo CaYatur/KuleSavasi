@@ -33,6 +33,7 @@ public final class ModPayloads {
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
         registrar.playToClient(LinesPayload.TYPE, LinesPayload.CODEC);
+        registrar.playToClient(ScreenPayload.TYPE, ScreenPayload.CODEC);
     }
 
     /** Yalnız değişen bilgi gönderilir. */

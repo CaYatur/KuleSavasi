@@ -125,6 +125,21 @@ public final class Lines {
                 lines.add(text("banner.stolen").withStyle(ChatFormatting.RED));
             }
         }
+        for (TeamState team : match.teams()) {
+            BlockPos generator = Posts.pos(team, PostKind.GENERATOR);
+            boolean close = generator != null && self.alive() && player.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(generator)) < 9;
+            boolean own = team.color() == self.team();
+            if (own && team.generatorDown() > 0) {
+                lines.add(text("generator.down", clock(team.generatorDown())).withStyle(ChatFormatting.RED));
+            }
+            if (close && team.generatorWork() > 0) {
+                int need = own ? match.rules().generatorFix : match.rules().generatorBreak;
+                lines.add(text(own ? "generator.fixing" : "generator.breaking", percent(team.generatorWork(), need)).withStyle(ChatFormatting.GOLD));
+            }
+        }
+        for (BlockPos mark : game.traps().effects().marks(match, self.team())) {
+            lines.add(text("mark", mark.toShortString()).withStyle(ChatFormatting.RED));
+        }
         if (match.idleOpen()) {
             Component holder = match.idleHolder() == null ? Component.literal("-") : GameService.teamName(match.team(match.idleHolder()));
             lines.add(text("idle", holder, percent(match.idleTicks(), match.rules().idleHold)).withStyle(ChatFormatting.YELLOW));

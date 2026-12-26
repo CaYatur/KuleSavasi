@@ -2,6 +2,8 @@ package com.cayadev.kulesavasi.item;
 
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.trap.LinkerItem;
+import com.cayadev.kulesavasi.trap.RemoteItem;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
@@ -31,6 +33,9 @@ public final class ModItems {
     public static final DeferredItem<Item> DOG_TAG = ITEMS.registerItem("dog_tag", Item::new);
     public static final DeferredItem<Item> TEAM_BANNER = ITEMS.registerItem("team_banner", Item::new);
 
+    public static final DeferredItem<LinkerItem> LINKER = ITEMS.registerItem("trap_linker", properties -> new LinkerItem(properties.stacksTo(1)));
+    public static final DeferredItem<RemoteItem> REMOTE = ITEMS.registerItem("trap_remote", properties -> new RemoteItem(properties.stacksTo(1)));
+
     private ModItems() {
     }
 
@@ -43,6 +48,11 @@ public final class ModItems {
 
     private static DeferredItem<Item> armor(String name, ArmorType type) {
         return ITEMS.registerItem(name, properties -> new Item(properties.humanoidArmor(MATERIAL, type)));
+    }
+
+    /** Sahte silah sesi de gerçek silahla aynı sesi çalar. */
+    public static net.minecraft.sounds.SoundEvent gunSound() {
+        return net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST;
     }
 
     public static boolean isTeamArmor(ItemStack stack) {

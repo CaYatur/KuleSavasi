@@ -63,6 +63,7 @@ final class KuleScreen extends Screen {
                 if (hud.inMatch()) {
                     rows.add(row(hud.ready() ? send("kulesavasi.menu.unready", "hazir iptal", false) : send("kulesavasi.menu.ready", "hazir", true)));
                     rows.add(row(send("kulesavasi.menu.spawn", "dogus", true), send("kulesavasi.menu.chest", "sandik", true)));
+                    rows.add(row(page("tuzaklar", true)));
                     rows.add(borders());
                 }
                 if (hud.organizer()) {

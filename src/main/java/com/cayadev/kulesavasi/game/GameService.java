@@ -19,6 +19,8 @@ import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import com.cayadev.kulesavasi.trap.TrapPlan;
+import com.cayadev.kulesavasi.trap.Traps;
 import com.cayadev.kulesavasi.core.Vote;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -67,6 +69,7 @@ public final class GameService {
     private final Backups backups;
     private final MatchLog log;
     private final BattleField field;
+    private final Traps traps;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -81,6 +84,7 @@ public final class GameService {
         this.players = new Players(this);
         this.boundaries = new Boundaries(this);
         this.field = new BattleField(this);
+        this.traps = new Traps(this);
     }
 
     /** Sunucu çalışmıyorsa null. */
@@ -110,6 +114,10 @@ public final class GameService {
 
     public Backups backups() {
         return backups;
+    }
+
+    public Traps traps() {
+        return traps;
     }
 
     public BattleField field() {
@@ -160,6 +168,7 @@ public final class GameService {
     /** Yarıda kalan işleri sürdürür. */
     private void resume() {
         backups.queueOldArenas();
+        traps.effects().temps().recover();
         Match match = match();
         if (match == null) {
             return;
@@ -206,6 +215,7 @@ public final class GameService {
     @SubscribeEvent
     public static void onStopping(ServerStoppingEvent event) {
         if (instance != null) {
+            instance.traps.trial().finish();
             instance.save();
             instance.backups.close();
         }
@@ -214,6 +224,7 @@ public final class GameService {
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent event) {
         instance = null;
+        Traps.serverStopped();
         Context.reset();
     }
 
@@ -221,6 +232,7 @@ public final class GameService {
     public static void onLevelSave(LevelEvent.Save event) {
         if (instance != null && event.getLevel() instanceof ServerLevel level && WorldGuard.isArena(level)) {
             instance.save();
+            instance.traps.effects().temps().saved();
         }
     }
 
@@ -294,6 +306,9 @@ public final class GameService {
 
     /** Maçı siler, herkesi maçtan önceki yerine döndürür. Arena ve kuleler dünyada kalır. */
     public void closeMatch() {
+        if (match() != null && match().phase() != Phase.LOBBY) {
+            traps.reset();
+        }
         state.setMatch(null);
         builder = null;
         wallDrop = null;
@@ -334,6 +349,7 @@ public final class GameService {
             }
             match.tick();
             field.tick(match);
+            traps.tick(match);
             handleEvents(match);
             if (match.phase().running() && server.getTickCount() % 20 == 0) {
                 for (TeamState team : match.teams()) {
@@ -396,6 +412,7 @@ public final class GameService {
                     if (player != null) {
                         players.bringBack(player, match, who);
                     }
+                    traps.respawned(id);
                 }
                 case MatchEvent.PlayerDowned(UUID id, UUID downer, TeamColor by, boolean trap) -> {
                     PlayerState who = match.player(id);
@@ -462,6 +479,13 @@ public final class GameService {
                     }
                 }
                 case MatchEvent.RelicChanged(Relic relic, Relic.State from, UUID by) -> onRelic(match, relic, from, by);
+                case MatchEvent.GeneratorChanged(TeamColor color, boolean works, UUID by) -> {
+                    broadcast(Component.translatable(works ? by == null ? "kulesavasi.generator.back" : "kulesavasi.generator.fixed" : "kulesavasi.generator.broken",
+                            teamName(match.team(color)), match.rules().generatorDown / 20).withStyle(works ? ChatFormatting.GREEN : ChatFormatting.GOLD));
+                    if (!works) {
+                        log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.generator", "", match.team(color).name(), match.player(by).name());
+                    }
+                }
                 case MatchEvent.Paused() -> {
                     field.freezeWorld(true);
                     announce(Component.translatable("kulesavasi.paused").withStyle(ChatFormatting.AQUA), Component.translatable("kulesavasi.paused.hint"));
@@ -521,11 +545,14 @@ public final class GameService {
             case COUNTDOWN -> {
                 match.setRules(KuleConfig.rules());
                 match.setOptions(KuleConfig.options());
+                traps.trial().finish();
                 control(match);
             }
             case OPENING -> {
                 builder = null;
                 players.fillKitChests(match);
+                TrapPlan.save(this, match);
+                traps.refill(match);
                 for (PlayerState state : match.players()) {
                     for (TeamState team : match.teams()) {
                         if (team.color() == state.team()) {
@@ -538,7 +565,10 @@ public final class GameService {
                 announce(Component.translatable("kulesavasi.phase.opening"), Component.empty());
             }
             case BATTLE -> announce(Component.translatable("kulesavasi.phase.battle").withStyle(ChatFormatting.RED), Component.empty());
-            case ENDED -> backups.take("raunt-sonu", this::reportBackup);
+            case ENDED -> {
+                traps.reset();
+                backups.take("raunt-sonu", this::reportBackup);
+            }
             default -> {
             }
         }

@@ -122,6 +122,19 @@ public final class KuleConfig {
         time("resume_countdown", "Durdurmadan sonra geri sayım", 5, 1, 60, (rules, value) -> rules.resumeCountdown = value);
         time("stuck_time", "Hapis tuzağında kalan bu süreden sonra hak harcayıp çıkabilir", 120, 10, 1800, (rules, value) -> rules.stuckTime = value);
         BENCH_TIME = B.comment("Zırh tezgâhının bir parçayı sıfırdan tam onarma süresi").defineInRange("armor_bench_time", 600, 10, 7200);
+        B.pop().push("traps");
+        count("charges", "Çekirdeğin raunt başına çalışma sayısı", 3, 1, 50, (rules, value) -> rules.trapCharges = value);
+        time("recharge", "Çekirdeğin iki çalışması arasındaki süre", 20, 1, 600, (rules, value) -> rules.trapRecharge = value);
+        count("max_cores", "Takım başına çekirdek sınırı", 256, 1, 1024, (rules, value) -> rules.maxCores = value);
+        flag("need_generator", "Parçalar kule jeneratörüyle çalışır", true, (rules, value) -> rules.trapsNeedGenerator = value);
+        time("generator_break", "Rakibin jeneratörü bozma süresi", 8, 1, 120, (rules, value) -> rules.generatorBreak = value);
+        time("generator_fix", "Sahibinin onarma süresi", 20, 1, 300, (rules, value) -> rules.generatorFix = value);
+        time("generator_down", "Bozulan jeneratörün kapalı kaldığı süre", 180, 5, 1800, (rules, value) -> rules.generatorDown = value);
+        time("generator_safe", "Bozulduktan sonra yeniden bozulamadığı süre", 600, 0, 3600, (rules, value) -> rules.generatorSafe = value);
+        B.pop().push("explosives");
+        count("big_per_round", "Takım başına rauntta büyük TNT", 4, 0, 200, (rules, value) -> rules.bigBlasts = value);
+        count("fire_per_round", "Takım başına rauntta ateş TNT'si", 8, 0, 200, (rules, value) -> rules.fireBlasts = value);
+        flag("breacher", "Kule delici: tek bir sağlam bloğu kırar", false, (rules, value) -> rules.breacher = value);
         B.pop();
     }
 

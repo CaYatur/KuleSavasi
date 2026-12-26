@@ -33,7 +33,8 @@ public final class Hands {
         if (state == null) {
             return Reason.ALLOWED;
         }
-        return state.dead() ? Reason.DEAD : !state.alive() ? Reason.DOWN : match.paused() ? Reason.PAUSED : Reason.ALLOWED;
+        return state.dead() ? Reason.DEAD : !state.alive() ? Reason.DOWN : match.paused() ? Reason.PAUSED
+                : game.traps().effects().locked(entity.getUUID()) ? Reason.ITEM_LOCKED : Reason.ALLOWED;
     }
 
     private static boolean stop(Entity entity) {
@@ -68,7 +69,7 @@ public final class Hands {
     /** Atılan eşya dünyaya girmez, geri konur; yoksa kaybolurdu. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onToss(ItemTossEvent event) {
-        if (stop(event.getPlayer())) {
+        if (tied(event.getPlayer()) != Reason.ITEM_LOCKED && stop(event.getPlayer())) {
             event.setCanceled(true);
             event.getPlayer().getInventory().placeItemBackInInventory(event.getEntity().getItem().copy(), net.minecraft.util.Prediction.SERVER_ONLY);
         }
@@ -77,7 +78,8 @@ public final class Hands {
     /** Yerdeyken, esirken ve durdurmada can kendiliğinden dolmaz. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHeal(LivingHealEvent event) {
-        if (!tied(event.getEntity()).allowed()) {
+        Reason reason = tied(event.getEntity());
+        if (!reason.allowed() && reason != Reason.ITEM_LOCKED) {
             event.setCanceled(true);
         }
     }

@@ -9,7 +9,9 @@ public enum PostKind {
     /** Zindan işareti. */
     DUNGEON,
     /** Sancak yeri. */
-    BANNER;
+    BANNER,
+    /** Kule jeneratörü; tuzak parçalarını besler. */
+    GENERATOR;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);

@@ -9,6 +9,7 @@ import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.FairPlay;
 import com.cayadev.kulesavasi.rules.Hands;
 import com.cayadev.kulesavasi.rules.RuleEvents;
+import com.cayadev.kulesavasi.trap.Blasts;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
@@ -40,6 +41,7 @@ public final class KuleSavasi {
         NeoForge.EVENT_BUS.register(RuleEvents.class);
         NeoForge.EVENT_BUS.register(FairPlay.class);
         NeoForge.EVENT_BUS.register(Hands.class);
+        NeoForge.EVENT_BUS.register(Blasts.class);
     }
 
     public static Identifier id(String path) {

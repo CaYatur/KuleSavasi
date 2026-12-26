@@ -53,6 +53,10 @@ public sealed interface MatchEvent {
     record RelicChanged(Relic relic, Relic.State from, UUID by) implements MatchEvent {
     }
 
+    /** Jeneratör bozuldu (false) veya çalışır oldu; kendiliğinden düzeldiyse by null. */
+    record GeneratorChanged(TeamColor team, boolean works, UUID by) implements MatchEvent {
+    }
+
     record Paused() implements MatchEvent {
     }
 

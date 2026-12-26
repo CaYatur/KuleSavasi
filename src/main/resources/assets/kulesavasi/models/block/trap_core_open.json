@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/block", "textures": {"all": "kulesavasi:block/trap_core", "particle": "kulesavasi:block/trap_core"}, "elements": [{"from": [5, 5, 5], "to": [11, 11, 11], "faces": {"north": {"texture": "#all"}, "south": {"texture": "#all"}, "east": {"texture": "#all"}, "west": {"texture": "#all"}, "up": {"texture": "#all"}, "down": {"texture": "#all"}}}]}

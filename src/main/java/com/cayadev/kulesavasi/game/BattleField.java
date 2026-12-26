@@ -132,6 +132,7 @@ public final class BattleField {
                 return;
             }
         }
+        generators(match, here, players);
         relics(match, here, players);
         idle(match, here, players);
         showRelics(match);
@@ -255,19 +256,42 @@ public final class BattleField {
         match.attend(state.id(), friend == null ? null : friend.id(), match.rules().rescueTime, null, false);
     }
 
+    // --- Jeneratör
+
+    private void generators(Match match, List<PlayerState> here, Map<UUID, ServerPlayer> players) {
+        for (TeamState team : match.teams()) {
+            BlockPos pos = Posts.pos(team, PostKind.GENERATOR);
+            if (pos == null) {
+                continue;
+            }
+            UUID enemy = null;
+            UUID friend = null;
+            for (PlayerState state : here) {
+                if (state.alive() && state.protection() == 0 && near(players.get(state.id()), pos, HELP)) {
+                    if (state.team() == team.color()) {
+                        friend = state.id();
+                    } else {
+                        enemy = state.id();
+                    }
+                }
+            }
+            match.tendGenerator(team.color(), enemy, friend, match.rules().generatorFix);
+        }
+    }
+
     // --- Yavaşlama ve durma
 
     private void limit(Match match, PlayerState state, ServerPlayer player) {
-        double speed = 0;
-        double jump = 0;
+        double speed = state.alive() ? game.traps().effects().slow(state.id()) : 0;
+        double jump = state.alive() && game.traps().effects().grounded(state.id()) ? -1 : 0;
         if (state.status() == PlayerState.Status.DOWNED || state.status() == PlayerState.Status.CARRIED) {
             speed = -1;
             jump = -1;
         } else if (state.alive()) {
             if (match.carriedBy(state.id()) != null) {
-                speed = -0.4;
+                speed = Math.min(speed, -0.4);
             } else if (match.relicsOf(state.id()).stream().anyMatch(relic -> relic.kind() == Relic.Kind.BANNER)) {
-                speed = -0.2;
+                speed = Math.min(speed, -0.2);
                 if (game.server().getTickCount() % 10 == 0) {
                     player.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20, 0, true, false, true));
                 }

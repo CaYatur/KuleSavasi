@@ -20,8 +20,12 @@ public final class ModTabs {
             .icon(() -> new ItemStack(ModBlocks.BENCH.get()))
             .displayItems((parameters, output) -> {
                 for (DeferredHolder<Block, ? extends Block> block : ModBlocks.BLOCKS.getEntries()) {
-                    output.accept(block.get());
+                    if (block.get() != ModBlocks.TRAP_TOP.get() && block.get() != ModBlocks.FALSE_BLOCK.get()) {
+                        output.accept(block.get());
+                    }
                 }
+                output.accept(ModItems.LINKER.get());
+                output.accept(ModItems.REMOTE.get());
             }).build());
 
     private ModTabs() {

@@ -371,6 +371,9 @@ public final class Players {
                 killer = hitter.id();
             }
         }
+        if (trap) {
+            game.traps().fell(match, player.getUUID(), credit);
+        }
         dropRelics(match, player);
         player.closeContainer();
         player.stopRiding();

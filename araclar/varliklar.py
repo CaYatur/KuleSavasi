@@ -148,6 +148,86 @@ def gorev_bloklari():
     esya('team_banner', True)
 
 
+TNT = {'big': (150, 40, 34), 'push': (70, 150, 200), 'smoke': (120, 124, 130), 'fire': (232, 128, 34), 'breach': (60, 60, 70)}
+TNT_IM = {
+    'big': ['wwww.wwww', 'wwwwwwwww', '.www.www.'], 'push': ['..w...w..', '.www.www.', '..w...w..'],
+    'smoke': ['.ww..ww..', 'wwwwwwwww', '..ww..ww.'], 'fire': ['....w....', '..www.w..', '.wwwwwww.'], 'breach': ['....w....', 'wwwwwwwww', '....w....']}
+# FalseBlock.LOOKS ile aynı sıra
+GORUNUM = ['stone', 'cobblestone', 'stone_bricks', 'deepslate_bricks', 'bricks', 'oak_planks', 'spruce_planks', 'dark_oak_planks', 'smooth_stone',
+           'dirt', 'sand', 'polished_andesite', 'obsidian', 'iron_block', 'quartz_block', 'netherite_block']
+
+
+def tuzaklar():
+    cekirdek = cerceve(dolgu(KOYU, 20), KOYU)
+    c = ImageDraw.Draw(cekirdek)
+    c.rectangle([4, 4, 11, 11], outline=ton((196, 58, 48), 1), fill=ton((96, 28, 26), 1))
+    c.rectangle([6, 6, 9, 9], fill=ton((240, 96, 70), 1))
+    for x, y in ((2, 2), (13, 2), (2, 13), (13, 13)):
+        cekirdek.putpixel((x, y), ton((165, 172, 180), 1))
+    kaydet('block/trap_core', cekirdek)
+    yaz('models/block/trap_core.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': 'kulesavasi:block/trap_core'}})
+    # Geçilebilir kaplamada kendi takımı ortada küçük bir işaret görür.
+    yaz('models/block/trap_core_open.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'kulesavasi:block/trap_core', 'particle': 'kulesavasi:block/trap_core'},
+                                             'elements': [kutu([5, 5, 5], [11, 11, 11], '#all')]})
+    yaz('models/block/trap_core_chest.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'kulesavasi:block/trap_core', 'particle': 'kulesavasi:block/trap_core'},
+                                              'elements': [kutu([1, 0, 1], [15, 14, 15], '#all')]})
+    yaz('models/block/trap_core_door.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'kulesavasi:block/trap_core', 'particle': 'kulesavasi:block/trap_core'},
+                                             'elements': [kutu([0, 0, 13], [16, 16, 16], '#all')]})
+    donus = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+    durumlar = {}
+    for yon, aci in donus.items():
+        for bicim in ('cube', 'open', 'chest', 'door'):
+            model = {'model': 'kulesavasi:block/trap_core' + ('' if bicim == 'cube' else '_' + bicim)}
+            if bicim == 'door' and aci:
+                model['y'] = aci
+            durumlar[f'bicim={bicim},facing={yon}'] = model
+    yaz('blockstates/trap_core.json', {'variants': durumlar})
+    yaz('items/trap_core.json', {'model': {'type': 'minecraft:model', 'model': 'kulesavasi:block/trap_core'}})
+    yaz('blockstates/trap_top.json', {'variants': {f'facing={yon}': dict({'model': 'kulesavasi:block/trap_core_door'}, **({'y': aci} if aci else {})) for yon, aci in donus.items()}})
+    yaz('blockstates/false_block.json', {'variants': {f'gorunum={i}': {'model': f'minecraft:block/{ad}'} for i, ad in enumerate(GORUNUM)}})
+
+    for ad, renk in TNT.items():
+        yan = dolgu(renk, 'tnt' + ad)
+        c = ImageDraw.Draw(yan)
+        for x in (3, 7, 11):
+            c.line([(x, 0), (x, 15)], fill=ton(renk, 0.8))
+        c.rectangle([0, 5, 15, 10], fill=ton((232, 226, 210), 1))
+        desen(yan, TNT_IM[ad], {'w': ton(renk, 0.75)}, 3, 6)
+        kaydet(f'block/{ad}_tnt_side', yan)
+        ust = dolgu(renk, 'ust' + ad)
+        c = ImageDraw.Draw(ust)
+        for x in range(1, 15, 5):
+            for y in range(1, 15, 5):
+                c.rectangle([x, y, x + 3, y + 3], outline=ton(renk, 0.7), fill=ton((214, 200, 170), 1))
+        kaydet(f'block/{ad}_tnt_top', ust)
+        kaydet(f'block/{ad}_tnt_bottom', cerceve(dolgu(renk, 'alt' + ad), renk))
+        blok(f'{ad}_tnt', kup(f'{ad}_tnt_top', f'{ad}_tnt_side', f'{ad}_tnt_bottom'), {'': {'model': f'kulesavasi:block/{ad}_tnt'}})
+
+    yan = cerceve(dolgu(CELIK, 30), CELIK)
+    c = ImageDraw.Draw(yan)
+    c.rectangle([3, 4, 12, 11], fill=ton(KOYU, 1))
+    for i, renk in enumerate([(90, 220, 120), (90, 220, 120), (222, 178, 60)]):
+        c.rectangle([4 + i * 3, 9 - i * 2, 5 + i * 3, 10], fill=ton(renk, 1))
+    kaydet('block/generator_side', yan)
+    ust = cerceve(dolgu(CELIK, 31), CELIK)
+    c = ImageDraw.Draw(ust)
+    c.ellipse([3, 3, 12, 12], fill=ton(KOYU, 1), outline=ton(CELIK, 1.3))
+    desen(ust, ['..yy', '.yy.', 'yyyy', '.yy.', 'yy..'], {'y': (250, 220, 90)}, 6, 5)
+    kaydet('block/generator_top', ust)
+    blok('generator', kup('generator_top', 'generator_side'))
+
+    alet = Image.new('RGBA', (16, 16))
+    desen(alet, ['..........kk', '.........kKk', '........kKk.', '.......kKk..', '..rr..kKk...', '.rRRr.kk....', '.rRRRr......', '..rRRr......', '.oorr.......', 'ooo.........', 'oo..........'],
+          {'k': (92, 98, 106), 'K': (206, 212, 218), 'r': (140, 36, 30), 'R': (220, 70, 56), 'o': (122, 88, 54)}, 2, 2)
+    kaydet('item/trap_linker', alet)
+    esya('trap_linker')
+    kumanda = Image.new('RGBA', (16, 16))
+    desen(kumanda, ['.....s..', '.....s..', '.....s..', 'kkkkkkk.', 'kKKKKKk.', 'kKrrrKk.', 'kKrrrKk.', 'kKKKKKk.', 'kKgKyKk.', 'kKKKKKk.', 'kkkkkkk.'],
+          {'s': (150, 156, 164), 'k': (42, 46, 52), 'K': (84, 92, 102), 'r': (230, 60, 48), 'g': (90, 220, 120), 'y': (240, 200, 70)}, 4, 2)
+    kaydet('item/trap_remote', kumanda)
+    esya('trap_remote')
+
+
 def yuz(doku, *yonler):
     return {yon: {'texture': doku} for yon in yonler}
 
@@ -171,3 +251,4 @@ def sancak(no):
 
 if __name__ == '__main__':
     gorev_bloklari()
+    tuzaklar()

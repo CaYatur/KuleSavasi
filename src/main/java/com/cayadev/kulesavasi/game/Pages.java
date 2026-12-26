@@ -42,6 +42,8 @@ public final class Pages {
         PAGES.put("savas", Pages::battle);
         PAGES.put("ozet", Pages::summary);
         PAGES.put("ayarlar", Pages::settings);
+        PAGES.put("tuzak", com.cayadev.kulesavasi.trap.TrapPages::core);
+        PAGES.put("tuzaklar", com.cayadev.kulesavasi.trap.TrapPages::list);
     }
 
     private Pages() {
@@ -56,7 +58,7 @@ public final class Pages {
         return page == null ? null : page.build(game, player, open);
     }
 
-    static Component text(String key, Object... args) {
+    static MutableComponent text(String key, Object... args) {
         return Component.translatable("kulesavasi.page." + key, args);
     }
 
@@ -121,7 +123,7 @@ public final class Pages {
             text.add(GameService.itemName(entry.getKey()).append(": ").append(Component.translatable(entry.getValue() ? "kulesavasi.ban.on" : "kulesavasi.ban.off")));
         }
         if (match != null && !match.askedItems().isEmpty()) {
-            MutableComponent asked = text("rules.asked").copy();
+            MutableComponent asked = text("rules.asked");
             match.askedItems().forEach(item -> asked.append(" ").append(GameService.itemName(item)));
             text.add(asked);
         }
@@ -189,6 +191,16 @@ public final class Pages {
                 text.add(first ? line.append("-") : line);
             }
         }
+        match.trapScores().entrySet().stream().max(Map.Entry.comparingByValue()).ifPresent(best -> {
+            String[] parts = best.getKey().split(": ", 2);
+            MutableComponent name = Component.literal(parts[0] + ": ");
+            boolean first = true;
+            for (String part : parts.length < 2 || parts[1].isEmpty() ? new String[0] : parts[1].split("\\+")) {
+                name.append(first ? "" : " + ").append(Component.translatable("kulesavasi.part." + part));
+                first = false;
+            }
+            text.add(text("summary.trap", name, best.getValue()).withStyle(ChatFormatting.GOLD));
+        });
         return new PagePayload("ozet", text("summary"), text, List.of(button(text("log"), "sayfa kayit")), 1, open);
     }
 

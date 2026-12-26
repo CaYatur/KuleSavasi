@@ -104,6 +104,11 @@ public final class RuleEvents {
         Level level = player.level();
         BlockPos pos = event.getPos();
         Actor actor = WorldGuard.actorOf(player);
+        if (GameService.get().traps().effects().blocksDoor(player, pos)) {
+            event.setCanceled(true);
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.trap.one_way"));
+            return;
+        }
         Reason touch = WorldGuard.check(level, pos, actor, ActionType.INTERACT);
         Reason use = WorldGuard.check(level, pos, actor, ActionType.ITEM_ON_BLOCK);
         BlockState state = level.getBlockState(pos);
@@ -130,6 +135,9 @@ public final class RuleEvents {
             } else if (!touch.allowed()) {
                 WorldGuard.deny(player, touch, pos);
             }
+        }
+        if (touch.allowed() && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) {
+            com.cayadev.kulesavasi.trap.Traps.used(player, pos);
         }
     }
 
@@ -233,6 +241,9 @@ public final class RuleEvents {
         if (owner instanceof ServerPlayer thrower) {
             team = WorldGuard.actorOf(thrower).team();
             player = thrower.getUUID();
+            if (entity instanceof net.minecraft.world.entity.projectile.arrow.AbstractArrow) {
+                com.cayadev.kulesavasi.trap.Traps.noise(thrower);
+            }
         } else {
             Actor actor = Context.current();
             if (actor.kind() != Actor.Kind.UNKNOWN && actor.kind() != Actor.Kind.SYSTEM) {

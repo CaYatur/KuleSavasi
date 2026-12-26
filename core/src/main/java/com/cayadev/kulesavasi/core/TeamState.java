@@ -21,6 +21,13 @@ public final class TeamState {
     boolean lastStandUsed;
     /** Durdurmadan sonra devam etmeye hazır mı. */
     boolean resumeReady;
+    /** Jeneratörün kapalı kalacağı süre; çalışıyorsa 0. */
+    int generatorDown;
+    /** Yeniden bozulamayacağı süre. */
+    int generatorSafe;
+    int generatorWork;
+    /** Bu rauntta kalan özel patlayıcılar. */
+    private Map<Blast, Integer> blasts = new EnumMap<>(Blast.class);
     private Map<PostKind, int[]> posts = new EnumMap<>(PostKind.class);
 
     @SuppressWarnings("unused")
@@ -80,6 +87,48 @@ public final class TeamState {
         } else {
             posts.put(kind, pos);
         }
+    }
+
+    public int generatorDown() {
+        return generatorDown;
+    }
+
+    public int generatorSafe() {
+        return generatorSafe;
+    }
+
+    /** Bozma veya onarma ilerlemesi (tick). */
+    public int generatorWork() {
+        return generatorWork;
+    }
+
+    void startRound(Rules rules) {
+        generatorDown = 0;
+        generatorSafe = 0;
+        generatorWork = 0;
+        blasts.put(Blast.BIG, rules.bigBlasts);
+        blasts.put(Blast.FIRE, rules.fireBlasts);
+    }
+
+    /** Sayılı patlayıcıdan bir hak düşer; sayılı değilse hep true. */
+    public boolean useBlast(Blast kind, Rules rules) {
+        if (kind != Blast.BIG && kind != Blast.FIRE) {
+            return true;
+        }
+        int left = blastsLeft(kind, rules);
+        if (left <= 0) {
+            return false;
+        }
+        blasts.put(kind, left - 1);
+        return true;
+    }
+
+    public int blastsLeft(Blast kind, Rules rules) {
+        return blasts.getOrDefault(kind, kind == Blast.BIG ? rules.bigBlasts : rules.fireBlasts);
+    }
+
+    public void addBlasts(Blast kind, int amount, Rules rules) {
+        blasts.put(kind, blastsLeft(kind, rules) + amount);
     }
 
     void gain(int amount) {

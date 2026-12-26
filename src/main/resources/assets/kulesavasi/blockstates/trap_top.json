@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "kulesavasi:block/trap_core_door"}, "facing=east": {"model": "kulesavasi:block/trap_core_door", "y": 90}, "facing=south": {"model": "kulesavasi:block/trap_core_door", "y": 180}, "facing=west": {"model": "kulesavasi:block/trap_core_door", "y": 270}}}

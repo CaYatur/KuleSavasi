@@ -101,6 +101,8 @@ public final class Backups {
 
     /** Açık maçın görüntüsünü alır, arka planda yazar. */
     public String take(String reason, Consumer<Boolean> whenDone) {
+        // Deneme sürüyorsa önce geri alınır, yarım hâli yedeğe girmez.
+        game.traps().trial().finish();
         Match match = game.match();
         long started = System.nanoTime();
         Snapshots.Copy copy = copy(match, reason);
@@ -263,6 +265,7 @@ public final class Backups {
         }
         Box area = scope == null ? match.layout().inner() : match.layout().area(match.team(scope).slot());
         loading = true;
+        game.traps().reset();
         take("geri-yukleme-oncesi", saved -> {
         });
         writer.execute(() -> {

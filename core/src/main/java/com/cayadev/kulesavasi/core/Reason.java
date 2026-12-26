@@ -25,6 +25,9 @@ public enum Reason {
     PAUSED,
     ONE_PER_TEAM,
     POST_IN_BUILD,
+    TOO_MANY_CORES,
+    /** Eşya kilidi tuzağı. */
+    ITEM_LOCKED,
     BANNED,
     BANNED_EXPLOSION,
     BANNED_TELEPORT,

@@ -5,6 +5,7 @@ import com.cayadev.kulesavasi.net.HudPayload;
 import com.cayadev.kulesavasi.net.LinesPayload;
 import com.cayadev.kulesavasi.net.OpenMenuPayload;
 import com.cayadev.kulesavasi.net.PagePayload;
+import com.cayadev.kulesavasi.net.ScreenPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
@@ -38,6 +39,7 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerLayers);
         modBus.addListener(KuleClient::registerPayloads);
         NeoForge.EVENT_BUS.register(KuleClient.class);
+        NeoForge.EVENT_BUS.register(ScreenEffects.class);
     }
 
     public static HudPayload hud() {
@@ -63,12 +65,14 @@ public final class KuleClient {
     }
 
     private static void registerLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(KuleSavasi.id("screen"), ScreenEffects::render);
         event.registerAboveAll(KuleSavasi.id("match"), HudLayer::render);
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
+        event.register(ScreenPayload.TYPE, (payload, context) -> ScreenEffects.start(payload));
         event.register(PagePayload.TYPE, (payload, context) -> show(payload));
         event.register(LinesPayload.TYPE, (payload, context) -> {
             lines = payload.lines();
@@ -90,6 +94,7 @@ public final class KuleClient {
     public static void onDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
         hud = HudPayload.EMPTY;
         lines = List.of();
+        ScreenEffects.clear();
     }
 
     /** Maç sürerken arkadaşın ismi her yerden görünür, rakibinki hiç görünmez. */

@@ -44,6 +44,22 @@ public final class Rules {
     public int bannerDropReturn = 1200;
     public int bannerAway = 12000;
 
+    /** Her çekirdeğin raunt başına çalışma sayısı ve iki çalışma arası. */
+    public int trapCharges = 3;
+    public int trapRecharge = 400;
+    public int maxCores = 256;
+    public boolean trapsNeedGenerator = true;
+    public int generatorBreak = 160;
+    public int generatorFix = 400;
+    public int generatorDown = 3600;
+    /** Onarılan veya kendine gelen jeneratörün yeniden bozulamadığı süre, bozulma anından sayılır. */
+    public int generatorSafe = 12000;
+
+    /** Takım başına rauntta büyük TNT ve ateş TNT'si; fazlası atölyeden. */
+    public int bigBlasts = 4;
+    public int fireBlasts = 8;
+    public boolean breacher = false;
+
     public int resumeCountdown = 100;
     /** Hapis tuzağında kalan bu süreden sonra hak harcayarak çıkabilir. */
     public int stuckTime = 2400;

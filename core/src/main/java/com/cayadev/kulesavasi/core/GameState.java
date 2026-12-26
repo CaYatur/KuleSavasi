@@ -1,6 +1,8 @@
 package com.cayadev.kulesavasi.core;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -18,6 +20,8 @@ public final class GameState {
     private Map<String, BanList> profiles = new TreeMap<>();
     /** Çevrimdışıyken geri yüklenen oyuncular: kimlik ve yedeğin adı. */
     private Map<UUID, String> waitingRestore = new HashMap<>();
+    /** Tuzakların geçici olarak değiştirdiği bloklar. */
+    private List<TempBlock> temps = new ArrayList<>();
 
     public int version() {
         return version;
@@ -54,6 +58,10 @@ public final class GameState {
 
     public Map<UUID, String> waitingRestore() {
         return waitingRestore;
+    }
+
+    public List<TempBlock> temps() {
+        return temps;
     }
 
     public int arenaCount() {

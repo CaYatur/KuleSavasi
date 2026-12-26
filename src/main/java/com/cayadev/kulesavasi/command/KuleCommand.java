@@ -158,6 +158,7 @@ public final class KuleCommand {
                         .executes(run(KuleCommand::ask))))
                 .then(literal("kontrol").executes(run(KuleCommand::control)))
                 .then(bans())
+                .then(com.cayadev.kulesavasi.trap.TrapCommand.build())
                 .then(settings())
                 .then(profiles()));
     }

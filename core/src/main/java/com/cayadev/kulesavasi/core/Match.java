@@ -49,6 +49,10 @@ public final class Match {
     private int nextVote = 1;
     /** Rakiplerin kabul ettiği yasak eşyalar; yalnız bu maçta geçerlidir. */
     private Set<String> askedItems = new TreeSet<>();
+    /** Tuzak başarıları: "kuran: parçalar" ve sayısı. */
+    private Map<String, Integer> trapScores = new java.util.TreeMap<>();
+    /** Takımların hazır dediği andaki tuzak çekirdekleri; tamirde tek düğmeyle yeniden kurulur. */
+    private Map<TeamColor, List<String>> trapPlans = new java.util.EnumMap<>(TeamColor.class);
 
     private transient List<MatchEvent> events = new ArrayList<>();
     private transient ArenaLayout layout;
@@ -77,6 +81,19 @@ public final class Match {
 
     public Set<String> askedItems() {
         return askedItems;
+    }
+
+    public Map<String, Integer> trapScores() {
+        return trapScores;
+    }
+
+    public Map<TeamColor, List<String>> trapPlans() {
+        return trapPlans;
+    }
+
+    /** İki takım arasında ateşkes var mı. */
+    public boolean truceBetween(TeamColor one, TeamColor other) {
+        return false;
     }
 
     public ArenaSettings arena() {
@@ -582,6 +599,7 @@ public final class Match {
             team.eliminated = team.withdrawn;
             team.emptyTicks = 0;
             team.lastStandUsed = false;
+            team.startRound(rules);
             if (rules.banners && !team.withdrawn) {
                 relics.add(new Relic(Relic.Kind.BANNER, team.color(), null, Relic.State.HOME));
             }
@@ -608,6 +626,13 @@ public final class Match {
                         break;
                     }
                 }
+            }
+        }
+        for (TeamState team : teams) {
+            team.generatorSafe = Math.max(0, team.generatorSafe - 1);
+            if (team.generatorDown > 0 && --team.generatorDown == 0) {
+                team.generatorWork = 0;
+                events().add(new MatchEvent.GeneratorChanged(team.color(), true, null));
             }
         }
         tickRelics();
@@ -972,6 +997,45 @@ public final class Match {
             }
             events().add(new MatchEvent.RelicChanged(relic, from, null));
         }
+    }
+
+    // --- Jeneratör
+
+    public boolean generatorWorks(TeamColor color) {
+        TeamState team = team(color);
+        return team != null && team.generatorDown == 0 && team.post(PostKind.GENERATOR) != null;
+    }
+
+    /**
+     * Jeneratörün yanındakiler; her tick çağrılır. Çalışanı rakip bozar, bozuğu sahibi onarır. İkisi
+     * birden oradaysa iş ilerlemez.
+     *
+     * @param fixTime onaranın süresi; mühendis daha hızlıdır
+     */
+    public void tendGenerator(TeamColor color, UUID enemy, UUID friend, int fixTime) {
+        TeamState team = team(color);
+        if (phase != Phase.BATTLE || paused || team.post(PostKind.GENERATOR) == null) {
+            return;
+        }
+        boolean works = team.generatorDown == 0;
+        UUID worker = works ? enemy : friend;
+        UUID guard = works ? friend : enemy;
+        if (worker == null || guard != null || works && team.generatorSafe > 0) {
+            team.generatorWork = 0;
+            return;
+        }
+        if (++team.generatorWork < (works ? rules.generatorBreak : fixTime)) {
+            return;
+        }
+        team.generatorWork = 0;
+        if (works) {
+            team.generatorDown = rules.generatorDown;
+            team.generatorSafe = rules.generatorSafe;
+            players.get(worker).count(Stat.SABOTAGES, 1);
+        } else {
+            team.generatorDown = 0;
+        }
+        events().add(new MatchEvent.GeneratorChanged(color, !works, worker));
     }
 
     // --- Hareket hedefi ve son direniş

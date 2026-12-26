@@ -10,6 +10,7 @@ import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.core.ZoneType;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import com.cayadev.kulesavasi.trap.Disguised;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -170,8 +171,11 @@ public final class Veil {
         return true;
     }
 
-    /** Rakibin göreceği blok. */
+    /** Rakibin göreceği blok. Çekirdek hiçbir zaman kendisi olarak gitmez. */
     private static BlockState shown(ServerLevel level, BlockPos pos, BlockState real) {
+        if (real.getBlock() instanceof Disguised hidden) {
+            real = hidden.disguise(level, pos, real);
+        }
         return telling(real) && closed(level, pos) ? PLAIN : real;
     }
 
@@ -237,7 +241,8 @@ public final class Veil {
             case ClientboundSectionBlocksUpdatePacket update -> filterSection(player.level(), match, viewer, update);
             case ClientboundBlockEntityDataPacket data -> {
                 BlockPos pos = data.getPos();
-                yield veiled(match, viewer, pos.getX(), pos.getY(), pos.getZ()) && closed(player.level(), pos) ? null : packet;
+                boolean core = player.level().getBlockState(pos).getBlock() instanceof Disguised;
+                yield veiled(match, viewer, pos.getX(), pos.getY(), pos.getZ()) && (core || closed(player.level(), pos)) ? null : packet;
             }
             default -> packet;
         };
@@ -325,12 +330,21 @@ public final class Veil {
             int x = i & 15;
             int y = i >> 8;
             int z = i >> 4 & 15;
+            BlockState state = section.getBlockState(x, y, z);
+            if (state.getBlock() instanceof Disguised && veiled(match, viewer, baseX + x, baseY + y, baseZ + z)) {
+                pos.set(baseX + x, baseY + y, baseZ + z);
+                if (copy == null) {
+                    copy = section.copy();
+                }
+                copy.setBlockState(x, y, z, shown(level, pos, state), false);
+                covered.add(pos.immutable());
+                continue;
+            }
             // İçerideki komşular hazır dizi üstünden, kenardakiler dünyadan bakılır.
             if (x > 0 && !solid[i - 1] || x < 15 && !solid[i + 1] || z > 0 && !solid[i - 16] || z < 15 && !solid[i + 16]
                     || y > 0 && !solid[i - 256] || y < 15 && !solid[i + 256]) {
                 continue;
             }
-            BlockState state = section.getBlockState(x, y, z);
             if (!telling(state)) {
                 continue;
             }

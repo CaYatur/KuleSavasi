@@ -150,7 +150,7 @@ public final class WorldGuard {
         GameService game = GameService.get();
         Match match = game == null || !isArena(level) ? null : game.match();
         if (match == null || !(next.getBlock() instanceof Post post)) {
-            return Reason.ALLOWED;
+            return match == null ? Reason.ALLOWED : com.cayadev.kulesavasi.trap.Traps.checkPlace(level, pos, next);
         }
         TeamState team = match.team(zoneAt(level, pos).owner());
         if (match.phase() != Phase.BUILD || team == null) {
@@ -182,7 +182,7 @@ public final class WorldGuard {
 
     /** @param what yasak eşya gibi, nedenin yanında gösterilecek kimlik */
     public static void deny(ServerPlayer player, Reason reason, BlockPos pos, String what) {
-        if (reason == Reason.DEAD || reason == Reason.PAUSED) {
+        if (reason == Reason.DEAD || reason == Reason.PAUSED || reason == Reason.ITEM_LOCKED) {
             Reason tied = Hands.tied(player);
             tell(player, tied.allowed() ? reason : tied);
             return;

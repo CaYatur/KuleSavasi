@@ -3,6 +3,7 @@ package com.cayadev.kulesavasi.mixin;
 import com.cayadev.kulesavasi.game.Posts;
 import com.cayadev.kulesavasi.game.Veil;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import com.cayadev.kulesavasi.trap.Traps;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,7 @@ abstract class LevelMixin {
         if (changed) {
             Veil.changed(level, pos, old, state);
             Posts.changed(level, pos, old, state);
+            Traps.changed(level, pos, old, state);
         }
         return changed;
     }
