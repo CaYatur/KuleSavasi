@@ -337,7 +337,7 @@ final class TrapBattle {
         d.check("7. hayalet: bakınca siluet görünür", () -> !a().getEntitiesOfClass(net.minecraft.world.entity.decoration.Mannequin.class, new AABB(p(22, 1, 47)).inflate(2)).isEmpty());
         d.run(() -> {
             at(m1, 19, 1, 46);
-            m1.player.swing(InteractionHand.MAIN_HAND);
+            m1.player.swing(InteractionHand.MAIN_HAND, m1.player.getMainHandItem().getInteractAnimation(), false);
         });
         d.ticks(5);
         d.check("7. hayalet: kılıç sallayınca lav akar", () -> a().getBlockState(p(16, 1, 48)).is(Blocks.LAVA));
