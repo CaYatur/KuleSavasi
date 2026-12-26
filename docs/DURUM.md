@@ -13,7 +13,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 | Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
-| Denemeler | `src/itest` | Sunucuda 104 denetim ve ardından `devam` 21, istemcide 12 denetim |
+| Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 21, istemcide 12 denetim |
 
 Sonraki iş: 3. adım (uzun savaş), `adim-3` dalında sürüyor. Çekirdeği bitti, oyun tarafı yazılıyor.
 
