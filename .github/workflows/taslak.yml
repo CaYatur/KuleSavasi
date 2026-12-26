@@ -1,0 +1,30 @@
+name: Sürüm taslağı
+
+# Elle çalıştırılır. Yayımlamaz, yalnız taslak hazırlar.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  taslak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew build --console=plain
+      - name: Taslağı hazırla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          surum=$(sed -n 's/^mod_version=//p' gradle.properties)
+          durum=$(gh release view "v$surum" --json isDraft --jq .isDraft 2>/dev/null || echo yok)
+          if [ "$durum" = false ]; then echo "v$surum yayımlanmış, dokunulmadı"; exit 1; fi
+          [ "$durum" = yok ] && gh release create "v$surum" --draft --target "$GITHUB_SHA" --title "Kule Savaşı $surum" --notes-file "docs/SURUM-$surum.md"
+          gh release upload "v$surum" build/libs/*.jar --clobber

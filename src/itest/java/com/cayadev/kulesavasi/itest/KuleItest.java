@@ -595,7 +595,7 @@ public final class KuleItest {
     }
 
     private void client() throws Exception {
-        d.waitFor("istemci", 6000, () -> guest() != null);
+        d.waitFor("istemci", 3600, () -> guest() != null);
         d.run(() -> {
             d.server.getPlayerList().op(guest().nameAndId());
             List.of(k2, m1).forEach(Bot::join);

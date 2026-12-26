@@ -62,7 +62,7 @@ public final class ClientItest {
     }
 
     private void play() throws Exception {
-        waitFor("sunucuya giriş", 120, () -> mc().player != null && mc().level != null && signals.contains("basla"));
+        waitFor("sunucuya giriş", 60, () -> mc().player != null && mc().level != null && signals.contains("basla"));
         menu();
         shoot("menu-lobi");
         press("kulesavasi.menu.join", 0);
@@ -196,6 +196,13 @@ public final class ClientItest {
 
     @SubscribeEvent
     public void onScreen(ScreenEvent.Init.Post event) {
+        StringBuilder texts = new StringBuilder();
+        for (GuiEventListener widget : event.getListenersList()) {
+            if (widget instanceof net.minecraft.client.gui.components.AbstractWidget text) {
+                texts.append(" | ").append(text.getMessage().getString());
+            }
+        }
+        report.note("ekran " + event.getScreen().getClass().getSimpleName() + ": " + event.getScreen().getTitle().getString() + texts);
         widgets = event.getScreen().getClass().getSimpleName().equals("KuleScreen") ? List.copyOf(event.getListenersList()) : List.of();
     }
 
