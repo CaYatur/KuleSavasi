@@ -353,7 +353,7 @@ public final class KuleItest {
     }
 
     private void hit(Bot attacker, Bot victim, float amount) {
-        victim.player.invulnerableTime = 0;
+        victim.vulnerable();
         victim.player.hurtServer(a(), a().damageSources().playerAttack(attacker.player), amount);
     }
 

@@ -110,6 +110,17 @@ final class Bot {
         player.setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Son vuruştan kalan kısa dokunulmazlığı siler. */
+    void vulnerable() {
+        try {
+            var field = net.minecraft.world.entity.Entity.class.getDeclaredField("invulnerableTime");
+            field.setAccessible(true);
+            field.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     void hold(Item item) {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
     }
