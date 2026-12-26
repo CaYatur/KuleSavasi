@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /**
@@ -15,6 +17,8 @@ public final class Match {
         NONE, WRONG_PHASE, ARENA_NOT_READY, NOT_ENOUGH_TEAMS, TOO_MANY_TEAMS
     }
 
+    /** Kayıt ve arşiv dosyalarının adı. */
+    private String id;
     private ArenaSettings arena;
     private int originX;
     private int originZ;
@@ -29,6 +33,10 @@ public final class Match {
     private TeamColor winner;
     private List<TeamState> teams = new ArrayList<>();
     private Map<UUID, PlayerState> players = new LinkedHashMap<>();
+    private List<Vote> votes = new ArrayList<>();
+    private int nextVote = 1;
+    /** Rakiplerin kabul ettiği yasak eşyalar; yalnız bu maçta geçerlidir. */
+    private Set<String> askedItems = new TreeSet<>();
 
     private transient List<MatchEvent> events = new ArrayList<>();
     private transient ArenaLayout layout;
@@ -38,6 +46,7 @@ public final class Match {
     }
 
     public Match(ArenaSettings arena, int originX, int originZ, MatchOptions options) {
+        this.id = "maç";
         this.arena = arena;
         this.originX = originX;
         this.originZ = originZ;
@@ -45,6 +54,18 @@ public final class Match {
     }
 
     // --- Sorular
+
+    public String id() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public Set<String> askedItems() {
+        return askedItems;
+    }
 
     public ArenaSettings arena() {
         return arena;
@@ -261,6 +282,16 @@ public final class Match {
         return any;
     }
 
+    /** Kontrolde sorunu çıkan takımın hazır oyunu geri alır; öteki takımların oyu durur. */
+    public void clearReady(TeamColor color) {
+        for (PlayerState player : members(color)) {
+            player.ready = false;
+        }
+        if (phase == Phase.COUNTDOWN) {
+            cancelCountdown();
+        }
+    }
+
     private boolean allReady() {
         for (TeamState team : teams) {
             if (!teamReady(team.color())) {
@@ -304,8 +335,68 @@ public final class Match {
         return true;
     }
 
+    // --- Oylama
+
+    public List<Vote> votes() {
+        return votes;
+    }
+
+    public Vote vote(int number) {
+        for (Vote vote : votes) {
+            if (vote.id() == number) {
+                return vote;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Oylama açar. Sorulacak başka takım yoksa hemen geçer.
+     *
+     * @param asked oyu beklenen takımlar; başlatan takım kabul etmiş sayılır
+     * @return aynı türde ve içerikte açık bir oylama varsa null
+     */
+    public Vote openVote(Vote.Kind kind, TeamColor starter, String payload, int ticks, List<TeamColor> asked) {
+        for (Vote open : votes) {
+            if (open.kind() == kind && open.payload().equals(payload)) {
+                return null;
+            }
+        }
+        Vote vote = new Vote(nextVote++, kind, starter, payload, ticks, asked);
+        if (vote.passed()) {
+            events().add(new MatchEvent.VoteClosed(vote, true));
+        } else {
+            votes.add(vote);
+            events().add(new MatchEvent.VoteOpened(vote));
+        }
+        return vote;
+    }
+
+    /** Takımın son verdiği cevap geçerlidir. */
+    public boolean answerVote(int number, TeamColor team, boolean yes) {
+        Vote vote = vote(number);
+        if (vote == null || !vote.give(team, yes)) {
+            return false;
+        }
+        if (vote.rejected() || vote.passed()) {
+            votes.remove(vote);
+            events().add(new MatchEvent.VoteClosed(vote, vote.passed()));
+        }
+        return true;
+    }
+
+    private void tickVotes() {
+        for (Vote vote : List.copyOf(votes)) {
+            if (vote.tick()) {
+                votes.remove(vote);
+                events().add(new MatchEvent.VoteClosed(vote, false));
+            }
+        }
+    }
+
     public void tick() {
         clock++;
+        tickVotes();
         switch (phase) {
             case COUNTDOWN -> {
                 if (!allReady()) {

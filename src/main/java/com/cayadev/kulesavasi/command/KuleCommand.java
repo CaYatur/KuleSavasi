@@ -3,6 +3,8 @@ package com.cayadev.kulesavasi.command;
 import com.cayadev.kulesavasi.KuleConfig;
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.core.ArenaSettings;
+import com.cayadev.kulesavasi.core.BanGroup;
+import com.cayadev.kulesavasi.core.BanList;
 import com.cayadev.kulesavasi.core.Box;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Phase;
@@ -12,11 +14,16 @@ import com.cayadev.kulesavasi.core.RegionBook;
 import com.cayadev.kulesavasi.core.Roster;
 import com.cayadev.kulesavasi.core.Team;
 import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.Vote;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.game.ArenaBuilder;
 import com.cayadev.kulesavasi.game.Backup;
 import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.Pages;
+import com.cayadev.kulesavasi.game.Scan;
 import com.cayadev.kulesavasi.net.ModPayloads;
+import com.cayadev.kulesavasi.net.PagePayload;
+import com.cayadev.kulesavasi.rules.Bans;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -28,6 +35,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -38,7 +46,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
@@ -112,16 +122,232 @@ public final class KuleCommand {
                     return 1;
                 })))
                 .then(literal("durum").executes(run(KuleCommand::status)))
-                .then(literal("yedek").requires(ORGANIZER)
-                        .then(literal("al").executes(run(KuleCommand::backup)))
-                        .then(literal("liste").executes(run((context, game) -> {
-                            try {
-                                return ok(context, Component.literal(String.join("\n", Backup.list(game.server()))));
-                            } catch (IOException e) {
-                                KuleSavasi.LOGGER.error("Yedekler okunamadı", e);
-                                return fail(context, "kulesavasi.backup.failed");
-                            }
-                        })))));
+                .then(backup())
+                .then(literal("arsiv").executes(run((context, game) -> page(context, game, "arsiv", true))))
+                .then(literal("kayit").executes(run((context, game) -> log(context, game))))
+                .then(literal("sayfa").then(Commands.argument("ad", StringArgumentType.string())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Pages.names(), builder))
+                        .executes(run((context, game) -> page(context, game, text(context, "ad"), true)))
+                        .then(literal("yenile").executes(run((context, game) -> page(context, game, text(context, "ad"), false))))))
+                .then(literal("oy").then(literal("evet").executes(run((context, game) -> vote(context, game, true, 0)))
+                                .then(number("no").executes(run((context, game) -> vote(context, game, true, IntegerArgumentType.getInteger(context, "no"))))))
+                        .then(literal("hayir").executes(run((context, game) -> vote(context, game, false, 0)))
+                                .then(number("no").executes(run((context, game) -> vote(context, game, false, IntegerArgumentType.getInteger(context, "no")))))))
+                .then(literal("sor").then(Commands.argument("esya", IdentifierArgument.id())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
+                        .executes(run(KuleCommand::ask))))
+                .then(literal("kontrol").executes(run(KuleCommand::control)))
+                .then(bans())
+                .then(settings())
+                .then(profiles()));
+    }
+
+    // --- Sayfalar, oylar, kayıt
+
+    private static int page(CommandContext<CommandSourceStack> context, GameService game, String id, boolean open) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        PagePayload page = id.startsWith("yedek.") ? Pages.backup(game, player, id.substring(6), open) : Pages.build(game, player, id, open);
+        if (page == null) {
+            return fail(context, "kulesavasi.error.page");
+        }
+        ModPayloads.sendPage(player, page);
+        return 1;
+    }
+
+    private static int vote(CommandContext<CommandSourceStack> context, GameService game, boolean yes, int number) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        if (state == null) {
+            return fail(context, "kulesavasi.reason.not_in_match");
+        }
+        Vote vote = null;
+        for (Vote open : game.match().votes()) {
+            if (open.asked().contains(state.team()) && (number == 0 || open.id() == number)) {
+                vote = open;
+            }
+        }
+        if (vote == null || !game.match().answerVote(vote.id(), state.team(), yes)) {
+            return fail(context, "kulesavasi.error.vote");
+        }
+        game.tellTeam(game.match(), state.team(), Component.translatable(yes ? "kulesavasi.vote.said.yes" : "kulesavasi.vote.said.no", state.name()));
+        game.handleEvents(game.match());
+        return 1;
+    }
+
+    /** Yasak bir eşyayı rakiplere sorar. */
+    private static int ask(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        String item = IdentifierArgument.getId(context, "esya").toString();
+        if (state == null || !game.match().phase().running()) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        if (!BuiltInRegistries.ITEM.containsKey(IdentifierArgument.getId(context, "esya")) || !Bans.banned(game.match(), item)) {
+            return fail(context, "kulesavasi.error.not_banned");
+        }
+        return game.openVote(Vote.Kind.ITEM, state.team(), item) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+    }
+
+    private static int control(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        if (state == null || game.match().phase() != Phase.BUILD) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        List<Scan.Finding> found = Scan.team(game.arena(), game.match(), state.team());
+        return ok(context, found.isEmpty() ? Component.translatable("kulesavasi.scan.clean").withStyle(ChatFormatting.GREEN) : GameService.scanMessage(found));
+    }
+
+    private static int log(CommandContext<CommandSourceStack> context, GameService game) {
+        if (game.match() == null) {
+            return fail(context, "kulesavasi.error.no_match");
+        }
+        ServerPlayer player = context.getSource().getPlayer();
+        if (player != null) {
+            ModPayloads.sendPage(player, Pages.build(game, player, "kayit", true));
+            return 1;
+        }
+        return ok(context, Component.literal(String.valueOf(game.log().entries().size())));
+    }
+
+    // --- Yedek
+
+    private static LiteralArgumentBuilder<CommandSourceStack> backup() {
+        return literal("yedek").requires(ORGANIZER)
+                .then(literal("al").executes(run(KuleCommand::take)))
+                .then(literal("liste").executes(run((context, game) -> {
+                    MutableComponent message = Component.translatable("kulesavasi.backup.list");
+                    game.backupsOfMatch().forEach(index -> message.append("\n" + index.name + " ").append(Pages.describe(index)));
+                    return ok(context, message);
+                })))
+                .then(literal("yukle").then(word("ad").suggests((context, builder) ->
+                                SharedSuggestionProvider.suggest(GameService.get().backupsOfMatch().stream().map(index -> StringArgumentType.escapeIfRequired(index.name)), builder))
+                        .executes(run((context, game) -> restore(context, game, null)))
+                        .then(word("takim").suggests(TEAMS).executes(run((context, game) -> {
+                            Team team = game.state().roster().find(text(context, "takim"));
+                            return team == null || game.match() == null || game.match().team(team.color()) == null ? fail(context, "kulesavasi.error.no_team")
+                                    : restore(context, game, team.color());
+                        })))))
+                .then(literal("dosya").executes(run((context, game) -> {
+                    try {
+                        return ok(context, Component.translatable("kulesavasi.backup.files", Backup.take(game.server()).getFileName().toString()));
+                    } catch (IOException e) {
+                        KuleSavasi.LOGGER.error("Dosya kopyası alınamadı", e);
+                        return fail(context, "kulesavasi.backup.failed");
+                    }
+                })));
+    }
+
+    private static int take(CommandContext<CommandSourceStack> context, GameService game) {
+        if (game.match() == null || game.match().phase() == Phase.LOBBY || game.backups().busy()) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        CommandSourceStack source = context.getSource();
+        String[] name = new String[1];
+        name[0] = game.backups().take("elle", done -> {
+            if (done) {
+                source.sendSuccess(() -> Component.translatable("kulesavasi.backup.done", name[0]), false);
+            } else {
+                source.sendFailure(Component.translatable("kulesavasi.backup.failed"));
+            }
+        });
+        return 1;
+    }
+
+    /** Yedeğe dönmek bütün takımların onayını ister. */
+    private static int restore(CommandContext<CommandSourceStack> context, GameService game, TeamColor scope) {
+        String name = text(context, "ad");
+        if (game.match() == null || game.backups().busy() || game.backupsOfMatch().stream().noneMatch(index -> index.name.equals(name))) {
+            return fail(context, "kulesavasi.error.backup");
+        }
+        ServerPlayer player = context.getSource().getPlayer();
+        PlayerState state = player == null ? null : game.match().player(player.getUUID());
+        String payload = name + (scope == null ? "" : "|" + scope.name());
+        return game.openVote(Vote.Kind.RESTORE, state == null ? null : state.team(), payload) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+    }
+
+    // --- Yasaklar ve ayarlar
+
+    private static LiteralArgumentBuilder<CommandSourceStack> bans() {
+        LiteralArgumentBuilder<CommandSourceStack> root = literal("yasak").executes(run((context, game) -> page(context, game, "kurallar", true)));
+        for (BanGroup group : BanGroup.values()) {
+            root.then(literal(group.key()).requires(ORGANIZER)
+                    .then(literal("ac").executes(run((context, game) -> ban(context, game, group, false))))
+                    .then(literal("kapat").executes(run((context, game) -> ban(context, game, group, true)))));
+        }
+        return root.then(literal("esya").requires(ORGANIZER).then(Commands.argument("esya", IdentifierArgument.id())
+                .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
+                .then(literal("ac").executes(run((context, game) -> banItem(context, game, false))))
+                .then(literal("kapat").executes(run((context, game) -> banItem(context, game, true))))
+                .then(literal("grup").executes(run((context, game) -> banItem(context, game, null))))));
+    }
+
+    private static int ban(CommandContext<CommandSourceStack> context, GameService game, BanGroup group, boolean banned) {
+        if (game.rulesLocked()) {
+            return fail(context, "kulesavasi.error.locked");
+        }
+        game.state().bans().set(group, banned);
+        game.save();
+        game.broadcast(Component.translatable("kulesavasi.ban.changed", Component.translatable("kulesavasi.ban." + group.key()),
+                Component.translatable(banned ? "kulesavasi.ban.on" : "kulesavasi.ban.off")));
+        return 1;
+    }
+
+    private static int banItem(CommandContext<CommandSourceStack> context, GameService game, Boolean banned) {
+        if (game.rulesLocked()) {
+            return fail(context, "kulesavasi.error.locked");
+        }
+        String item = IdentifierArgument.getId(context, "esya").toString();
+        game.state().bans().set(item, banned);
+        game.save();
+        game.broadcast(Component.translatable("kulesavasi.ban.changed", GameService.itemName(item),
+                Component.translatable(game.state().bans().banned(item) ? "kulesavasi.ban.on" : "kulesavasi.ban.off")));
+        return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> settings() {
+        return literal("ayar").requires(ORGANIZER).then(word("ad").suggests((context, builder) -> SharedSuggestionProvider.suggest(KuleConfig.settings().keySet(), builder))
+                .executes(run((context, game) -> {
+                    var setting = KuleConfig.settings().get(text(context, "ad"));
+                    return setting == null ? fail(context, "kulesavasi.error.setting")
+                            : ok(context, Component.translatable("kulesavasi.setting", text(context, "ad"), String.valueOf(setting.get()), String.valueOf(setting.getDefault())));
+                }))
+                .then(word("deger").executes(run((context, game) -> {
+                    String name = text(context, "ad");
+                    if (game.rulesLocked()) {
+                        return fail(context, "kulesavasi.error.locked");
+                    }
+                    if (!KuleConfig.settings().containsKey(name) || !KuleConfig.change(name, text(context, "deger"))) {
+                        return fail(context, "kulesavasi.error.setting");
+                    }
+                    game.broadcast(Component.translatable("kulesavasi.setting.changed", name, text(context, "deger")));
+                    return 1;
+                }))));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> profiles() {
+        SuggestionProvider<CommandSourceStack> names = (context, builder) ->
+                SharedSuggestionProvider.suggest(GameService.get().state().profiles().keySet().stream().map(StringArgumentType::escapeIfRequired), builder);
+        return literal("profil").requires(ORGANIZER)
+                .then(literal("kaydet").then(word("ad").executes(run((context, game) -> {
+                    game.state().profiles().put(text(context, "ad"), game.state().bans().copy());
+                    game.save();
+                    return ok(context, Component.translatable("kulesavasi.profile.saved", text(context, "ad")));
+                }))))
+                .then(literal("yukle").then(word("ad").suggests(names).executes(run((context, game) -> {
+                    BanList profile = game.state().profiles().get(text(context, "ad"));
+                    if (profile == null) {
+                        return fail(context, "kulesavasi.error.profile");
+                    }
+                    if (game.rulesLocked()) {
+                        return fail(context, "kulesavasi.error.locked");
+                    }
+                    game.state().setBans(profile.copy());
+                    game.save();
+                    game.broadcast(Component.translatable("kulesavasi.profile.loaded", text(context, "ad")));
+                    return 1;
+                }))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, Integer> number(String name) {
+        return Commands.argument(name, IntegerArgumentType.integer(1));
     }
 
     // --- Takım
@@ -342,15 +568,6 @@ public final class KuleCommand {
         match.teams().forEach(team -> message.append("\n").append(GameService.teamName(team)).append(": ")
                 .append(Component.translatable("kulesavasi.status.team", match.aliveCount(team.color()), match.members(team.color()).size(), team.lives())));
         return ok(context, message);
-    }
-
-    private static int backup(CommandContext<CommandSourceStack> context, GameService game) {
-        try {
-            return ok(context, Component.translatable("kulesavasi.backup.done", Backup.take(game.server()).getFileName().toString()));
-        } catch (IOException e) {
-            KuleSavasi.LOGGER.error("Yedek alınamadı", e);
-            return fail(context, "kulesavasi.backup.failed");
-        }
     }
 
     // --- Yapım sürerken oyuncu katma ve çıkarma

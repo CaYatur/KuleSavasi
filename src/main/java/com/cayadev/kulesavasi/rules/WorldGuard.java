@@ -57,6 +57,9 @@ public final class WorldGuard {
             return RuleEngine.checkRegion(actor, action, zone);
         }
         Match match = GameService.get().match();
+        if (actor.kind() != Actor.Kind.SYSTEM && GameService.get().backups().busy()) {
+            return Reason.RESTORING;
+        }
         Phase phase = match == null ? Phase.LOBBY : match.phase();
         Reason reason = RuleEngine.checkArena(phase, actor, action, zone);
         if (reason.allowed() && phase.confined() && actor.kind() != Actor.Kind.SYSTEM && action != ActionType.INTERACT && isKitChest(match, pos)) {
@@ -128,7 +131,7 @@ public final class WorldGuard {
         if (old.getBlock() == newState.getBlock() && old.getFluidState().equals(newState.getFluidState())) {
             return true;
         }
-        return check(level, pos, actor, actionFor(actor, old, newState)).allowed();
+        return check(level, pos, actor, actionFor(actor, old, newState)).allowed() && !Bans.blocked(level, newState);
     }
 
     private static ActionType actionFor(Actor actor, BlockState old, BlockState next) {
@@ -149,8 +152,13 @@ public final class WorldGuard {
 
     /** Oyuncuya engellenen işlemin nedenini gösterir ve kayda yazar. */
     public static void deny(ServerPlayer player, Reason reason, BlockPos pos) {
-        player.sendOverlayMessage(Component.translatable(reason.key()).withStyle(ChatFormatting.RED));
-        GameService.get().logViolation(player, reason, pos);
+        deny(player, reason, pos, "");
+    }
+
+    /** @param what yasak eşya gibi, nedenin yanında gösterilecek kimlik */
+    public static void deny(ServerPlayer player, Reason reason, BlockPos pos, String what) {
+        player.sendOverlayMessage(Component.translatable(reason.key(), GameService.itemName(what)).withStyle(ChatFormatting.RED));
+        GameService.get().logViolation(player, reason, pos, what);
     }
 
     public static boolean isEnemyGround(Zone zone, TeamColor team) {

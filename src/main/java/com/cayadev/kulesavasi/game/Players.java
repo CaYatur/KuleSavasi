@@ -11,6 +11,7 @@ import com.cayadev.kulesavasi.core.RuleEngine;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.rules.Bans;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
 import java.util.ArrayList;
@@ -277,6 +278,9 @@ public final class Players {
         for (EquipmentSlot slot : ARMOR) {
             ModItems.paint(player.getItemBySlot(slot), state.team());
         }
+        if (game.server().getTickCount() % 5 == 0) {
+            Bans.clean(player, state);
+        }
         keepInside(player, match, state);
     }
 
@@ -329,6 +333,9 @@ public final class Players {
             Entity direct = source.getDirectEntity();
             TeamColor team = direct != null && direct.hasData(ModAttachments.ORIGIN) ? direct.getData(ModAttachments.ORIGIN).teamOrNull() : null;
             game.broadcast(player.getCombatTracker().getDeathMessage());
+            PlayerState by = killer == null ? null : match.player(killer);
+            game.log().add(match, MatchLog.Kind.DEATH, null, by == null || by == state ? "kulesavasi.log.death" : "kulesavasi.log.kill",
+                    player.blockPosition().toShortString(), state.name(), by == null ? "" : by.name());
             refresh(player);
             match.die(player.getUUID(), killer, team);
             game.handleEvents(match);
@@ -412,6 +419,7 @@ public final class Players {
         PlayerState state = stateOf(player);
         if (state != null) {
             match.setOnline(player.getUUID(), true);
+            game.backups().applyWaiting(player);
             if (match.phase() == Phase.BATTLE) {
                 game.broadcast(Component.translatable("kulesavasi.returned").withStyle(ChatFormatting.GRAY));
                 if (state.alive() && WorldGuard.isArena(player.level())) {

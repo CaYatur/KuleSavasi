@@ -1,6 +1,9 @@
 package com.cayadev.kulesavasi.mixin;
 
+import com.cayadev.kulesavasi.game.Veil;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -14,11 +17,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Bütün blok değişikliklerinin geçtiği tek kapı. */
 @Mixin(Level.class)
 abstract class LevelMixin {
-    @Inject(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z", at = @At("HEAD"), cancellable = true)
-    private void kulesavasi$guardChange(BlockPos pos, BlockState state, int flags, int limit, CallbackInfoReturnable<Boolean> cir) {
-        if (!WorldGuard.allowChange((Level) (Object) this, pos, state)) {
-            cir.setReturnValue(false);
+    @WrapMethod(method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z")
+    private boolean kulesavasi$guardChange(BlockPos pos, BlockState state, int flags, int limit, Operation<Boolean> original) {
+        Level level = (Level) (Object) this;
+        if (!WorldGuard.allowChange(level, pos, state)) {
+            return false;
         }
+        if (level.isClientSide() || !WorldGuard.isArena(level)) {
+            return original.call(pos, state, flags, limit);
+        }
+        BlockState old = level.getBlockState(pos);
+        boolean changed = original.call(pos, state, flags, limit);
+        if (changed) {
+            Veil.changed(level, pos, old, state);
+        }
+        return changed;
     }
 
     /** Eşya düşürmeden önce bakılır, yoksa engellenen kırma eşya çoğaltırdı. */

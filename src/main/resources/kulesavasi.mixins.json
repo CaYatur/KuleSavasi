@@ -5,9 +5,11 @@
   "mixins": [
     "BlockMixin",
     "BlockStateBaseMixin",
+    "ChunkMapMixin",
     "FlowingFluidMixin",
     "FluidStateMixin",
     "LevelMixin",
+    "ServerCommonPacketListenerImplMixin",
     "ServerExplosionMixin",
     "ServerPlayerGameModeMixin"
   ],

@@ -1,0 +1,217 @@
+package com.cayadev.kulesavasi.game;
+
+import com.cayadev.kulesavasi.core.BanGroup;
+import com.cayadev.kulesavasi.core.Match;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.PlayerState;
+import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.TeamState;
+import com.cayadev.kulesavasi.core.Vote;
+import com.cayadev.kulesavasi.net.PagePayload;
+import com.cayadev.kulesavasi.rules.Bans;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.TreeMap;
+import java.util.Map;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Menü sayfaları. Her sayfa o anki durumdan kurulur, düğmeler /kule komutlarıdır. */
+public final class Pages {
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("dd.MM HH:mm").withZone(ZoneId.systemDefault());
+
+    interface Page {
+        /** Oyuncunun şu an açamayacağı sayfa için null. */
+        PagePayload build(GameService game, ServerPlayer player, boolean open);
+    }
+
+    static final Map<String, Page> PAGES = new TreeMap<>();
+
+    static {
+        PAGES.put("oylar", Pages::votes);
+        PAGES.put("kurallar", Pages::rules);
+        PAGES.put("yedekler", Pages::backups);
+        PAGES.put("kayit", Pages::log);
+        PAGES.put("arsiv", Pages::archive);
+    }
+
+    private Pages() {
+    }
+
+    public static java.util.Set<String> names() {
+        return PAGES.keySet();
+    }
+
+    public static PagePayload build(GameService game, ServerPlayer player, String id, boolean open) {
+        Page page = PAGES.get(id);
+        return page == null ? null : page.build(game, player, open);
+    }
+
+    static Component text(String key, Object... args) {
+        return Component.translatable("kulesavasi.page." + key, args);
+    }
+
+    static PagePayload.Entry button(Component label, String command) {
+        return new PagePayload.Entry(label, command, "", Component.empty(), true, false);
+    }
+
+    static PagePayload.Entry button(Component label, String command, boolean enabled) {
+        return new PagePayload.Entry(label, command, "", Component.empty(), enabled, false);
+    }
+
+    // --- Oylar
+
+    public static MutableComponent describe(Match match, Vote vote) {
+        Object what = switch (vote.kind()) {
+            case ITEM -> GameService.itemName(vote.payload());
+            case RESTORE -> vote.payload().replaceFirst("\\|.*", "");
+            case FORFEIT -> {
+                TeamState team = match.team(TeamColor.valueOf(vote.payload()));
+                yield team == null ? vote.payload() : GameService.teamName(team);
+            }
+            default -> vote.payload();
+        };
+        Component starter = vote.starter() == null ? Component.translatable("kulesavasi.server") : GameService.teamName(match.team(vote.starter()));
+        return Component.translatable("kulesavasi.vote." + vote.kind().name().toLowerCase(java.util.Locale.ROOT), starter, what);
+    }
+
+    private static PagePayload votes(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        PlayerState self = match == null ? null : match.player(player.getUUID());
+        List<Component> text = new ArrayList<>();
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        if (match == null || match.votes().isEmpty()) {
+            text.add(text("votes.none"));
+        } else {
+            for (Vote vote : match.votes()) {
+                MutableComponent line = Component.literal("#" + vote.id() + " ").append(describe(match, vote)).append(" (" + (vote.left() + 19) / 20 + ")");
+                for (TeamColor team : vote.asked()) {
+                    Boolean answer = vote.answer(team);
+                    line.append("\n  ").append(GameService.teamName(match.team(team))).append(": ")
+                            .append(Component.translatable(answer == null ? "kulesavasi.vote.waiting" : answer ? "kulesavasi.vote.yes" : "kulesavasi.vote.no"));
+                }
+                text.add(line);
+                if (self != null && vote.asked().contains(self.team())) {
+                    buttons.add(button(Component.translatable("kulesavasi.vote.button.yes", "#" + vote.id()).withStyle(ChatFormatting.GREEN), "oy evet " + vote.id()));
+                    buttons.add(button(Component.translatable("kulesavasi.vote.button.no", "#" + vote.id()).withStyle(ChatFormatting.RED), "oy hayir " + vote.id()));
+                }
+            }
+        }
+        return new PagePayload("oylar", text("votes"), text, buttons, 2, open);
+    }
+
+    // --- Kurallar
+
+    private static PagePayload rules(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        boolean locked = game.rulesLocked();
+        boolean organizer = GameService.isOrganizer(player);
+        List<Component> text = new ArrayList<>();
+        text.add(text(locked ? "rules.locked" : organizer ? "rules.edit" : "rules.look"));
+        for (var entry : game.state().bans().items().entrySet()) {
+            text.add(GameService.itemName(entry.getKey()).append(": ").append(Component.translatable(entry.getValue() ? "kulesavasi.ban.on" : "kulesavasi.ban.off")));
+        }
+        if (match != null && !match.askedItems().isEmpty()) {
+            MutableComponent asked = text("rules.asked").copy();
+            match.askedItems().forEach(item -> asked.append(" ").append(GameService.itemName(item)));
+            text.add(asked);
+        }
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        for (BanGroup group : BanGroup.values()) {
+            boolean banned = Bans.list().banned(group);
+            Component label = Component.translatable("kulesavasi.ban." + group.key()).append(": ")
+                    .append(Component.translatable(banned ? "kulesavasi.ban.on" : "kulesavasi.ban.off").withStyle(banned ? ChatFormatting.RED : ChatFormatting.GREEN));
+            buttons.add(new PagePayload.Entry(label, "yasak " + group.key() + (banned ? " ac" : " kapat"), group.items().getFirst(),
+                    Component.translatable("kulesavasi.ban." + group.key() + ".hint"), organizer && !locked, false));
+        }
+        return new PagePayload("kurallar", text("rules"), text, buttons, 2, open);
+    }
+
+    // --- Yedekler ve arşiv
+
+    private static PagePayload backups(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        boolean organizer = GameService.isOrganizer(player);
+        buttons.add(button(text("backups.take"), "yedek al", organizer && match != null && match.phase() != Phase.LOBBY));
+        for (Snapshots.Index index : game.backupsOfMatch()) {
+            buttons.add(new PagePayload.Entry(describe(index), "sayfa yedek." + index.name, "", Component.empty(), organizer, false));
+        }
+        return new PagePayload("yedekler", text("backups"), List.of(text("backups.text")), buttons, 1, open);
+    }
+
+    static MutableComponent describe(Snapshots.Index index) {
+        return Component.literal(CLOCK.format(Instant.ofEpochMilli(index.time)) + "  ")
+                .append(Component.translatable("kulesavasi.backup.reason." + index.reason)).append("  ")
+                .append(Component.translatable("kulesavasi.hud.round", index.round));
+    }
+
+    /** Tek yedeğin geri yükleme seçenekleri. */
+    public static PagePayload backup(GameService game, ServerPlayer player, String name, boolean open) {
+        Match match = game.match();
+        Snapshots.Index index = game.backups().find(name);
+        if (match == null || index == null) {
+            return null;
+        }
+        boolean organizer = GameService.isOrganizer(player);
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        buttons.add(new PagePayload.Entry(text("backup.all"), "yedek yukle " + name, "", text("backup.all.hint"), organizer, true));
+        for (TeamState team : match.teams()) {
+            buttons.add(new PagePayload.Entry(text("backup.team", GameService.teamName(team)), "yedek yukle " + name + " " + team.color().key(), "",
+                    text("backup.team.hint"), organizer, true));
+        }
+        return new PagePayload("yedek." + name, describe(index), List.of(text("backup.text")), buttons, 1, open);
+    }
+
+    private static PagePayload archive(GameService game, ServerPlayer player, boolean open) {
+        List<Component> text = new ArrayList<>();
+        List<Snapshots.Index> all = Snapshots.list(game.backups().store().archive());
+        text.add(all.isEmpty() ? text("archive.none") : text("archive.text", all.size()));
+        for (Snapshots.Index index : all) {
+            text.add(describeArchive(index));
+        }
+        return new PagePayload("arsiv", text("archive"), text, List.of(), 1, open);
+    }
+
+    static MutableComponent describeArchive(Snapshots.Index index) {
+        MutableComponent line = describe(index);
+        for (Snapshots.TeamInfo team : index.teams) {
+            boolean won = team.color.equals(index.winner);
+            line.append("\n  ").append(Component.literal(team.name).withColor(TeamColor.parse(team.color).orElse(TeamColor.GRAY).rgb()))
+                    .append(": " + String.join(", ", team.players)).append(won ? Component.literal(" ").append(Component.translatable("kulesavasi.archive.won")).withStyle(ChatFormatting.GOLD) : Component.empty());
+        }
+        return line;
+    }
+
+    // --- Kayıt
+
+    static MutableComponent line(MatchLog.Entry entry, boolean all) {
+        Object[] args = entry.args().stream().map(GameService::readable).toArray();
+        MutableComponent line = Component.literal(entry.time() + " ").withStyle(ChatFormatting.GRAY)
+                .append(Component.translatable(entry.key(), args).withStyle(ChatFormatting.WHITE));
+        if (all && entry.later() != null && !entry.later().isEmpty()) {
+            line.append(Component.literal(" (" + entry.later() + ")").withStyle(ChatFormatting.DARK_GRAY));
+        }
+        return line;
+    }
+
+    private static PagePayload log(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        List<Component> text = new ArrayList<>();
+        if (match != null) {
+            PlayerState self = match.player(player.getUUID());
+            boolean all = match.phase() == Phase.ENDED;
+            text.add(text(all ? "log.all" : "log.own"));
+            List<MatchLog.Entry> entries = game.log().visible(self == null ? null : self.team(), all);
+            for (int i = entries.size() - 1; i >= Math.max(0, entries.size() - 200); i--) {
+                text.add(line(entries.get(i), all));
+            }
+        }
+        return new PagePayload("kayit", text("log"), text, List.of(), 1, open);
+    }
+}

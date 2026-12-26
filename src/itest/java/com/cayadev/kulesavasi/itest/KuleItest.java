@@ -119,8 +119,13 @@ public final class KuleItest {
         d.check("yapım başladı", () -> m().phase() == Phase.BUILD);
         d.check("oyuncular kendi alanında, yaratıcı modda, eşyasız", () -> k1.player.level() == a() && k1.player.isCreative() && k1.player.getX() > 16
                 && m1.player.getX() < -17 && k1.player.getInventory().isEmpty() && k1.player.hasData(ModAttachments.OUTSIDE));
+        hiding();
         buildRules();
+        bans();
+        restoring();
         toBattle();
+        veil();
+        fairPlay();
         battleRules();
         fight();
         secondRound();
@@ -137,6 +142,206 @@ public final class KuleItest {
         d.check("çökmeden önce mavi1 ölü", () -> !m().player(Bot.id("mavi1")).alive());
         d.run(() -> d.server.saveEverything(true, true, true));
         d.finish(true);
+    }
+
+    /** Yapımda rakibin bilgisayarına hiçbir şey gitmez. */
+    private void hiding() throws Exception {
+        d.ticks(80);
+        d.check("rakip alanın parçası gönderilmez", () -> k1.sees(-30, G, 40) == null && k1.sees(-17, G, 40) == null && m1.sees(30, G, 40) == null && m1.sees(66, G, 5) == null);
+        d.check("kendi alanı ve şerit gönderilir", () -> k1.sees(30, G, 40) != null && k1.sees(5, G, 40) != null && m1.sees(-30, G, 40) != null);
+        d.run(() -> {
+            for (Bot bot : List.of(k1, k2, m1, m2)) {
+                bot.heard.clear();
+            }
+            put(-30, G + 1, 30, Blocks.GOLD_BLOCK.defaultBlockState());
+            a().playSound(null, p(-30, G + 1, 30), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 4, 1);
+            a().sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, -30, G + 2, 30, 5, 0, 0, 0, 0);
+        });
+        d.ticks(30);
+        d.check("rakip taraftan ses, parçacık ve oyuncu gelmez", () -> k1.heard.stream().noneMatch(KuleItest.this::fromBlue) && m1.heard.stream().anyMatch(KuleItest.this::fromBlue));
+    }
+
+    private boolean fromBlue(net.minecraft.network.protocol.Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound && sound.getX() < -16
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particles && particles.getX() < -16
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket entity && entity.getX() < -16;
+    }
+
+    private void bans() throws Exception {
+        d.run(() -> {
+            var inventory = k1.player.getInventory();
+            List<net.minecraft.world.item.Item> items = List.of(Items.ENDER_PEARL, Items.CHORUS_FRUIT, Items.ELYTRA, Items.TOTEM_OF_UNDYING, Items.MACE, Items.BEDROCK,
+                    Items.END_CRYSTAL, Items.DIAMOND_CHESTPLATE, Items.ENCHANTED_GOLDEN_APPLE);
+            for (int i = 0; i < items.size(); i++) {
+                inventory.setItem(i, new ItemStack(items.get(i)));
+            }
+            inventory.setItem(10, new ItemStack(Items.GOLDEN_APPLE, 5));
+            ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+            sword.enchant(a().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS), 200);
+            inventory.setItem(11, sword);
+        });
+        d.ticks(8);
+        d.check("yasak eşyalar envanterden alınır, altın elma kalır", () -> {
+            for (int i = 0; i < 9; i++) {
+                if (!k1.player.getInventory().getItem(i).isEmpty()) {
+                    return false;
+                }
+            }
+            return k1.player.getInventory().getItem(10).getCount() == 5 && k1.player.getInventory().getItem(11).isEmpty();
+        });
+        d.run(() -> k1.at(25, G + 1, 25));
+        d.check("katman kayası konmaz", () -> !k1.places(Items.BEDROCK, p(26, G + 1, 25)));
+        d.check("end kristali, ender incisi ve wither dünyaya giremez", () -> !a().addFreshEntity(new net.minecraft.world.entity.boss.enderdragon.EndCrystal(a(), 25, G + 2, 25))
+                && a().getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, new AABB(p(25, G, 25)).inflate(20)).isEmpty());
+        // Sandıktaki kutunun içinde elytra
+        d.run(() -> {
+            put(45, G + 1, 45, Blocks.CHEST.defaultBlockState());
+            ItemStack box = new ItemStack(Items.SHULKER_BOX);
+            box.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(new ItemStack(Items.ELYTRA))));
+            ((ChestBlockEntity) a().getBlockEntity(p(45, G + 1, 45))).setItem(4, box);
+            List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir"));
+        });
+        d.ticks(5);
+        d.check("kontrol kutunun içindeki yasak eşyayı bulur, yalnız o takım yapıma döner", () -> m().phase() == Phase.BUILD && !m().teamReady(TeamColor.RED) && m().teamReady(TeamColor.BLUE));
+        d.run(() -> {
+            m1.command("kule hazir iptal");
+            m2.command("kule hazir iptal");
+        });
+        // Sorulan eşya
+        d.run(() -> k1.command("kule sor minecraft:mace"));
+        d.check("yasak eşya rakibe sorulur", () -> m().votes().size() == 1);
+        d.run(() -> m2.command("kule oy evet"));
+        d.run(() -> k1.player.getInventory().setItem(0, new ItemStack(Items.MACE)));
+        d.ticks(8);
+        d.check("kabul edilince bu maçta serbest", () -> m().askedItems().contains("minecraft:mace") && k1.player.getInventory().getItem(0).is(Items.MACE));
+        d.run(() -> {
+            m().askedItems().clear();
+            k1.player.getInventory().clearContent();
+        });
+        d.console("kule yasak mace ac");
+        d.run(() -> k1.player.getInventory().setItem(0, new ItemStack(Items.MACE)));
+        d.ticks(8);
+        d.check("topuz ayardan açılınca çalışır", () -> k1.player.getInventory().getItem(0).is(Items.MACE));
+        d.console("kule yasak mace kapat");
+        d.ticks(8);
+        d.check("kapatılınca alınır", () -> k1.player.getInventory().getItem(0).isEmpty());
+    }
+
+    private String newest(String reason) {
+        return GameService.get().backupsOfMatch().stream().filter(index -> index.reason.equals(reason)).findFirst().map(index -> index.name).orElse("");
+    }
+
+    private void restoring() throws Exception {
+        d.run(() -> {
+            // Kutuyu temizle, işaret koy
+            ChestBlockEntity chest = (ChestBlockEntity) a().getBlockEntity(p(45, G + 1, 45));
+            chest.setItem(4, new ItemStack(Items.BREAD, 7));
+            put(46, G + 5, 46, Blocks.OBSIDIAN.defaultBlockState());
+            put(47, -30, 47, Blocks.OAK_SIGN.defaultBlockState());
+            put(-40, G + 5, 40, Blocks.OBSIDIAN.defaultBlockState());
+        });
+        d.slowest = 0;
+        d.console("kule yedek al");
+        d.waitFor("yedek", 400, () -> !newest("elle").isEmpty());
+        d.note("yedek anındaki en uzun tick " + d.slowest / 1_000_000 + " ms");
+        String name = d.get(() -> newest("elle"));
+        d.run(() -> {
+            ((ChestBlockEntity) a().getBlockEntity(p(45, G + 1, 45))).clearContent();
+            put(46, G + 5, 46, Blocks.AIR.defaultBlockState());
+            put(47, -30, 47, Blocks.STONE.defaultBlockState());
+            put(48, G + 1, 48, Blocks.TNT.defaultBlockState());
+            put(-40, G + 5, 40, Blocks.AIR.defaultBlockState());
+        });
+        d.console("kule yedek yukle " + name + " kirmizi");
+        d.check("geri yükleme bütün takımlara sorulur", () -> m().votes().size() == 1 && m().votes().getFirst().asked().size() == 2);
+        d.run(() -> k1.command("kule oy evet"));
+        d.check("bir takım yetmez", () -> m().votes().size() == 1 && !GameService.get().backups().busy());
+        d.run(() -> m1.command("kule oy evet"));
+        d.waitFor("geri yükleme", 1200, () -> !GameService.get().backups().busy() && block(46, G + 5, 46) == Blocks.OBSIDIAN);
+        d.check("takım alanı blokları ve sandığıyla geri gelir", () -> block(47, -30, 47) == Blocks.OAK_SIGN && block(48, G + 1, 48) == Blocks.AIR
+                && a().getBlockEntity(p(45, G + 1, 45)) instanceof ChestBlockEntity chest && chest.getItem(4).getCount() == 7);
+        d.check("öteki takımın alanına dokunulmaz", () -> block(-40, G + 5, 40) == Blocks.AIR);
+        d.check("geri yüklemeden önceki hâl de yedeklenir", () -> !newest("geri-yukleme-oncesi").isEmpty());
+        d.run(() -> {
+            k1.at(33, G + 1, 33);
+            k1.player.getInventory().setItem(2, new ItemStack(Items.APPLE, 3));
+        });
+        d.console("kule yedek yukle " + newestNow("geri-yukleme-oncesi"));
+        d.run(() -> List.of(k1, m1).forEach(bot -> bot.command("kule oy evet")));
+        d.waitFor("bütün arena", 1200, () -> !GameService.get().backups().busy() && block(48, G + 1, 48) == Blocks.TNT);
+        d.check("bütün arena geri gelince oyuncular da o ana döner", () -> k1.player.getInventory().getItem(2).isEmpty() && k1.player.distanceToSqr(33.5, G + 1, 33.5) > 4
+                && m().phase() == Phase.BUILD && k1.player.isCreative());
+        d.run(() -> put(48, G + 1, 48, Blocks.AIR.defaultBlockState()));
+    }
+
+    private String newestNow(String reason) {
+        return d.get(() -> newest(reason));
+    }
+
+    private void veil() throws Exception {
+        d.waitFor("rakip alan görünür", 200, () -> k1.sees(-30, G, 40) != null && m1.sees(30, G, 40) != null);
+        d.run(() -> {
+            for (int x = -52; x <= -48; x++) {
+                for (int y = 1; y <= 5; y++) {
+                    for (int z = 48; z <= 52; z++) {
+                        put(x, G + y, z, Blocks.OBSIDIAN.defaultBlockState());
+                    }
+                }
+            }
+            put(-50, G + 3, 50, Blocks.DIAMOND_BLOCK.defaultBlockState());
+        });
+        d.ticks(5);
+        d.check("kapalı blok rakibe taş görünür, sahibine gerçeği", () -> k1.sees(-50, G + 3, 50).is(Blocks.STONE) && m1.sees(-50, G + 3, 50).is(Blocks.DIAMOND_BLOCK)
+                && k1.sees(-52, G + 3, 50).is(Blocks.OBSIDIAN));
+        d.run(() -> {
+            k1.view.remove(net.minecraft.world.level.ChunkPos.pack(-50 >> 4, 50 >> 4));
+            k1.player.connection.chunkSender.markChunkPendingToSend(a().getChunk(-50 >> 4, 50 >> 4));
+        });
+        d.waitFor("parça yeniden gelir", 100, () -> k1.sees(-50, G + 3, 50) != null);
+        d.check("parça bütün gelince de kapalı blok taş görünür", () -> k1.sees(-50, G + 3, 50).is(Blocks.STONE) && k1.sees(-52, G + 3, 50).is(Blocks.OBSIDIAN));
+        d.run(() -> {
+            put(-52, G + 3, 50, Blocks.AIR.defaultBlockState());
+            put(-51, G + 3, 50, Blocks.AIR.defaultBlockState());
+        });
+        d.ticks(5);
+        d.check("önü açılınca gerçeği gelir", () -> k1.sees(-50, G + 3, 50).is(Blocks.DIAMOND_BLOCK) && k1.sees(-51, G + 3, 50).isAir());
+        d.note("kapalı blok gizleme: " + com.cayadev.kulesavasi.game.Veil.prepared + " parça, parça başına "
+                + com.cayadev.kulesavasi.game.Veil.spent / Math.max(1, com.cayadev.kulesavasi.game.Veil.prepared) / 1000 + " mikrosaniye");
+    }
+
+    private void fairPlay() throws Exception {
+        d.run(() -> {
+            d.server.getPlayerList().op(new net.minecraft.server.players.NameAndId(k2.profile));
+            k2.command("gamemode creative");
+            k2.command("give @s minecraft:diamond 5");
+            k2.command("minecraft:tp @s -30 60 40");
+        });
+        d.ticks(2);
+        d.check("savaşta yetkili oyuncu da hile komutu kullanamaz", () -> !k2.player.isCreative() && k2.player.getInventory().isEmpty() && k2.player.getX() > 16);
+        int before = d.get(() -> GameService.get().log().entries().size());
+        d.console("give kirmizi2 minecraft:apple 1");
+        d.check("konsol komutu herkesin gördüğü kayda geçer", () -> GameService.get().log().entries().size() == before + 1
+                && GameService.get().log().entries().getLast().team() == null && k2.player.getInventory().getItem(0).is(Items.APPLE));
+        d.run(() -> {
+            k2.player.getInventory().clearContent();
+            d.server.getPlayerList().deop(new net.minecraft.server.players.NameAndId(k2.profile));
+        });
+        d.check("ihlali yalnız kendi takımı görür", () -> GameService.get().log().visible(TeamColor.RED, false).stream().anyMatch(entry -> entry.kind() == com.cayadev.kulesavasi.game.MatchLog.Kind.VIOLATION)
+                && GameService.get().log().visible(TeamColor.BLUE, false).stream().noneMatch(entry -> entry.kind() == com.cayadev.kulesavasi.game.MatchLog.Kind.VIOLATION && entry.team() == TeamColor.RED));
+        d.console("kule yasak mace ac");
+        d.check("savaşta yasaklar kilitli", () -> GameService.get().state().bans().banned("minecraft:mace"));
+        d.run(() -> {
+            put(5, G + 1, 5, Blocks.RESPAWN_ANCHOR.defaultBlockState().setValue(net.minecraft.world.level.block.RespawnAnchorBlock.CHARGE, 4));
+            put(6, G + 1, 5, Blocks.DIRT.defaultBlockState());
+            k1.at(5, G + 1, 7);
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            k1.use(p(5, G + 1, 5), Direction.UP);
+        });
+        d.ticks(3);
+        d.check("canlanma çapası patlamaz", () -> block(6, G + 1, 5) == Blocks.DIRT);
+        d.run(() -> k1.at(40, G + 2, 20));
+        d.ticks(2);
     }
 
     private void buildRules() throws Exception {
@@ -505,6 +710,23 @@ public final class KuleItest {
         d.check("maç çökmeden sonra kaldığı yerde", () -> m() != null && m().phase() == Phase.BATTLE && m().round() == 2 && !m().player(Bot.id("mavi1")).alive());
         d.check("orta duvar inik kaldı", () -> block(0, 60, 40) == Blocks.AIR);
         d.check("kule çökmeden sonra yerinde", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.check("savaşların başı ve sonu arşivde", () -> {
+            List<String> names = archived();
+            String id = m().id();
+            return names.containsAll(List.of(id + "-r1-bas", id + "-r1-son", id + "-r2-bas"));
+        });
+        d.check("yarım kalan yedek listeyi bozmaz", () -> {
+            int count = GameService.get().backupsOfMatch().size();
+            try {
+                java.nio.file.Path folder = GameService.get().backups().store().backups();
+                java.nio.file.Files.writeString(folder.resolve("yarim.json"), "{\"version\":1,\"name\":\"yarim\",\"chu");
+                java.nio.file.Files.writeString(folder.resolve("yarim2.json.yeni"), "{");
+            } catch (java.io.IOException e) {
+                return false;
+            }
+            return count > 3 && GameService.get().backupsOfMatch().size() == count;
+        });
+        d.check("maç kaydı çökmeden sonra okunur", () -> GameService.get().log().entries().size() > 10);
         d.run(() -> List.of(k1, k2, m1, m2).forEach(Bot::join));
         d.ticks(3);
         d.check("oyuncu aynı yerde, aynı can ve eşyayla", () -> k1.player.level() == a() && k1.player.distanceToSqr(30.5, G + 1, 30.5) < 2
@@ -519,8 +741,8 @@ public final class KuleItest {
                 && k1.player.getInventory().getItem(3).is(Items.DIAMOND) && k1.player.getInventory().getItem(3).getCount() == 7
                 && k1.player.getInventory().getItem(5).isEmpty() && k1.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && !m1.player.isSpectator());
         regions();
-        d.console("kule yedek al");
-        d.check("elle yedek arenayı ve durumu içerir", () -> {
+        d.console("kule yedek dosya");
+        d.check("dosya kopyası arenayı ve durumu içerir", () -> {
             try (var files = java.nio.file.Files.walk(com.cayadev.kulesavasi.game.Backup.folder(d.server))) {
                 List<String> names = files.map(path -> path.getFileName().toString()).toList();
                 return names.contains("durum.json") && names.stream().anyMatch(name -> name.endsWith(".mca")) && names.contains(Bot.id("kirmizi1") + ".dat");
@@ -529,6 +751,14 @@ public final class KuleItest {
             }
         });
         fourTeams();
+    }
+
+    private List<String> archived() {
+        try (var files = java.nio.file.Files.list(GameService.get().backups().store().archive())) {
+            return files.map(path -> path.getFileName().toString().replace(".json", "")).toList();
+        } catch (java.io.IOException e) {
+            return List.of();
+        }
     }
 
     /** Eski eklentinin işi: iki köşeyle bölge. */

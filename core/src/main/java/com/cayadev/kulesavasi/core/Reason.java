@@ -19,7 +19,13 @@ public enum Reason {
     TOO_HIGH,
     ARENA_FLOOR,
     OUTSIDE_ARENA,
-    KIT_CHEST;
+    KIT_CHEST,
+    BANNED,
+    BANNED_EXPLOSION,
+    BANNED_TELEPORT,
+    BANNED_COMMAND,
+    /** Yedek geri yükleniyor. */
+    RESTORING;
 
     public boolean allowed() {
         return this == ALLOWED;

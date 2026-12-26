@@ -5,9 +5,14 @@ import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -17,7 +22,18 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundBundlePacket;
+import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -32,6 +48,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -46,6 +65,47 @@ final class Bot {
     private final MinecraftServer server;
     private Connection connection;
     ServerPlayer player;
+    /** Bilgisayarına gerçekten giden dünya: parçalar ve sonradan gelen blok değişiklikleri. */
+    final Map<Long, LevelChunk> view = new ConcurrentHashMap<>();
+    /** Gelen seslerin, parçacıkların ve varlıkların kaydı. */
+    final List<Packet<?>> heard = new CopyOnWriteArrayList<>();
+    private final Queue<Integer> batches = new ConcurrentLinkedQueue<>();
+
+    /** Oyuncunun ekranında bu yerde görünen blok; parça hiç gelmediyse null. */
+    BlockState sees(int x, int y, int z) {
+        LevelChunk chunk = view.get(ChunkPos.pack(x >> 4, z >> 4));
+        return chunk == null ? null : chunk.getSection(chunk.getSectionIndex(y)).getBlockState(x & 15, y & 15, z & 15);
+    }
+
+    private void receive(Packet<?> packet) {
+        switch (packet) {
+            case ClientboundBundlePacket bundle -> bundle.subPackets().forEach(this::receive);
+            case ClientboundRespawnPacket respawn -> view.clear();
+            case ClientboundLevelChunkWithLightPacket sent -> {
+                LevelChunk chunk = new LevelChunk(player.level(), new ChunkPos(sent.getX(), sent.getZ()));
+                var data = sent.getChunkData();
+                chunk.replaceWithPacketData(data.getReadBuffer(), data.getHeightmaps(), data.getBlockEntitiesTagsConsumer(sent.getX(), sent.getZ()));
+                view.put(ChunkPos.pack(sent.getX(), sent.getZ()), chunk);
+            }
+            case ClientboundForgetLevelChunkPacket gone -> view.remove(gone.pos().pack());
+            case ClientboundBlockUpdatePacket update -> show(update.getPos(), update.getBlockState());
+            case ClientboundSectionBlocksUpdatePacket update -> update.runUpdates(this::show);
+            case ClientboundChunkBatchFinishedPacket batch -> batches.add(1);
+            case ClientboundSoundPacket sound -> heard.add(sound);
+            case ClientboundLevelParticlesPacket particles -> heard.add(particles);
+            case ClientboundExplodePacket explosion -> heard.add(explosion);
+            case ClientboundAddEntityPacket entity -> heard.add(entity);
+            default -> {
+            }
+        }
+    }
+
+    private void show(BlockPos pos, BlockState state) {
+        LevelChunk chunk = view.get(ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+        if (chunk != null) {
+            chunk.getSection(chunk.getSectionIndex(pos.getY())).setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+        }
+    }
 
     Bot(MinecraftServer server, String name) {
         this.server = server;
@@ -72,6 +132,7 @@ final class Bot {
             fresh.snapTo(Vec3.atBottomCenterOf(spawn).add(0, 1, 0), 0, 0);
         }
         player = fresh;
+        view.clear();
         Queue<Integer> moves = new ArrayDeque<>();
         connection = new Connection(PacketFlow.SERVERBOUND) {
             @Override
@@ -84,6 +145,9 @@ final class Bot {
                 super.tick();
                 fresh.resetLastActionTime();
                 fresh.connection.markClientLoaded();
+                while (batches.poll() != null) {
+                    fresh.connection.chunkSender.onChunkBatchReceivedByClient(64);
+                }
                 while (!moves.isEmpty()) {
                     fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moves.poll(), fresh.getX(), fresh.getY(), fresh.getZ(), fresh.getYRot(), fresh.getXRot()));
                 }
@@ -95,6 +159,9 @@ final class Bot {
                     fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
                 } else if (packet instanceof ClientboundPlayerPositionPacket moved) {
                     moves.add(moved.id());
+                }
+                if (fresh.connection != null) {
+                    receive(packet);
                 }
             }
         };

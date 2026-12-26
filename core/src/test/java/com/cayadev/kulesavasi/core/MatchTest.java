@@ -210,4 +210,33 @@ class MatchTest {
         assertTrue(loaded.respawn(blue1));
         assertEquals(1, loaded.drainEvents().size());
     }
+
+    @Test
+    void oylamadaHerTakiminBirOyuVar() {
+        Match match = build(3);
+        match.drainEvents();
+        Vote vote = match.openVote(Vote.Kind.ITEM, TeamColor.RED, "minecraft:mace", 100, List.of(TeamColor.RED, TeamColor.BLUE));
+        assertNull(match.openVote(Vote.Kind.ITEM, TeamColor.BLUE, "minecraft:mace", 100, List.of(TeamColor.RED)), "aynı soru iki kez açılmaz");
+        assertFalse(match.answerVote(vote.id(), TeamColor.RED, true), "soran takımın oyu sorulmaz");
+        assertTrue(match.answerVote(vote.id(), TeamColor.BLUE, true));
+        assertTrue(match.drainEvents().contains(new MatchEvent.VoteClosed(vote, true)));
+        assertTrue(match.votes().isEmpty());
+        Vote silent = match.openVote(Vote.Kind.RESTORE, TeamColor.RED, "x", 100, List.of(TeamColor.RED, TeamColor.BLUE));
+        run(match, 100);
+        assertTrue(match.drainEvents().contains(new MatchEvent.VoteClosed(silent, false)), "cevap gelmezse geçmez");
+        Vote alone = match.openVote(Vote.Kind.RESTORE, TeamColor.RED, "y", 100, List.of(TeamColor.RED));
+        assertTrue(match.drainEvents().contains(new MatchEvent.VoteClosed(alone, true)), "soracak takım yoksa hemen geçer");
+    }
+
+    @Test
+    void kontroldeKalanTakimYapimaDonerOtekininOyuDurur() {
+        Match match = build(3);
+        for (UUID id : List.of(red1, red2, blue1, blue2)) {
+            match.setReady(id, true);
+        }
+        match.clearReady(TeamColor.RED);
+        assertEquals(Phase.BUILD, match.phase());
+        assertTrue(match.teamReady(TeamColor.BLUE));
+        assertFalse(match.teamReady(TeamColor.RED));
+    }
 }

@@ -7,11 +7,13 @@ import com.cayadev.kulesavasi.core.Team;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.Lines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -20,13 +22,17 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModPayloads {
     private static final Map<ServerPlayer, HudPayload> LAST = new WeakHashMap<>();
 
+    private static final Map<ServerPlayer, List<Component>> LAST_LINES = new WeakHashMap<>();
+
     private ModPayloads() {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
+        registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
+        registrar.playToClient(LinesPayload.TYPE, LinesPayload.CODEC);
     }
 
     /** Yalnız değişen bilgi gönderilir. */
@@ -34,6 +40,10 @@ public final class ModPayloads {
         for (ServerPlayer player : game.server().getPlayerList().getPlayers()) {
             if (!player.connection.hasChannel(HudPayload.TYPE)) {
                 continue;
+            }
+            List<Component> lines = Lines.of(game, player);
+            if (!lines.equals(LAST_LINES.put(player, lines))) {
+                PacketDistributor.sendToPlayer(player, new LinesPayload(lines));
             }
             HudPayload hud = hudFor(game, player);
             if (!hud.equals(LAST.put(player, hud))) {
@@ -46,6 +56,12 @@ public final class ModPayloads {
         if (player.connection.hasChannel(OpenMenuPayload.TYPE)) {
             sendHud(game);
             PacketDistributor.sendToPlayer(player, OpenMenuPayload.INSTANCE);
+        }
+    }
+
+    public static void sendPage(ServerPlayer player, PagePayload page) {
+        if (player.connection.hasChannel(PagePayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, page);
         }
     }
 

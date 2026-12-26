@@ -46,6 +46,7 @@ final class HudLayer {
         } else if (hud.phase() == Phase.BUILD && hud.inMatch() && !hud.ready()) {
             lines.add(Component.translatable("kulesavasi.hud.menu").withStyle(ChatFormatting.GRAY));
         }
+        lines.addAll(KuleClient.lines());
         int width = 0;
         for (Component line : lines) {
             width = Math.max(width, font.width(line));

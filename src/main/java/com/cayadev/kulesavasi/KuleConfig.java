@@ -2,12 +2,17 @@ package com.cayadev.kulesavasi;
 
 import com.cayadev.kulesavasi.core.ArenaSettings;
 import com.cayadev.kulesavasi.core.MatchOptions;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** Bütün sayılar buradan değişir. Süreler saniyedir. Maç başlayınca o maçın sayıları sabitlenir. */
 public final class KuleConfig {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
+    /** /kule ayar ile okunup değiştirilebilen sayılar ve seçenekler: "bölüm.ad" ile. */
+    private static final Map<String, ModConfigSpec.ConfigValue<?>> SETTINGS = new TreeMap<>();
 
     private static final ModConfigSpec.IntValue BATTLE_COUNTDOWN;
     private static final ModConfigSpec.IntValue WALL_FALL;
@@ -26,6 +31,11 @@ public final class KuleConfig {
     private static final ModConfigSpec.IntValue RETURN_PROTECTION;
     private static final ModConfigSpec.IntValue AUTO_RESPAWN;
     public static final ModConfigSpec.BooleanValue IRON_SET;
+    public static final ModConfigSpec.BooleanValue HIDE_CHUNKS;
+    public static final ModConfigSpec.BooleanValue HIDE_CLOSED;
+    public static final ModConfigSpec.IntValue BACKUP_INTERVAL;
+    public static final ModConfigSpec.IntValue BACKUP_KEEP;
+    public static final ModConfigSpec.IntValue VOTE_TIME;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> KIT;
 
     static {
@@ -57,12 +67,62 @@ public final class KuleConfig {
                 "minecraft:bow 3", "minecraft:spectral_arrow 192", "minecraft:golden_apple 192", "minecraft:cooked_beef 64",
                 "minecraft:tnt 128", "minecraft:flint_and_steel 1", "minecraft:water_bucket 1", "minecraft:writable_book 1"),
                 () -> "minecraft:stone 1", value -> value instanceof String text && text.matches("\\S+ \\d+"));
+        B.pop().push("build");
+        HIDE_CHUNKS = B.comment("Yapımda rakip alan oyuncunun bilgisayarına hiç gönderilmez").define("hide_enemy_chunks", true);
+        HIDE_CLOSED = B.comment("Savaşta rakip alandaki her yanı kapalı bloklar taş olarak gönderilir").define("hide_closed_blocks", true);
+        BACKUP_INTERVAL = B.comment("Yapımda kendiliğinden yedek aralığı").defineInRange("backup_interval", 600, 30, 7200);
+        BACKUP_KEEP = B.comment("Saklanan yedek sayısı, en eskisi silinir. Arşiv bu sayıya girmez, hiç silinmez").defineInRange("backup_keep", 100, 5, 1000);
+        B.pop().push("vote");
+        VOTE_TIME = B.comment("Oylamanın açık kaldığı süre").defineInRange("vote_time", 60, 10, 600);
         B.pop();
     }
 
     public static final ModConfigSpec SPEC = B.build();
 
+    static {
+        collect(SPEC.getValues().valueMap(), "");
+    }
+
     private KuleConfig() {
+    }
+
+    private static void collect(Map<String, Object> values, String prefix) {
+        values.forEach((name, value) -> {
+            if (value instanceof ModConfigSpec.ConfigValue<?> setting) {
+                if (setting.getDefault() instanceof Number || setting.getDefault() instanceof Boolean) {
+                    SETTINGS.put(prefix + name, setting);
+                }
+            } else if (value instanceof UnmodifiableConfig section) {
+                collect(section.valueMap(), prefix + name + ".");
+            }
+        });
+    }
+
+    public static Map<String, ModConfigSpec.ConfigValue<?>> settings() {
+        return SETTINGS;
+    }
+
+    /** Ayarı değiştirip dosyaya yazar. Değer türüne veya aralığa uymuyorsa false. */
+    @SuppressWarnings("unchecked")
+    public static boolean change(String key, String text) {
+        ModConfigSpec.ConfigValue<Object> setting = (ModConfigSpec.ConfigValue<Object>) SETTINGS.get(key);
+        Object value;
+        try {
+            value = switch (setting.getDefault()) {
+                case Boolean ignored -> text.equals("true") || text.equals("acik") ? Boolean.TRUE : text.equals("false") || text.equals("kapali") ? Boolean.FALSE : null;
+                case Integer ignored -> Integer.valueOf(text);
+                case Double ignored -> Double.valueOf(text);
+                default -> null;
+            };
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (value == null || !setting.getSpec().test(value)) {
+            return false;
+        }
+        setting.set(value);
+        setting.save();
+        return true;
     }
 
     public static ArenaSettings arena(int teams) {

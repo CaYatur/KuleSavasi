@@ -22,6 +22,12 @@ public sealed interface MatchEvent {
     record TeamEliminated(TeamColor team) implements MatchEvent {
     }
 
+    record VoteOpened(Vote vote) implements MatchEvent {
+    }
+
+    record VoteClosed(Vote vote, boolean passed) implements MatchEvent {
+    }
+
     /** Kazanan yoksa berabere bitmiştir. */
     record Finished(TeamColor winner) implements MatchEvent {
     }

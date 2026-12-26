@@ -4,6 +4,7 @@ import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.net.ModPayloads;
+import com.cayadev.kulesavasi.rules.FairPlay;
 import com.cayadev.kulesavasi.rules.RuleEvents;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +32,7 @@ public final class KuleSavasi {
         container.registerConfig(ModConfig.Type.LOCAL, KuleConfig.SPEC, "kulesavasi.toml");
         NeoForge.EVENT_BUS.register(GameService.class);
         NeoForge.EVENT_BUS.register(RuleEvents.class);
+        NeoForge.EVENT_BUS.register(FairPlay.class);
     }
 
     public static Identifier id(String path) {

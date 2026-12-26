@@ -43,7 +43,7 @@ jobs:
             echo "== $part"
             rm -f run/itest/sonuc.txt
             timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true
-            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -120 || true
+            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -160 || true
             tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
             grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
           done
@@ -62,7 +62,9 @@ jobs:
           ls mods config
           grep -q 'Done (' gunluk.log && test -s world/kulesavasi/durum.json && ! grep -q 'Mixin apply.*failed' gunluk.log
 
+  # Derlenmeyen kod için ikinci makine açılmasın diye sıradan sonra çalışır.
   istemci:
+    needs: derle
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

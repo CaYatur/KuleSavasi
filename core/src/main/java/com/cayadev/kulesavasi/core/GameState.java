@@ -1,5 +1,10 @@
 package com.cayadev.kulesavasi.core;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+
 /** Diske yazılan her şey. */
 public final class GameState {
     public static final int VERSION = 1;
@@ -9,6 +14,10 @@ public final class GameState {
     private RegionBook regions = new RegionBook();
     private Match match;
     private int nextArena;
+    private BanList bans = new BanList();
+    private Map<String, BanList> profiles = new TreeMap<>();
+    /** Çevrimdışıyken geri yüklenen oyuncular: kimlik ve yedeğin adı. */
+    private Map<UUID, String> waitingRestore = new HashMap<>();
 
     public int version() {
         return version;
@@ -29,6 +38,26 @@ public final class GameState {
 
     public void setMatch(Match match) {
         this.match = match;
+    }
+
+    public BanList bans() {
+        return bans;
+    }
+
+    public void setBans(BanList next) {
+        bans = next;
+    }
+
+    public Map<String, BanList> profiles() {
+        return profiles;
+    }
+
+    public Map<UUID, String> waitingRestore() {
+        return waitingRestore;
+    }
+
+    public int arenaCount() {
+        return nextArena;
     }
 
     /** Her yeni arena boş bir yere kurulur, eskisi dünyada kalır. */

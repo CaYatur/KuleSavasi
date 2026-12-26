@@ -1,0 +1,211 @@
+package com.cayadev.kulesavasi.rules;
+
+import com.cayadev.kulesavasi.core.BanGroup;
+import com.cayadev.kulesavasi.core.BanList;
+import com.cayadev.kulesavasi.core.Match;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.PlayerState;
+import com.cayadev.kulesavasi.core.Reason;
+import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.item.ModItems;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NumericTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Yasak listesinin oyundaki karşılığı. Yalnız arena dünyasında ve maç sürerken geçerlidir. */
+public final class Bans {
+    /** Eşya kimlikleri her tick yeniden kurulmasın diye saklanır. */
+    private static final Map<Item, String> NAMES = new HashMap<>();
+
+    private Bans() {
+    }
+
+    public static String name(Item item) {
+        return NAMES.computeIfAbsent(item, key -> BuiltInRegistries.ITEM.getKey(key).toString());
+    }
+
+    private static Match running(Level level) {
+        GameService game = GameService.get();
+        Match match = game == null || !WorldGuard.isArena(level) ? null : game.match();
+        return match != null && match.phase().running() ? match : null;
+    }
+
+    /** Bu maçta yasak mı; sorulup kabul edilen eşya serbesttir. */
+    public static boolean banned(Match match, String item) {
+        return !match.askedItems().contains(item) && GameService.get().state().bans().banned(item);
+    }
+
+    public static boolean banned(Match match, Item item) {
+        return item != Items.AIR && banned(match, name(item));
+    }
+
+    public static boolean banned(Match match, BanGroup group) {
+        return GameService.get().state().bans().banned(group);
+    }
+
+    public static boolean blocked(Level level, BlockState state) {
+        Match match = running(level);
+        return match != null && !state.isAir() && banned(match, state.getBlock().asItem()) || match != null && portal(state) && banned(match, BanGroup.TELEPORT);
+    }
+
+    private static boolean portal(BlockState state) {
+        Block block = state.getBlock();
+        return block == net.minecraft.world.level.block.Blocks.NETHER_PORTAL || block == net.minecraft.world.level.block.Blocks.END_PORTAL
+                || block == net.minecraft.world.level.block.Blocks.END_GATEWAY;
+    }
+
+    /** Dünyaya giren varlık yasak bir eşyanın işi mi. */
+    public static boolean blocked(Level level, Entity entity) {
+        Match match = running(level);
+        if (match == null) {
+            return false;
+        }
+        var type = entity.getType();
+        return type == EntityTypes.ENDER_PEARL && banned(match, Items.ENDER_PEARL)
+                || type == EntityTypes.END_CRYSTAL && banned(match, Items.END_CRYSTAL)
+                || (type == EntityTypes.WITHER || type == EntityTypes.WITHER_SKULL || type == EntityTypes.ENDER_DRAGON) && banned(match, BanGroup.OP_EXPLOSION)
+                || type == EntityTypes.WIND_CHARGE && banned(match, Items.WIND_CHARGE);
+    }
+
+    // --- Envanter
+
+    /**
+     * Yasak eşyayı oyuncunun üstünden alır. Yaratıcı menüden, sandıktan veya üretimden gelmesi fark etmez.
+     *
+     * @return bir şey alındıysa true
+     */
+    public static boolean clean(ServerPlayer player, PlayerState state) {
+        Match match = running(player.level());
+        if (match == null) {
+            return false;
+        }
+        var inventory = player.getInventory();
+        boolean taken = false;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (!stack.isEmpty() && illegal(match, player.level(), stack)) {
+                taken = true;
+                WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(stack.getItem()));
+                inventory.setItem(i, ItemStack.EMPTY);
+            }
+        }
+        ItemStack carried = player.containerMenu.getCarried();
+        if (!carried.isEmpty() && illegal(match, player.level(), carried)) {
+            taken = true;
+            WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(carried.getItem()));
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+        if (taken) {
+            player.containerMenu.broadcastFullState();
+        }
+        return taken;
+    }
+
+    private static boolean illegal(Match match, ServerLevel level, ItemStack stack) {
+        if (banned(match, stack.getItem())) {
+            return true;
+        }
+        // Yapımda takım seti dağıtılmaz; üstünde görülen kopyadır.
+        if (match.phase() == Phase.BUILD && match.round() == 1 && ModItems.isTeamArmor(stack)) {
+            return true;
+        }
+        if (stack.has(DataComponents.ENCHANTMENTS) || stack.has(DataComponents.STORED_ENCHANTMENTS) || stack.has(DataComponents.CONTAINER)
+                || stack.has(DataComponents.BUNDLE_CONTENTS) || stack.has(DataComponents.UNBREAKABLE)) {
+            return problem(match, level.registryAccess(), tag(level.registryAccess(), stack)) != null;
+        }
+        return false;
+    }
+
+    private static Tag tag(RegistryAccess registries, ItemStack stack) {
+        return ItemStack.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), stack).result().orElseGet(CompoundTag::new);
+    }
+
+    // --- İç içe eşya
+
+    /**
+     * Kaydedilmiş bir eşyanın, sandığın veya varlığın içindeki ilk yasak şey. Sandık içindeki kutuya ve
+     * kesenin içine de bakar.
+     *
+     * @return eşyanın kimliği, aşırı büyüyse büyünün kimliği; temizse null
+     */
+    public static String problem(Match match, RegistryAccess registries, Tag tag) {
+        if (tag instanceof ListTag list) {
+            for (Tag entry : list) {
+                String found = problem(match, registries, entry);
+                if (found != null) {
+                    return found;
+                }
+            }
+            return null;
+        }
+        if (!(tag instanceof CompoundTag compound)) {
+            return null;
+        }
+        String id = compound.getString("id").orElse("");
+        if (!id.isEmpty() && (compound.contains("count") || compound.contains("components"))) {
+            if (banned(match, id) || match.round() == 1 && id.startsWith("kulesavasi:team_")) {
+                return id;
+            }
+        }
+        for (String key : compound.keySet()) {
+            Tag value = compound.get(key);
+            if (key.equals("minecraft:unbreakable")) {
+                return id.isEmpty() ? key : id;
+            }
+            if ((key.equals("minecraft:enchantments") || key.equals("minecraft:stored_enchantments")) && value instanceof CompoundTag levels) {
+                String over = overLevel(registries, levels);
+                if (over != null) {
+                    return over;
+                }
+                continue;
+            }
+            String found = problem(match, registries, value);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static String overLevel(RegistryAccess registries, CompoundTag levels) {
+        for (String key : levels.keySet()) {
+            Tag value = levels.get(key);
+            Identifier id = Identifier.tryParse(key);
+            if (id == null || !(value instanceof NumericTag number)) {
+                continue;
+            }
+            Holder<Enchantment> enchantment = registries.lookupOrThrow(Registries.ENCHANTMENT)
+                    .get(ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null);
+            if (enchantment != null && number.intValue() > enchantment.value().getMaxLevel()) {
+                return key;
+            }
+        }
+        return null;
+    }
+
+    public static BanList list() {
+        return GameService.get().state().bans();
+    }
+}

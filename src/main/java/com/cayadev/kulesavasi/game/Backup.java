@@ -15,8 +15,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * Elle yedek: arena dünyası, maç durumu ve oyuncu dosyaları kopyalanır. Otomatik yedek ve oyun içinden
- * geri yükleme sonraki adımdadır; geri yüklemek için sunucu kapalıyken dosyalar yerine konur.
+ * Dosya kopyası: arena dünyası, maç durumu ve oyuncu dosyaları olduğu gibi kopyalanır. Geri yüklemek için
+ * sunucu kapalıyken dosyalar yerine konur. Oyun içi yedek ve geri yükleme {@link Backups} içindedir.
  */
 public final class Backup {
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
@@ -50,7 +50,7 @@ public final class Backup {
             return List.of();
         }
         try (Stream<Path> files = Files.list(folder)) {
-            return files.map(path -> path.getFileName().toString()).sorted().toList();
+            return files.filter(path -> path.getFileName().toString().matches("\\d{4}-.*")).map(path -> path.getFileName().toString()).sorted().toList();
         }
     }
 

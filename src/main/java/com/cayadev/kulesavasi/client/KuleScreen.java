@@ -86,6 +86,12 @@ final class KuleScreen extends Screen {
                 }
             }
         }
+        if (hud.active()) {
+            rows.add(row(page("oylar", hud.inMatch()), page("kurallar", true), page("kayit", hud.inMatch())));
+            rows.add(row(page("yedekler", hud.organizer()), page("arsiv", true)));
+        } else {
+            rows.add(row(page("kurallar", true), page("arsiv", true)));
+        }
         rows.add(row(new Entry(Component.translatable("gui.done"), this::onClose, true)));
         return rows;
     }
@@ -117,6 +123,10 @@ final class KuleScreen extends Screen {
             rows.add(row(new Entry(Component.translatable("kulesavasi.menu.start"), () -> close("basla"), ready),
                     new Entry(Component.translatable("kulesavasi.menu.start_alone"), () -> close("basla tek"), ready)));
         }
+    }
+
+    private Entry page(String id, boolean enabled) {
+        return new Entry(Component.translatable("kulesavasi.menu.page." + id), () -> command("sayfa " + id), enabled);
     }
 
     private Entry[] borders() {

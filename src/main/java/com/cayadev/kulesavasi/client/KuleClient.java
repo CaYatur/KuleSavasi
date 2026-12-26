@@ -2,10 +2,14 @@ package com.cayadev.kulesavasi.client;
 
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.net.HudPayload;
+import com.cayadev.kulesavasi.net.LinesPayload;
 import com.cayadev.kulesavasi.net.OpenMenuPayload;
+import com.cayadev.kulesavasi.net.PagePayload;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -26,6 +30,7 @@ public final class KuleClient {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(KuleSavasi.id("main"));
     private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
     private static HudPayload hud = HudPayload.EMPTY;
+    private static List<Component> lines = List.of();
 
     public KuleClient(IEventBus modBus) {
         modBus.addListener(KuleClient::registerKeys);
@@ -36,6 +41,19 @@ public final class KuleClient {
 
     public static HudPayload hud() {
         return hud;
+    }
+
+    static List<Component> lines() {
+        return lines;
+    }
+
+    private static void show(PagePayload page) {
+        Minecraft game = Minecraft.getInstance();
+        if (game.gui.screen() instanceof PageScreen open && (page.open() || open.page().id().equals(page.id()))) {
+            open.update(page);
+        } else if (page.open()) {
+            game.gui.setScreen(new PageScreen(page));
+        }
     }
 
     private static void registerKeys(RegisterKeyMappingsEvent event) {
@@ -50,6 +68,8 @@ public final class KuleClient {
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
+        event.register(PagePayload.TYPE, (payload, context) -> show(payload));
+        event.register(LinesPayload.TYPE, (payload, context) -> lines = payload.lines());
     }
 
     @SubscribeEvent
@@ -62,6 +82,7 @@ public final class KuleClient {
     @SubscribeEvent
     public static void onDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
         hud = HudPayload.EMPTY;
+        lines = List.of();
     }
 
     /** Maç sürerken arkadaşın ismi her yerden görünür, rakibinki hiç görünmez. */

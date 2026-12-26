@@ -17,21 +17,26 @@ import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import com.cayadev.kulesavasi.core.Vote;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
@@ -48,6 +53,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Sunucudaki oyunun merkezi: maçı ilerletir, olaylarını oyuna uygular, kaydeder. */
 public final class GameService {
+    /** Arenaların arası. 16'nın katıdır, böylece her arenanın parçaları aynı hizada başlar. */
+    public static final int ARENA_STEP = 1024;
     private static GameService instance;
 
     private final MinecraftServer server;
@@ -55,14 +62,19 @@ public final class GameService {
     private final GameState state;
     private final Players players;
     private final Boundaries boundaries;
+    private final Backups backups;
+    private final MatchLog log;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
 
     private GameService(MinecraftServer server) throws IOException {
         this.server = server;
-        this.file = new StateFile(server.getWorldPath(LevelResource.ROOT).resolve("kulesavasi").resolve("durum.json"));
+        Path folder = server.getWorldPath(LevelResource.ROOT).resolve("kulesavasi");
+        this.file = new StateFile(folder.resolve("durum.json"));
         this.state = file.read();
+        this.backups = new Backups(this);
+        this.log = new MatchLog(folder.resolve("kayit"));
         this.players = new Players(this);
         this.boundaries = new Boundaries(this);
     }
@@ -90,6 +102,25 @@ public final class GameService {
 
     public Boundaries boundaries() {
         return boundaries;
+    }
+
+    public Backups backups() {
+        return backups;
+    }
+
+    public MatchLog log() {
+        return log;
+    }
+
+    /** Açık maçın yedekleri, en yenisi başta. */
+    public List<Snapshots.Index> backupsOfMatch() {
+        Match match = match();
+        return match == null ? List.of() : Snapshots.list(backups.store().backups()).stream().filter(index -> match.id().equals(index.match)).toList();
+    }
+
+    /** Savaşta yasaklar ve ayarlar değişmez. */
+    public boolean rulesLocked() {
+        return match() != null && (match().phase() == Phase.OPENING || match().phase() == Phase.BATTLE);
     }
 
     public ServerLevel arena() {
@@ -120,14 +151,41 @@ public final class GameService {
 
     /** Yarıda kalan işleri sürdürür. */
     private void resume() {
+        backups.queueOldArenas();
         Match match = match();
         if (match == null) {
             return;
         }
+        if (match.id() == null) {
+            // 0.1.0 sürümünde başlamış maç
+            match.setId("eski-" + Backups.now());
+        }
+        log.open(match);
         for (PlayerState player : match.players()) {
             match.setOnline(player.id(), false);
         }
         match.drainEvents();
+        continueWork(match);
+        if (match.phase() == Phase.ENDED && Snapshots.list(backups.store().archive()).stream().noneMatch(index -> match.id().equals(index.match))) {
+            backups.take("raunt-sonu", done -> {
+            });
+        }
+        KuleSavasi.LOGGER.info("Kule savaşı kaldığı yerden sürüyor: {}. raunt, aşama {}", match.round(), match.phase());
+    }
+
+    /** Geri yüklenen maçın duvarını, oyuncularını ve gizlemesini yerine getirir. */
+    void continueFrom(Match match) {
+        builder = null;
+        wallDrop = null;
+        continueWork(match);
+        Veil.phaseChanged(this, match, Phase.ENDED, match.phase().confined() && match.phase() != Phase.OPENING ? Phase.BUILD : Phase.OPENING);
+        players.syncTeams(match);
+        for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+            players.sync(player);
+        }
+    }
+
+    private void continueWork(Match match) {
         if (!match.arenaReady()) {
             startArenaJob(match);
         } else if ((match.phase() == Phase.OPENING || match.phase() == Phase.BATTLE) && !match.wallDown()) {
@@ -135,13 +193,13 @@ public final class GameService {
         } else if (match.phase().confined() && match.phase() != Phase.OPENING && match.wallDown()) {
             startWallRaise(match);
         }
-        KuleSavasi.LOGGER.info("Kule savaşı kaldığı yerden sürüyor: {}. raunt, aşama {}", match.round(), match.phase());
     }
 
     @SubscribeEvent
     public static void onStopping(ServerStoppingEvent event) {
         if (instance != null) {
             instance.save();
+            instance.backups.close();
         }
     }
 
@@ -176,8 +234,10 @@ public final class GameService {
     /** Boş bir yere yeni arena kurar ve yeni lobi açar. */
     public void createArena(ArenaSettings settings) {
         int index = state.takeArenaIndex();
-        Match match = new Match(settings, index * 1024, 0, KuleConfig.options());
+        Match match = new Match(settings, index * ARENA_STEP, 0, KuleConfig.options());
+        match.setId(Backups.now());
         state.setMatch(match);
+        log.open(match);
         startArenaJob(match);
         save();
     }
@@ -255,8 +315,9 @@ public final class GameService {
                 builder = null;
             }
         }
+        backups.tick();
         Match match = match();
-        if (match != null) {
+        if (match != null && !backups.busy()) {
             if (wallDrop != null && wallDrop.tick()) {
                 wallDrop = null;
                 match.setWallDown(true);
@@ -277,6 +338,7 @@ public final class GameService {
             arena.setThunderLevel(0);
         }
         boundaries.tick();
+        Veil.tick(this);
         int time = server.getTickCount();
         if (time % 10 == 0) {
             ModPayloads.sendHud(this);
@@ -311,6 +373,15 @@ public final class GameService {
                 }
                 case MatchEvent.TeamEliminated(TeamColor color) ->
                         broadcast(Component.translatable("kulesavasi.eliminated", teamName(match.team(color))).withStyle(ChatFormatting.BOLD));
+                case MatchEvent.VoteOpened(Vote vote) -> {
+                    for (PlayerState member : match.players()) {
+                        ServerPlayer player = server.getPlayerList().getPlayer(member.id());
+                        if (player != null) {
+                            player.sendSystemMessage(voteMessage(match, vote, vote.asked().contains(member.team())));
+                        }
+                    }
+                }
+                case MatchEvent.VoteClosed(Vote vote, boolean passed) -> closeVote(match, vote, passed);
                 case MatchEvent.Finished(TeamColor winner) -> {
                     Component title = winner == null ? Component.translatable("kulesavasi.finished.draw")
                             : Component.translatable("kulesavasi.finished.win", teamName(match.team(winner)));
@@ -324,6 +395,8 @@ public final class GameService {
 
     private void onPhase(Match match, Phase from, Phase to) {
         KuleSavasi.LOGGER.info("Aşama: {} -> {}", from, to);
+        log.add(match, MatchLog.Kind.PHASE, null, "kulesavasi.log.phase", "", "#kulesavasi.phase." + to.name().toLowerCase(java.util.Locale.ROOT));
+        Veil.phaseChanged(this, match, from, to);
         switch (to) {
             case BUILD -> {
                 if (from == Phase.LOBBY) {
@@ -334,13 +407,16 @@ public final class GameService {
                     broadcast(Component.translatable("kulesavasi.phase.repair.start", match.round()).withStyle(ChatFormatting.GREEN));
                 }
             }
+            case COUNTDOWN -> control(match);
             case OPENING -> {
                 builder = null;
                 players.fillKitChests(match);
+                backups.take("raunt-basi", this::reportBackup);
                 wallDrop = new ArenaBuilder.WallDrop(arena(), match.layout(), Math.max(1, match.options().opening() - 20));
                 announce(Component.translatable("kulesavasi.phase.opening"), Component.empty());
             }
             case BATTLE -> announce(Component.translatable("kulesavasi.phase.battle").withStyle(ChatFormatting.RED), Component.empty());
+            case ENDED -> backups.take("raunt-sonu", this::reportBackup);
             default -> {
             }
         }
@@ -349,6 +425,90 @@ public final class GameService {
             players.sync(player);
         }
         save();
+    }
+
+    private void reportBackup(boolean done) {
+        if (!done) {
+            broadcast(Component.translatable("kulesavasi.backup.failed").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    // --- Savaştan önceki kontrol
+
+    /** Sorunu olan takım yapıma döner ve sorunları yalnız kendisi görür. */
+    private void control(Match match) {
+        for (TeamState team : match.teams()) {
+            List<Scan.Finding> found = Scan.team(arena(), match, team.color());
+            if (!found.isEmpty()) {
+                tellTeam(match, team.color(), scanMessage(found));
+                match.clearReady(team.color());
+            }
+        }
+    }
+
+    public static Component scanMessage(List<Scan.Finding> found) {
+        MutableComponent message = Component.translatable("kulesavasi.scan.found").withStyle(ChatFormatting.RED);
+        for (Scan.Finding one : found) {
+            message.append(Component.literal("\n- ").append(itemName(one.what())).append(" (" + one.pos().toShortString() + ")").withStyle(ChatFormatting.YELLOW));
+        }
+        return message;
+    }
+
+    // --- Oylama
+
+    /**
+     * Oylama açar. Yalnız çevrimiçi oyuncusu olan ve elenmemiş takımlara sorulur.
+     *
+     * @return aynı oylama zaten açıksa null
+     */
+    public Vote openVote(Vote.Kind kind, TeamColor starter, String payload) {
+        Match match = match();
+        List<TeamColor> asked = new ArrayList<>();
+        for (TeamState team : match.teams()) {
+            boolean online = match.members(team.color()).stream().anyMatch(PlayerState::online);
+            if (online && !team.eliminated() && !(kind == Vote.Kind.FORFEIT && team.color().name().equals(payload))) {
+                asked.add(team.color());
+            }
+        }
+        Vote vote = match.openVote(kind, starter, payload, KuleConfig.VOTE_TIME.get() * 20, asked);
+        handleEvents(match);
+        return vote;
+    }
+
+    private static Component voteMessage(Match match, Vote vote, boolean asked) {
+        MutableComponent message = Component.translatable("kulesavasi.vote.opened", Pages.describe(match, vote)).withStyle(ChatFormatting.AQUA);
+        if (asked) {
+            message.append(" ").append(link("kulesavasi.vote.button.yes", "/kule oy evet " + vote.id(), ChatFormatting.GREEN))
+                    .append(" ").append(link("kulesavasi.vote.button.no", "/kule oy hayir " + vote.id(), ChatFormatting.RED));
+        }
+        return message;
+    }
+
+    private static Component link(String key, String command, ChatFormatting color) {
+        return Component.literal("[").append(Component.translatable(key, "")).append("]")
+                .withStyle(style -> style.withColor(color).withBold(true).withClickEvent(new ClickEvent.RunCommand(command)));
+    }
+
+    private void closeVote(Match match, Vote vote, boolean passed) {
+        broadcast(Component.translatable(passed ? "kulesavasi.vote.passed" : "kulesavasi.vote.failed", Pages.describe(match, vote))
+                .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        log.add(match, MatchLog.Kind.VOTE, null, passed ? "kulesavasi.log.vote.passed" : "kulesavasi.log.vote.failed", "",
+                "#kulesavasi.votekind." + vote.kind().name().toLowerCase(java.util.Locale.ROOT));
+        if (!passed) {
+            return;
+        }
+        switch (vote.kind()) {
+            case ITEM -> match.askedItems().add(vote.payload());
+            case RESTORE -> {
+                String[] parts = vote.payload().split("\\|");
+                Snapshots.Index index = backups.find(parts[0]);
+                if (index == null || !backups.restore(index, parts.length > 1 ? TeamColor.valueOf(parts[1]) : null)) {
+                    broadcast(Component.translatable("kulesavasi.backup.failed").withStyle(ChatFormatting.RED));
+                }
+            }
+            default -> {
+            }
+        }
     }
 
     // --- Oyuncu olayları
@@ -409,6 +569,15 @@ public final class GameService {
         server.getPlayerList().broadcastSystemMessage(message, false);
     }
 
+    public void tellTeam(Match match, TeamColor team, Component message) {
+        for (PlayerState member : match.members(team)) {
+            ServerPlayer player = server.getPlayerList().getPlayer(member.id());
+            if (player != null) {
+                player.sendSystemMessage(message);
+            }
+        }
+    }
+
     private void announce(Component title, Component subtitle) {
         Match match = match();
         for (PlayerState state : match.players()) {
@@ -428,8 +597,26 @@ public final class GameService {
         return Component.literal(team.name()).withColor(team.color().rgb());
     }
 
-    /** Şimdilik sunucu günlüğüne yazılır; maç kaydı sonraki adımda buraya bağlanır. */
-    public void logViolation(Entity player, Reason reason, BlockPos pos) {
-        KuleSavasi.LOGGER.debug("Engellendi: {} {} {}", player.getScoreboardName(), reason, pos.toShortString());
+    /** Kimlikten okunur ad: eşya, büyü veya olduğu gibi metin. */
+    public static MutableComponent itemName(String id) {
+        Identifier parsed = id.contains(":") ? Identifier.tryParse(id) : null;
+        if (parsed != null && BuiltInRegistries.ITEM.containsKey(parsed)) {
+            return new ItemStack(BuiltInRegistries.ITEM.getValue(parsed)).getHoverName().copy();
+        }
+        return Component.literal(id);
+    }
+
+    /** Kayıttaki metin: # ile başlayan çeviri anahtarı, iki nokta içeren eşya kimliğidir. */
+    static Component readable(String text) {
+        return text.startsWith("#") ? Component.translatable(text.substring(1)) : itemName(text);
+    }
+
+    public void logViolation(ServerPlayer player, Reason reason, BlockPos pos, String what) {
+        Match match = match();
+        PlayerState state = match == null ? null : match.player(player.getUUID());
+        if (state != null) {
+            log.add(match, MatchLog.Kind.VIOLATION, state.team(), "kulesavasi.log.violation", pos.toShortString(), state.name(),
+                    "#" + reason.key() + ".short", what);
+        }
     }
 }
