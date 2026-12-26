@@ -12,7 +12,6 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -68,7 +67,8 @@ final class Bot {
     /** Bilgisayarına gerçekten giden dünya: parçalar ve sonradan gelen blok değişiklikleri. */
     final Map<Long, LevelChunk> view = new ConcurrentHashMap<>();
     /** Gelen seslerin, parçacıkların ve varlıkların kaydı. */
-    final List<Packet<?>> heard = new CopyOnWriteArrayList<>();
+    final Queue<Packet<?>> heard = new ConcurrentLinkedQueue<>();
+    private int count;
     private final Queue<Integer> batches = new ConcurrentLinkedQueue<>();
 
     /** Oyuncunun ekranında bu yerde görünen blok; parça hiç gelmediyse null. */
@@ -93,12 +93,24 @@ final class Bot {
             case ClientboundBlockUpdatePacket update -> show(update.getPos(), update.getBlockState());
             case ClientboundSectionBlocksUpdatePacket update -> update.runUpdates(this::show);
             case ClientboundChunkBatchFinishedPacket batch -> batches.add(1);
-            case ClientboundSoundPacket sound -> heard.add(sound);
-            case ClientboundLevelParticlesPacket particles -> heard.add(particles);
-            case ClientboundExplodePacket explosion -> heard.add(explosion);
-            case ClientboundAddEntityPacket entity -> heard.add(entity);
-            case net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket info -> heard.add(info);
+            case ClientboundSoundPacket sound -> hear(sound);
+            case ClientboundLevelParticlesPacket particles -> hear(particles);
+            case ClientboundExplodePacket explosion -> hear(explosion);
+            case ClientboundAddEntityPacket entity -> hear(entity);
+            case net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket info -> hear(info);
             default -> {
+            }
+        }
+    }
+
+    /** Uzun denemede bellek dolmasın diye yalnız son paketler tutulur. */
+    private void hear(Packet<?> packet) {
+        heard.add(packet);
+        if (++count > 6000) {
+            count = heard.size() - 1;
+            while (count > 4000) {
+                heard.poll();
+                count--;
             }
         }
     }
