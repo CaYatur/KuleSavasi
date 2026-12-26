@@ -88,7 +88,6 @@ jobs:
           grep -q '^TAMAM' run/itest/sonuc.txt
 
   istemci:
-    needs: derle
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
