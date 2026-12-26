@@ -172,6 +172,10 @@ final class Bot {
         server.getPlayerList().placeNewPlayer(connection, fresh, cookie);
         server.getConnection().getConnections().add(connection);
         fresh.connection.markClientLoaded();
+        var info = net.minecraft.server.level.ClientInformation.createDefault();
+        // Varsayılan görüş iki parçadır; rakip alanı görebilsin diye büyütülür.
+        fresh.updateOptions(new net.minecraft.server.level.ClientInformation(info.language(), 8, info.chatVisibility(), info.chatColors(), info.modelCustomisation(),
+                info.mainHand(), info.textFilteringEnabled(), info.allowsListing(), info.particleStatus()));
     }
 
     void leave() {

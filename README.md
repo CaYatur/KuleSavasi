@@ -37,7 +37,7 @@ Her şey **K** tuşundaki menüden yapılır, `/kule` komutu da aynı menüyü a
 7. Ölen, arkadaşının gözünden izler ve hak varsa menüden canlanır (`/kule canlan`).
 8. Bir takım bitince yetkili aynı kulelerle yeni raunt açar (`/kule yeniraunt`) veya arenayı kapatır (`/kule kapat`). Kapatınca herkes eski yerine ve eşyasına döner.
 
-Uzun yapımda ara ara `/kule yedek al` yazın. Kopya, sunucu klasöründeki `kulesavasi-yedek` içine alınır. Kendiliğinden yedek 2. adımda gelecek.
+Yapımda 10 dakikada bir kendiliğinden yedek alınır, ayrıca **K** menüsündeki Yedekler sayfasından veya `/kule yedek al` ile elle alınır. Yedekler ve hiç silinmeyen arşiv sunucu klasöründeki `kulesavasi-yedek` içindedir.
 
 ## Kurallar
 

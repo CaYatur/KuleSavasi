@@ -421,6 +421,13 @@ public final class KuleItest {
     }
 
     private void battleRules() throws Exception {
+        d.run(() -> {
+            k1.wear(ModItems.HELMET.get(), EquipmentSlot.HEAD);
+            k1.player.getInventory().setItem(20, new ItemStack(ModItems.BOOTS.get()));
+        });
+        d.ticks(12);
+        d.check("dağıtılan takım seti savaşta alınmaz", () -> ModItems.isTeamArmor(k1.player.getItemBySlot(EquipmentSlot.HEAD)) && k1.player.getInventory().getItem(20).is(ModItems.BOOTS.get()));
+        d.run(() -> k1.player.getInventory().clearContent());
         d.check("savaşta hayatta kalma modu ve boş envanter", () -> k1.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && k1.player.getInventory().isEmpty());
         d.check("seçilen yerde, sandığın üstünde doğar", () -> k1.player.distanceToSqr(40.5, G + 2, 20.5) < 4);
         d.check("sandık dolu", () -> {
