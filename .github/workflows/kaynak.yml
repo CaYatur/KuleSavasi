@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew createMinecraftArtifacts --console=plain
+        env:
+          CI: 'false'
       - env:
           FILES: ${{ inputs.files }}
         run: |
