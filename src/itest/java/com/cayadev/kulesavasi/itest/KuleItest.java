@@ -575,6 +575,9 @@ public final class KuleItest {
 
     private void fight() throws Exception {
         d.run(() -> {
+            // Burada doğrudan ölüm denenir; yere düşme LongBattle içindedir.
+            m().rules().downed = false;
+            m().rules().dogTags = false;
             k1.at(5, G + 1, 60);
             k2.at(6, G + 1, 60);
             m1.at(4, G + 1, 60);
@@ -681,6 +684,10 @@ public final class KuleItest {
         d.check("kule yerinde kalır", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
         d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
         d.waitFor("ikinci savaş", 500, () -> m().phase() == Phase.BATTLE);
+        d.run(() -> {
+            m().rules().downed = false;
+            m().rules().dogTags = false;
+        });
         d.check("savaş eşyası geri gelir", () -> k1.player.getInventory().getItem(8).is(Items.IRON_INGOT));
     }
 
@@ -758,6 +765,7 @@ public final class KuleItest {
             }
         });
         fourTeams();
+        new LongBattle(d, k1, k2, m1, m2).run();
     }
 
     private List<String> archived() {
