@@ -123,6 +123,15 @@ public final class ClientItest {
         });
     }
 
+    /** Savaşta eşya komutu yasak olduğu için eşyayı sunucudaki deneme verir. */
+    private void put(int slot, String item) throws Exception {
+        get(() -> {
+            mc().player.connection.sendChat("DENEME-ESYA " + slot + " " + item);
+            return null;
+        });
+        Thread.sleep(120);
+    }
+
     private void close() throws Exception {
         get(() -> {
             mc().gui.setScreen(null);
@@ -150,7 +159,7 @@ public final class ClientItest {
         for (int from = 0; from < ids.size(); from += 27) {
             List<String> part = ids.subList(from, Math.min(ids.size(), from + 27));
             for (int i = 0; i < part.size(); i++) {
-                command("item replace entity @s inventory." + i + " with " + part.get(i));
+                put(9 + i, part.get(i));
             }
             Thread.sleep(1500);
             get(() -> {
@@ -164,7 +173,7 @@ public final class ClientItest {
             close();
         }
         for (String gun : List.of("gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper")) {
-            command("item replace entity @s hotbar.0 with kulesavasi:" + gun);
+            put(0, "kulesavasi:" + gun);
             Thread.sleep(300);
             get(() -> {
                 mc().player.getInventory().setSelectedSlot(0);
@@ -200,7 +209,7 @@ public final class ClientItest {
 
     /** Klon çıkarılır, gözünden bakılarak yürütülür, harita açılır. */
     private void klon() throws Exception {
-        command("item replace entity @s hotbar.1 with kulesavasi:clone_device");
+        put(1, "kulesavasi:clone_device");
         Thread.sleep(500);
         get(() -> {
             mc().player.getInventory().setSelectedSlot(1);
