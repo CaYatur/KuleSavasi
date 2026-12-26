@@ -878,7 +878,7 @@ public final class KuleItest {
         d.ticks(20);
         signal("yerde");
         d.ticks(80);
-        d.run(() -> server.getCommands().performPrefixedCommand(guest().createCommandSourceStack(), "kule vazgec"));
+        d.run(() -> d.server.getCommands().performPrefixedCommand(guest().createCommandSourceStack(), "kule vazgec"));
         d.waitFor("istemci çıksın", 2400, () -> guest() == null);
         d.check("istemci sonuna kadar oynadı", true);
     }
