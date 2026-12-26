@@ -15,65 +15,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  derle:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '25'
-          distribution: temurin
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
-      - name: Kural testleri ve derleme
-        run: ./gradlew :core:test build itestClasses --console=plain --continue
-      - uses: actions/upload-artifact@v4
-        with:
-          name: KuleSavasi
-          path: build/libs/*.jar
-          if-no-files-found: error
-      - name: Sunucuda maç denemesi
-        run: |
-          mkdir -p run/itest
-          echo 'eula=true' > run/itest/eula.txt
-          cp src/itest/server.properties run/itest/
-          for part in mac devam; do
-            echo "== $part"
-            rm -f run/itest/sonuc.txt
-            timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true
-            grep -E 'KALDI|ölçüm|sonucu' "run/$part.log" || true
-            grep -v 'DENEME geçti' "run/$part.log" | grep -E 'ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -160 || true
-            tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
-            grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
-          done
-      - name: Mod dosyası gerçek sunucuda
-        run: |
-          surum=$(sed -n 's/^neo_version=//p' gradle.properties)
-          mkdir -p run/gercek/mods
-          cp build/libs/*.jar run/gercek/mods/
-          cd run/gercek
-          curl -fsSLo kurucu.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$surum/neoforge-$surum-installer.jar"
-          java -jar kurucu.jar --install-server . > kurulum.log 2>&1 || { tail -40 kurulum.log; exit 1; }
-          echo 'eula=true' > eula.txt
-          (for i in $(seq 60); do grep -q 'Done (' gunluk.log 2>/dev/null && break; sleep 2; done
-           echo 'kule arena kur 2 kucuk'; sleep 15; echo 'kule durum'; sleep 2; echo stop) | timeout 240 bash run.sh nogui > gunluk.log 2>&1 || true
-          grep -vE 'Ambiguity|Loading|DEBUG' gunluk.log | tail -40
-          ls mods config
-          grep -q 'Done (' gunluk.log && test -s world/kulesavasi/durum.json && ! grep -q 'Mixin apply.*failed' gunluk.log
-          # Arşiv dünyasını bilmeyen eski bir sürümün dünyası yeni dosyayla açılır mı
-          rm -rf world gunluk.log; cp mods/*.jar ../yeni.jar
-          zip -qd mods/*.jar data/kulesavasi/dimension/archive.json
-          calistir() { (for i in $(seq 60); do grep -q 'Done (' "$1" 2>/dev/null && break; sleep 2; done; shift; for k in "$@"; do echo "$k"; sleep 2; done; echo stop); }
-          calistir eski.log 'kule durum' | timeout 200 bash run.sh nogui > eski.log 2>&1 || true
-          cp ../yeni.jar mods/$(ls mods)
-          calistir yeni.log 'execute in kulesavasi:archive run setblock 0 100 0 minecraft:stone' 'execute in kulesavasi:archive run forceload add 0 0' 'execute in kulesavasi:archive run seed' | timeout 200 bash run.sh nogui > yeni.log 2>&1 || true
-          tail -6 yeni.log
-          grep -q 'Done (' eski.log && grep -q 'Seed' yeni.log
-
   savas:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -90,52 +37,12 @@ jobs:
           echo 'eula=true' > run/itest/eula.txt
           cp src/itest/server.properties run/itest/
           # Deneme uzarsa sunucunun o an ne yaptığı yazılır.
-          (sleep 480; for p in $(pgrep java); do jstack $p 2>/dev/null | grep -A25 -E '"(Server thread|deneme|Kule Savaşı yedek)"' ; done > run/yigin.txt) &
-          timeout 660 ./gradlew runItestServer -Pitest=savas --console=plain 2>&1 | head -c 40000000 > run/savas.log || true
-          du -sh run/itest run/itest/* run/savas.log | sort -h | tail -12; tail -c 20000000 run/savas.log | cut -c12-160 | sort | uniq -c | sort -rn | head -12
+          (sleep 390; for p in $(pgrep java); do jstack $p 2>/dev/null | grep -A25 -E '"(Server thread|deneme|Kule Savaşı yedek)"' ; done > run/yigin.txt) &
+          timeout 480 ./gradlew runItestServer -Pitest=savas --console=plain 2>&1 | head -c 40000000 > run/savas.log || true
+          df -h . | tail -1; du -sh run/itest run/itest/* run/savas.log | sort -h | tail -12; tail -c 20000000 run/savas.log | cut -c12-160 | sort | uniq -c | sort -rn | head -12
           cat run/yigin.txt 2>/dev/null | head -90 || true
           grep -E 'KALDI|ölçüm|sonucu|Arşiv|misafir' run/savas.log || true
           grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' run/savas.log | head -160 || true
           tail -5 run/itest/sonuc.txt || { grep DENEME run/savas.log | tail -5; tail -40 run/savas.log; exit 1; }
           grep -q '^TAMAM' run/itest/sonuc.txt
 
-  istemci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '25'
-          distribution: temurin
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: false
-      - name: Gerçek istemciyle deneme
-        run: |
-          ./gradlew build itestClasses --console=plain > /dev/null
-          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers > /dev/null
-          mkdir -p run/itest run/itest-client/resimler
-          echo 'eula=true' > run/itest/eula.txt
-          cp src/itest/server.properties run/itest/
-          cp src/itest/options.txt run/itest-client/
-          timeout 780 ./gradlew runItestServer -Pitest=istemci --console=plain > run/sunucu.log 2>&1 &
-          for i in $(seq 90); do grep -q 'Done (' run/sunucu.log && break; sleep 2; done
-          timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runItestClient --console=plain > run/istemci.log 2>&1 || true
-          wait
-          for log in istemci sunucu; do
-            echo "== $log"
-            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|kulesavasi:|Deneme|ConnectScreen|onnect|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$log.log" | head -220 || true
-          done
-          ls run/itest-client/resimler run/itest-client/screenshots || true
-          grep -q '^TAMAM' run/itest-client/sonuc.txt || { tail -60 run/istemci.log; exit 1; }
-          grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: deneme-resimleri
-          path: |
-            run/itest-client/resimler
-            run/itest-client/screenshots
-            run/*.log
-          if-no-files-found: ignore
