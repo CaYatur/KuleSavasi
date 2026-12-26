@@ -8,7 +8,7 @@ Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, sil
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
-| Kurallar, geometri, maç aşamaları, yasak listesi, oylama, kayıt dosyası | `core` | Bitti, 81 birim testi geçiyor |
+| Kurallar, geometri, maç aşamaları, yasak listesi, oylama, kayıt dosyası | `core` | Bitti, 83 birim testi geçiyor |
 | Blok kapısı, olaylar, yasaklar (`Bans`), hile engeli (`FairPlay`) | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
 | Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |

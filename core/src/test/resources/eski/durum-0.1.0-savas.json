@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "roster": {
+    "teams": [
+      {
+        "color": "RED",
+        "name": "Kırmızı",
+        "members": {
+          "00000000-0000-0000-0000-000000000001": "k1",
+          "00000000-0000-0000-0000-000000000002": "k2"
+        }
+      },
+      {
+        "color": "BLUE",
+        "name": "Mavi",
+        "members": {
+          "00000000-0000-0000-0000-000000000003": "m1",
+          "00000000-0000-0000-0000-000000000004": "m2"
+        }
+      }
+    ]
+  },
+  "regions": {
+    "regions": []
+  },
+  "match": {
+    "arena": {
+      "teams": 2,
+      "length": 51,
+      "width": 83,
+      "strip": 15,
+      "buffer": 3,
+      "outerWall": 64,
+      "middleWall": 96,
+      "flightCeiling": 90,
+      "underground": 100,
+      "groundY": 40
+    },
+    "originX": 0,
+    "originZ": 0,
+    "arenaReady": true,
+    "wallDown": true,
+    "options": {
+      "countdown": 200,
+      "opening": 100,
+      "livesPerPlayer": 3,
+      "spawnProtection": 100,
+      "returnProtection": 60,
+      "autoRespawn": 1200,
+      "friendlyFire": false
+    },
+    "phase": "BATTLE",
+    "timer": 0,
+    "round": 1,
+    "clock": 550,
+    "practice": false,
+    "teams": [
+      {
+        "color": "RED",
+        "name": "Kırmızı",
+        "slot": 0,
+        "lives": 6,
+        "eliminated": false,
+        "emptyTicks": 0
+      },
+      {
+        "color": "BLUE",
+        "name": "Mavi",
+        "slot": 1,
+        "lives": 6,
+        "eliminated": false,
+        "emptyTicks": 0
+      }
+    ],
+    "players": {
+      "00000000-0000-0000-0000-000000000001": {
+        "id": "00000000-0000-0000-0000-000000000001",
+        "name": "k1",
+        "team": "RED",
+        "status": "ALIVE",
+        "online": true,
+        "ready": true,
+        "protection": 0,
+        "kills": 0,
+        "deaths": 0,
+        "kitGiven": false,
+        "buildRound": 0,
+        "battleRound": 0
+      },
+      "00000000-0000-0000-0000-000000000002": {
+        "id": "00000000-0000-0000-0000-000000000002",
+        "name": "k2",
+        "team": "RED",
+        "status": "ALIVE",
+        "online": true,
+        "ready": true,
+        "protection": 0,
+        "kills": 0,
+        "deaths": 0,
+        "kitGiven": false,
+        "buildRound": 0,
+        "battleRound": 0
+      },
+      "00000000-0000-0000-0000-000000000003": {
+        "id": "00000000-0000-0000-0000-000000000003",
+        "name": "m1",
+        "team": "BLUE",
+        "status": "ALIVE",
+        "online": true,
+        "ready": true,
+        "protection": 0,
+        "kills": 0,
+        "deaths": 0,
+        "kitGiven": false,
+        "buildRound": 0,
+        "battleRound": 0
+      },
+      "00000000-0000-0000-0000-000000000004": {
+        "id": "00000000-0000-0000-0000-000000000004",
+        "name": "m2",
+        "team": "BLUE",
+        "status": "ALIVE",
+        "online": true,
+        "ready": true,
+        "protection": 0,
+        "kills": 0,
+        "deaths": 0,
+        "kitGiven": false,
+        "buildRound": 0,
+        "battleRound": 0
+      }
+    }
+  },
+  "nextArena": 0
+}
