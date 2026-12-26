@@ -86,8 +86,11 @@ public final class ClientItest {
         press("kulesavasi.menu.ready", 0);
         waitFor("savaş", 60, () -> KuleClient.hud().phase() == Phase.BATTLE);
         waitFor("yan yana dizilme", 20, () -> signals.contains("dizildi"));
+        // Lobide herkesin ismi görünür; yalnız savaştakiler sayılır.
+        names.clear();
         Thread.sleep(2000);
         int[] plain = shoot("zirhsiz");
+        report.note("çizilen isimler: " + names);
         report.check("arkadaşın ismi çizilir, rakibinki çizilmez", names.contains("kirmizi2") && !names.contains("mavi1"));
         waitFor("zırh", 20, () -> signals.contains("giyindi"));
         Thread.sleep(2000);
