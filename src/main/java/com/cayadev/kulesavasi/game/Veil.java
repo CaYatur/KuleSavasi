@@ -214,7 +214,7 @@ public final class Veil {
                     Entity source = player.level().getEntity(sound.getId());
                     yield source == null || seen(player, source.getX(), source.getZ()) ? packet : null;
                 }
-                case ClientboundLevelParticlesPacket particles -> seen(player, particles.getX(), particles.getZ()) ? packet : null;
+                case ClientboundLevelParticlesPacket particles -> seen(player, particles.x(), particles.z()) ? packet : null;
                 case ClientboundLevelEventPacket event -> event.isGlobalEvent() || seen(player, event.getPos().getX(), event.getPos().getZ()) ? packet : null;
                 case ClientboundExplodePacket explosion -> seen(player, explosion.center().x, explosion.center().z) ? packet : null;
                 case ClientboundBlockDestructionPacket crack -> seen(player, crack.getPos().getX(), crack.getPos().getZ()) ? packet : null;
@@ -227,7 +227,7 @@ public final class Veil {
         PlayerState state = match.player(player.getUUID());
         TeamColor viewer = state == null ? null : state.team();
         return switch (packet) {
-            case ClientboundLevelChunkWithLightPacket chunk -> foreign(match, player, chunk.getX(), chunk.getZ())
+            case ClientboundLevelChunkWithLightPacket chunk -> foreign(match, player, chunk.x(), chunk.z())
                     ? prepare(player.level(), match, viewer, chunk) : packet;
             case ClientboundBlockUpdatePacket update -> {
                 BlockPos pos = update.getPos();
@@ -279,12 +279,12 @@ public final class Veil {
             PREPARED.clear();
             preparedAt = now;
         }
-        long key = ChunkPos.pack(original.getX(), original.getZ());
+        long key = ChunkPos.pack(original.x(), original.z());
         ClientboundLevelChunkWithLightPacket ready = PREPARED.get(key);
         if (ready != null) {
             return ready;
         }
-        LevelChunk chunk = level.getChunkSource().getChunkNow(original.getX(), original.getZ());
+        LevelChunk chunk = level.getChunkSource().getChunkNow(original.x(), original.z());
         if (chunk == null) {
             return original;
         }

@@ -82,10 +82,10 @@ final class Bot {
             case ClientboundBundlePacket bundle -> bundle.subPackets().forEach(this::receive);
             case ClientboundRespawnPacket respawn -> view.clear();
             case ClientboundLevelChunkWithLightPacket sent -> {
-                LevelChunk chunk = new LevelChunk(player.level(), new ChunkPos(sent.getX(), sent.getZ()));
-                var data = sent.getChunkData();
-                chunk.replaceWithPacketData(data.getReadBuffer(), data.getHeightmaps(), data.getBlockEntitiesTagsConsumer(sent.getX(), sent.getZ()));
-                view.put(ChunkPos.pack(sent.getX(), sent.getZ()), chunk);
+                LevelChunk chunk = new LevelChunk(player.level(), new ChunkPos(sent.x(), sent.z()));
+                var data = sent.chunkData();
+                chunk.replaceWithPacketData(data.getReadBuffer(), data.getHeightmaps(), data.getBlockEntitiesTagsConsumer(sent.x(), sent.z()));
+                view.put(ChunkPos.pack(sent.x(), sent.z()), chunk);
             }
             case ClientboundForgetLevelChunkPacket gone -> view.remove(gone.pos().pack());
             case ClientboundBlockUpdatePacket update -> show(update.getPos(), update.getBlockState());

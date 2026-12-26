@@ -163,7 +163,7 @@ public final class KuleItest {
 
     private boolean fromBlue(net.minecraft.network.protocol.Packet<?> packet) {
         return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound && sound.getX() < -16
-                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particles && particles.getX() < -16
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particles && particles.x() < -16
                 || packet instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket entity && entity.getX() < -16;
     }
 

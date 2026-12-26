@@ -145,7 +145,7 @@ public final class Pages {
         return new PagePayload("yedekler", text("backups"), List.of(text("backups.text")), buttons, 1, open);
     }
 
-    static MutableComponent describe(Snapshots.Index index) {
+    public static MutableComponent describe(Snapshots.Index index) {
         return Component.literal(CLOCK.format(Instant.ofEpochMilli(index.time)) + "  ")
                 .append(Component.translatable("kulesavasi.backup.reason." + index.reason)).append("  ")
                 .append(Component.translatable("kulesavasi.hud.round", index.round));
