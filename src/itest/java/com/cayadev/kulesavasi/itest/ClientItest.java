@@ -113,7 +113,7 @@ public final class ClientItest {
         pages();
         items();
         effects();
-        clone();
+        klon();
     }
 
     private void command(String command) throws Exception {
@@ -199,7 +199,7 @@ public final class ClientItest {
     }
 
     /** Klon çıkarılır, gözünden bakılarak yürütülür, harita açılır. */
-    private void clone() throws Exception {
+    private void klon() throws Exception {
         command("item replace entity @s hotbar.1 with kulesavasi:clone_device");
         Thread.sleep(500);
         get(() -> {

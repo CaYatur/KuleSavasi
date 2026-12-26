@@ -2,7 +2,7 @@
 
 Takımların birbirini görmeden kule kurup sonra savaştığı NeoForge modu. Minecraft 26.3, NeoForge 26.3.0.119, Java 25.
 
-Bu depoda planın ilk beş adımı var: temel oyun, güvenli yapım, uzun savaş, tuzaklar ve silahlar. Tasarımın tamamı [docs/PLAN.md](docs/PLAN.md), kodun durumu [docs/DURUM.md](docs/DURUM.md) dosyasında.
+Planın yedi adımı da bu depoda: temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv. Tasarımın tamamı [docs/PLAN.md](docs/PLAN.md), kodun durumu [docs/DURUM.md](docs/DURUM.md) dosyasında.
 
 ## Kurulum
 
@@ -39,6 +39,24 @@ Her şey **K** tuşundaki menüden yapılır, `/kule` komutu da aynı menüyü a
 8. Bir takım bitince yetkili aynı kulelerle yeni raunt açar (`/kule yeniraunt`) veya arenayı kapatır (`/kule kapat`). Kapatınca herkes eski yerine ve eşyasına döner.
 
 Yapımda 10 dakikada bir kendiliğinden yedek alınır, ayrıca **K** menüsündeki Yedekler sayfasından veya `/kule yedek al` ile elle alınır. Yedekler ve hiç silinmeyen arşiv sunucu klasöründeki `kulesavasi-yedek` içindedir.
+
+## Savaş araçları
+
+| Ne | Nasıl |
+| --- | --- |
+| Silah | Yapımda **K** menüsündeki Silahlar sayfasından seçilir (`/kule silah rifle`, `shotgun`, `sniper`). Savaş başında tabanca, seçilen silah ve iki şarjör gelir. Sağ tık ateş, **R** doldurur, **V** özel atış. Mermi rafı üstedir |
+| Tuzak | Yaratıcı menüdeki tuzak çekirdeğini koyup sağ tıklayın, tetik ve etki seçin, Dene düğmesiyle kendi üstünüzde deneyin. Güçlü parçalar jeneratör ister |
+| Atölye | Üsteki savaş atölyesine sağ tıklayın. Puan öldürmeyle, kaldırmayla, sandıkla ve zamanla gelir |
+| Klon | Klon cihazına sağ tıklayınca klon baktığınız yere gider. `/kule klon` sayfasından dolaştırılır, geri çağrılır veya gözünden yönetilir, eğilme tuşu yönetimi bitirir. `/kule harita` gördüklerini gösterir |
+| Rol | `/kule rol rescuer`, `engineer`, `archer` |
+| Ateşkes | `/kule ateskes`, sonra `uzat` veya `bitir` |
+| Kuşatma topu | Biri TNT, sis veya ateş TNT'siyle doldurur, başka biri boş elle ateşler |
+
+## 5-8 takım, izleyici ve arşiv
+
+- `/kule arena kur 8 orta` sekiz bölmeli arena kurar, ortası kimsenin değildir.
+- Maçta olmayan biri savaş sürerken `/kule izle` der. Bütün takımlar kabul ederse yalnız şeridi görür, `/kule izle birak` ile çıkar.
+- Her raundun başı ve sonu arşive girer. Maç kapandıktan sonra **K** menüsündeki Eski arenalar sayfasından bir kayıt seçilir, arena ayrı bir dünyada kurulur ve içinde gezilir. `/kule arsiv cik` geri götürür.
 
 ## Kurallar
 
