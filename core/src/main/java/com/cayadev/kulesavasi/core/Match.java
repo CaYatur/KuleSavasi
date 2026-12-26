@@ -1,6 +1,9 @@
 package com.cayadev.kulesavasi.core;
 
 import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.core.shop.Deal;
+import com.cayadev.kulesavasi.core.shop.Good;
+import com.cayadev.kulesavasi.core.shop.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -52,6 +55,14 @@ public final class Match {
     private Set<String> askedItems = new TreeSet<>();
     /** Tuzak başarıları: "kuran: parçalar" ve sayısı. */
     private int rackTimer;
+    private List<Truce> truces = new ArrayList<>();
+    private List<Crate> crates = new ArrayList<>();
+    private int crateTimer;
+    private int pointsTimer;
+    private TeamColor watchOwner;
+    private TeamColor watchWorker;
+    private int watchWork;
+    private int watchTimer;
     private Map<String, Integer> trapScores = new java.util.TreeMap<>();
     /** Takımların hazır dediği andaki tuzak çekirdekleri; tamirde tek düğmeyle yeniden kurulur. */
     private Map<TeamColor, List<String>> trapPlans = new java.util.EnumMap<>(TeamColor.class);
@@ -108,7 +119,266 @@ public final class Match {
 
     /** İki takım arasında ateşkes var mı. */
     public boolean truceBetween(TeamColor one, TeamColor other) {
-        return false;
+        return truces.stream().anyMatch(truce -> truce.binds(one, other));
+    }
+
+    // --- Ateşkes
+
+    public List<Truce> truces() {
+        return truces;
+    }
+
+    /** Takım herhangi bir ateşkeste mi. */
+    public boolean atPeace(TeamColor team) {
+        return truces.stream().anyMatch(truce -> truce.teams().contains(team));
+    }
+
+    private List<TeamColor> standing() {
+        return teams.stream().filter(team -> !team.eliminated).map(TeamState::color).toList();
+    }
+
+    /** Sahadaki bütün takımlar aynı ateşkeste mi. */
+    public boolean allAtPeace() {
+        List<TeamColor> standing = standing();
+        return truces.stream().anyMatch(truce -> truce.teams().containsAll(standing));
+    }
+
+    /** Bu takımlar ateşkes yapabilir mi. Üç ve daha çok takımda yalnız ikisinin ateşkesi raunt başına birdir. */
+    public boolean mayTruce(List<TeamColor> parties) {
+        if (!rules.truces || phase != Phase.BATTLE || paused || parties.size() < 2 || parties.stream().anyMatch(this::atPeace)) {
+            return false;
+        }
+        return parties.containsAll(standing()) || parties.stream().noneMatch(color -> team(color).pairTruce);
+    }
+
+    public boolean startTruce(List<TeamColor> parties) {
+        if (!mayTruce(parties)) {
+            return false;
+        }
+        if (!parties.containsAll(standing())) {
+            parties.forEach(color -> team(color).pairTruce = true);
+        }
+        truces.add(new Truce(parties, rules.truceTime));
+        events().add(new MatchEvent.TruceChanged(List.copyOf(parties), MatchEvent.TruceStep.STARTED));
+        return true;
+    }
+
+    public Truce truceOf(TeamColor team) {
+        return truces.stream().filter(truce -> truce.teams().contains(team)).findFirst().orElse(null);
+    }
+
+    public void prolongTruce(TeamColor team) {
+        Truce truce = truceOf(team);
+        if (truce != null) {
+            truce.left += rules.truceTime;
+            events().add(new MatchEvent.TruceChanged(truce.teams(), MatchEvent.TruceStep.LONGER));
+        }
+    }
+
+    /** Erken bitirme: 30 saniye önceden duyurulur. */
+    public boolean endTruce(TeamColor team) {
+        Truce truce = truceOf(team);
+        if (truce == null || truce.left <= 600) {
+            return false;
+        }
+        truce.left = 600;
+        events().add(new MatchEvent.TruceChanged(truce.teams(), MatchEvent.TruceStep.ENDING));
+        return true;
+    }
+
+    private void tickTruces() {
+        for (Truce truce : List.copyOf(truces)) {
+            if (--truce.left == 200) {
+                events().add(new MatchEvent.TruceChanged(truce.teams(), MatchEvent.TruceStep.ENDING));
+            } else if (truce.left <= 0) {
+                truces.remove(truce);
+                events().add(new MatchEvent.TruceChanged(truce.teams(), MatchEvent.TruceStep.OVER));
+            }
+        }
+    }
+
+    // --- Atölye
+
+    /** Eylemin puanı kasaya girer; geride olan takım yarım kat fazla alır. */
+    public int award(TeamColor color, int points) {
+        TeamState team = color == null ? null : team(color);
+        if (!rules.shop || team == null || team.eliminated || phase != Phase.BATTLE || points <= 0) {
+            return 0;
+        }
+        int earned = behind(color) ? (points * 3 + 1) / 2 : points;
+        team.points += earned;
+        return earned;
+    }
+
+    public int price(TeamColor color, Good good) {
+        return good == Good.CLIP && team(color).has(Path.ATTACK, 1) ? 2 : good.price();
+    }
+
+    public Deal offer(UUID id, Good good) {
+        PlayerState player = players.get(id);
+        if (!rules.shop || player == null || !player.alive() || phase != Phase.BATTLE || paused) {
+            return Deal.CLOSED;
+        }
+        TeamState team = team(player.team());
+        if (team.bought(good) || good == Good.CLONE && !rules.clones || good == Good.CLIP && !rules.guns) {
+            return Deal.SOLD_OUT;
+        }
+        if (good == Good.LIFE && team.lives * 2 >= team.cap) {
+            return Deal.NOT_YET;
+        }
+        return team.points < price(player.team(), good) ? Deal.POOR : Deal.DONE;
+    }
+
+    /** Parayı düşer; malı oyun tarafı verir. */
+    public Deal buy(UUID id, Good good) {
+        Deal deal = offer(id, good);
+        if (deal == Deal.DONE) {
+            TeamState team = team(players.get(id).team());
+            team.points -= price(team.color(), good);
+            team.buy(good);
+            if (good == Good.LIFE) {
+                gain(team.color(), 1, MatchEvent.Gain.SHOP);
+            }
+        }
+        return deal;
+    }
+
+    /** Verilemeyen malın parası geri döner. */
+    public void refund(TeamColor color, Good good) {
+        team(color).points += price(color, good);
+    }
+
+    public Deal upgrade(UUID id, Path path) {
+        PlayerState player = players.get(id);
+        if (!rules.shop || player == null || !player.alive() || phase != Phase.BATTLE || paused) {
+            return Deal.CLOSED;
+        }
+        TeamState team = team(player.team());
+        if (team.path != null && team.path != path) {
+            return Deal.OTHER_PATH;
+        }
+        if (team.tier >= 2) {
+            return Deal.SOLD_OUT;
+        }
+        int cost = team.tier == 0 ? Path.FIRST : Path.SECOND;
+        if (team.points < cost) {
+            return Deal.POOR;
+        }
+        team.points -= cost;
+        team.path = path;
+        team.tier++;
+        return Deal.DONE;
+    }
+
+    // --- Roller
+
+    public boolean chooseRole(UUID id, Role role) {
+        PlayerState player = players.get(id);
+        if (!rules.roles || player == null || phase != Phase.BUILD && phase != Phase.COUNTDOWN && phase != Phase.LOBBY) {
+            return false;
+        }
+        if (role != null && members(player.team()).stream().anyMatch(mate -> mate != player && mate.role() == role)) {
+            return false;
+        }
+        player.setRole(role);
+        return true;
+    }
+
+    private boolean plays(UUID id, Role role) {
+        PlayerState player = id == null ? null : players.get(id);
+        return rules.roles && player != null && player.role() == role;
+    }
+
+    /** Bu oyuncunun birini kaldırma veya kurtarma süresi. */
+    public int helpTime(UUID friend, boolean prison) {
+        int time = prison ? rules.rescueTime : rules.reviveTime;
+        PlayerState player = friend == null ? null : players.get(friend);
+        if (player == null) {
+            return time;
+        }
+        if (!prison && player.quickRevives > 0) {
+            return Math.min(time, 40);
+        }
+        return plays(friend, Role.RESCUER) || !prison && team(player.team()).has(Path.ENDURE, 2) ? Math.min(time, 60) : time;
+    }
+
+    public int fixTime(UUID friend) {
+        PlayerState player = friend == null ? null : players.get(friend);
+        boolean fast = plays(friend, Role.ENGINEER) || player != null && team(player.team()).has(Path.CASTLE, 1);
+        return fast ? Math.min(rules.generatorFix, 200) : rules.generatorFix;
+    }
+
+    // --- İkmal ve gözetleme
+
+    public List<Crate> crates() {
+        return crates;
+    }
+
+    /** Yeni ikmal zamanı geldiyse bir kez true. */
+    public boolean crateDue() {
+        if (!rules.shop || crateTimer < rules.crateEvery - rules.crateNotice) {
+            return false;
+        }
+        crateTimer = -rules.crateNotice;
+        return true;
+    }
+
+    public TeamColor watchOwner() {
+        return watchOwner;
+    }
+
+    public TeamColor watchWorker() {
+        return watchWorker;
+    }
+
+    public int watchWork() {
+        return watchWork;
+    }
+
+    /** Noktada duran takımlar; tek başına yeterince duran takım ele geçirir. */
+    public void holdWatch(Set<TeamColor> present) {
+        if (!rules.watch || phase != Phase.BATTLE || paused) {
+            return;
+        }
+        TeamColor only = present.size() == 1 ? present.iterator().next() : null;
+        if (only == null || only == watchOwner || only != watchWorker) {
+            watchWorker = only == watchOwner ? null : only;
+            watchWork = 0;
+            return;
+        }
+        if (++watchWork >= rules.watchHold) {
+            watchOwner = only;
+            watchWorker = null;
+            watchWork = 0;
+            watchTimer = 0;
+            events().add(new MatchEvent.WatchTaken(only));
+            events().add(new MatchEvent.WatchReveal(only));
+        }
+    }
+
+    private void tickSupplies() {
+        if (!allAtPeace()) {
+            crateTimer++;
+            if (watchOwner != null && !team(watchOwner).eliminated && ++watchTimer >= rules.watchEvery) {
+                watchTimer = 0;
+                events().add(new MatchEvent.WatchReveal(watchOwner));
+            }
+        }
+        if (rules.shop && ++pointsTimer >= rules.pointsEvery) {
+            pointsTimer = 0;
+            for (TeamState team : teams) {
+                team.points += team.eliminated ? 0 : 1;
+            }
+        }
+        for (TeamState team : teams) {
+            team.fortress = Math.max(0, team.fortress - 1);
+            if (team.generatorDown > 0 && team.spares > 0) {
+                team.spares--;
+                team.generatorDown = 0;
+                team.generatorWork = 0;
+                events().add(new MatchEvent.GeneratorChanged(team.color(), true, null));
+            }
+        }
     }
 
     public ArenaSettings arena() {
@@ -416,9 +686,14 @@ public final class Match {
         for (TeamState team : teams) {
             team.eliminated = false;
             team.emptyTicks = 0;
+            team.closeShop(rules.pointsCarry);
         }
+        truces.clear();
+        crates.clear();
+        watchOwner = null;
         for (PlayerState player : players.values()) {
             stand(player);
+            player.quickRevives = 0;
             player.ready = false;
             player.protection = 0;
         }
@@ -655,7 +930,12 @@ public final class Match {
             }
         }
         tickRelics();
+        tickTruces();
+        tickSupplies();
         tickLastStand();
+        if (allAtPeace()) {
+            lastHurt++;
+        }
         if (!idleOpen && rules.idleAfter > 0 && clock - lastHurt >= rules.idleAfter) {
             idleOpen = true;
             idleTicks = 0;
@@ -672,6 +952,12 @@ public final class Match {
         player.protection = Math.max(0, player.protection - 1);
         player.fireGrace = Math.max(0, player.fireGrace - 1);
         player.lastStand = Math.max(0, player.lastStand - 1);
+        player.roleWait = Math.max(0, player.roleWait - 1);
+        player.cloneWait = Math.max(0, player.cloneWait - 1);
+        if (player.status == PlayerState.Status.DOWNED && atPeace(player.team())
+                || player.status == PlayerState.Status.CAPTIVE && truceBetween(player.team(), player.captor)) {
+            return;
+        }
         if (player.status == PlayerState.Status.DOWNED && --player.left <= 0) {
             kill(player);
         } else if (player.status == PlayerState.Status.CAPTIVE && --player.left <= 0) {
@@ -720,6 +1006,10 @@ public final class Match {
         player.helpTicks = 0;
         player.enemyTicks = 0;
         player.count(Stat.DOWNS, 1);
+        if (player.trapped && !team(credit).eliminated && clock - player.rewardedAt >= rules.repeatKill) {
+            award(credit, rules.pointsTrap);
+            player.trapPaid = credit;
+        }
         events().add(new MatchEvent.PlayerDowned(victim, player.downer, player.downedBy, player.trapped));
         dropCarried(player.id());
         checkHopeless(player.team());
@@ -731,6 +1021,9 @@ public final class Match {
         PlayerState player = players.get(id);
         if (phase != Phase.BATTLE || player == null) {
             return;
+        }
+        if (enemy != null && truceBetween(player.team(), players.get(enemy).team())) {
+            enemy = null;
         }
         if (player.status == PlayerState.Status.DOWNED) {
             player.near(friend != null, enemy != null);
@@ -765,6 +1058,13 @@ public final class Match {
         PlayerState friend = players.get(helper);
         if (friend != null) {
             friend.count(prison ? Stat.RESCUES : Stat.REVIVES, 1);
+            award(friend.team(), prison ? rules.pointsRescue : rules.pointsRevive);
+            if (!prison) {
+                friend.quickRevives = Math.max(0, friend.quickRevives - 1);
+            }
+        }
+        if (player.trapPaid != null) {
+            player.trapPaid = null;
         }
         events().add(new MatchEvent.PlayerRescued(player.id(), helper, prison));
     }
@@ -841,8 +1141,10 @@ public final class Match {
         events().add(new MatchEvent.PlayerDied(player.id(), killer, credit));
         if (credit != null && !team(credit).eliminated && clock - player.rewardedAt >= rules.repeatKill) {
             player.rewardedAt = clock;
+            award(credit, player.trapPaid == credit ? Math.max(0, rules.pointsKill - rules.pointsTrap) : rules.pointsKill);
             gain(credit, behind(credit) ? rules.killRewardBehind : rules.killReward, MatchEvent.Gain.KILL);
         }
+        player.trapPaid = null;
         if (rules.dogTags && members(player.team()).size() > 1) {
             Relic tag = new Relic(Relic.Kind.TAG, player.team(), player.id(), Relic.State.DROPPED);
             tag.left = rules.dogTagTime;
@@ -987,6 +1289,7 @@ public final class Match {
                 PlayerState owner = players.get(relic.player());
                 if (owner != null && owner.dead()) {
                     player.count(Stat.TAGS, 1);
+                    award(player.team(), rules.pointsRevive);
                     returnToLife(team(owner.team()), owner, false, true);
                 } else {
                     relics.remove(relic);
@@ -996,6 +1299,7 @@ public final class Match {
                 relic.carrier = null;
                 relic.left = rules.bannerAway;
                 player.count(Stat.BANNERS, 1);
+                award(player.team(), rules.pointsBanner);
                 events().add(new MatchEvent.RelicChanged(relic, Relic.State.CARRIED, carrier));
                 gain(player.team(), rules.bannerReward, MatchEvent.Gain.BANNER);
             }
@@ -1040,6 +1344,9 @@ public final class Match {
         boolean works = team.generatorDown == 0;
         UUID worker = works ? enemy : friend;
         UUID guard = works ? friend : enemy;
+        if (works && enemy != null && truceBetween(color, players.get(enemy).team())) {
+            worker = null;
+        }
         if (worker == null || guard != null || works && team.generatorSafe > 0) {
             team.generatorWork = 0;
             return;
@@ -1052,6 +1359,7 @@ public final class Match {
             team.generatorDown = rules.generatorDown;
             team.generatorSafe = rules.generatorSafe;
             players.get(worker).count(Stat.SABOTAGES, 1);
+            award(players.get(worker).team(), rules.pointsSabotage);
         } else {
             team.generatorDown = 0;
         }
@@ -1206,7 +1514,7 @@ public final class Match {
         if (source == null || source.protection > 0 || source.status != PlayerState.Status.ALIVE && source.status != PlayerState.Status.DEAD) {
             return false;
         }
-        return options.friendlyFire() || source.team() != target.team();
+        return (options.friendlyFire() || source.team() != target.team()) && !truceBetween(source.team(), target.team());
     }
 
     private List<MatchEvent> events() {

@@ -57,6 +57,22 @@ public sealed interface MatchEvent {
     record GeneratorChanged(TeamColor team, boolean works, UUID by) implements MatchEvent {
     }
 
+    /** Ateşkesin adımları. */
+    enum TruceStep {
+        STARTED, LONGER, ENDING, OVER
+    }
+
+    record TruceChanged(java.util.List<TeamColor> teams, TruceStep step) implements MatchEvent {
+    }
+
+    /** Gözetleme noktası el değiştirdi. */
+    record WatchTaken(TeamColor team) implements MatchEvent {
+    }
+
+    /** Noktayı tutan takım rakipleri kısa süre görür. */
+    record WatchReveal(TeamColor team) implements MatchEvent {
+    }
+
     record Paused() implements MatchEvent {
     }
 

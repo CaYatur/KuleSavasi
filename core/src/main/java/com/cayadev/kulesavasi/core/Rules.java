@@ -67,6 +67,42 @@ public final class Rules {
     public int clipMax = 3;
     public int clipsPerKill = 1;
 
+    /** Savaş atölyesi: eylemlerin puanı. */
+    public boolean shop = true;
+    public int pointsKill = 10;
+    public int pointsTrap = 8;
+    public int pointsRevive = 5;
+    public int pointsRescue = 10;
+    public int pointsCrate = 10;
+    public int pointsSabotage = 8;
+    public int pointsBanner = 15;
+    public int pointsEvery = 2400;
+    public int pointsCarry = 30;
+    public int crateEvery = 24000;
+    public int crateNotice = 1200;
+    public int crateOpen = 200;
+    public int repairTime = 600;
+    public int fortressTime = 1200;
+
+    public boolean roles = true;
+    public int engineerEvery = 2400;
+    public int archerEvery = 6000;
+    public boolean watch = true;
+    public int watchHold = 1200;
+    public int watchEvery = 6000;
+    public int watchShow = 100;
+
+    public boolean truces = true;
+    public int truceTime = 6000;
+
+    public boolean clones = true;
+    public int cloneAuto = 4200;
+    public int cloneControl = 3000;
+    public int cloneWait = 2400;
+    public int cloneMax = 2;
+    /** Çıkan oyuncunun bedeni bu süre arenada kalır; 0 kapalı. */
+    public int leaveBody = 0;
+
     public int resumeCountdown = 100;
     /** Hapis tuzağında kalan bu süreden sonra hak harcayarak çıkabilir. */
     public int stuckTime = 2400;

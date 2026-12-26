@@ -1,6 +1,10 @@
 package com.cayadev.kulesavasi.core;
 
+import com.cayadev.kulesavasi.core.shop.Good;
+import com.cayadev.kulesavasi.core.shop.Path;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /** Bir takımın maçtaki durumu. */
@@ -26,6 +30,17 @@ public final class TeamState {
     /** Yeniden bozulamayacağı süre. */
     int generatorSafe;
     int generatorWork;
+    /** Atölye kasası, yolu ve bu rauntta alınan tek seferlikler. */
+    int points;
+    Path path;
+    int tier;
+    private List<Good> bought = new ArrayList<>();
+    /** Bozulunca jeneratörü hemen açan yedekler. */
+    int spares;
+    /** Kuleyi patlamadan koruyan süre. */
+    int fortress;
+    /** Bu rauntta ikili ateşkes yaptı mı. */
+    boolean pairTruce;
     /** Bu rauntta kalan özel patlayıcılar. */
     private Map<Blast, Integer> blasts = new EnumMap<>(Blast.class);
     private Map<PostKind, int[]> posts = new EnumMap<>(PostKind.class);
@@ -89,6 +104,49 @@ public final class TeamState {
         }
     }
 
+    public int points() {
+        return points;
+    }
+
+    public Path path() {
+        return path;
+    }
+
+    public int tier() {
+        return tier;
+    }
+
+    /** Takım bu yolun verilen basamağını açtı mı. */
+    public boolean has(Path wanted, int step) {
+        return path == wanted && tier >= step;
+    }
+
+    public boolean bought(Good good) {
+        return bought.contains(good);
+    }
+
+    void buy(Good good) {
+        if (good.once()) {
+            bought.add(good);
+        }
+    }
+
+    public int spares() {
+        return spares;
+    }
+
+    public void addSpare() {
+        spares++;
+    }
+
+    public int fortress() {
+        return fortress;
+    }
+
+    public void fortify(int ticks) {
+        fortress = ticks;
+    }
+
     public int generatorDown() {
         return generatorDown;
     }
@@ -106,8 +164,19 @@ public final class TeamState {
         generatorDown = 0;
         generatorSafe = 0;
         generatorWork = 0;
+        spares = 0;
+        fortress = 0;
         blasts.put(Blast.BIG, rules.bigBlasts);
         blasts.put(Blast.FIRE, rules.fireBlasts);
+    }
+
+    /** Raunt arası: kasanın azı geçer, yol sıfırlanır. */
+    void closeShop(int carry) {
+        points = Math.min(points, carry);
+        path = null;
+        tier = 0;
+        bought.clear();
+        pairTruce = false;
     }
 
     /** Sayılı patlayıcıdan bir hak düşer; sayılı değilse hep true. */

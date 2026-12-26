@@ -51,6 +51,16 @@ public final class PlayerState {
     boolean kitGiven;
     /** Seçtiği uzun silah; seçmediyse tüfek. */
     private Gun gun;
+    private Role role;
+    /** Rolün iki işi arası; işi hazırsa 0. */
+    int roleWait;
+    /** Bir kaldırmayı hızlandıran çantalar. */
+    int quickRevives;
+    /** Klon hakkı ve yeni klon için bekleme. */
+    int clones;
+    int cloneWait;
+    /** Tuzak düşürmesinin puanını alan takım; sonra ölürse üstü tamamlanır. */
+    TeamColor trapPaid;
     /** Silahları hangi rauntta aldı. */
     private int gunRound;
     /** Rafta bekleyen ve ödül olarak verilecek şarjörler. */
@@ -136,6 +146,39 @@ public final class PlayerState {
 
     public Gun gun() {
         return gun == null ? Gun.RIFLE : gun;
+    }
+
+    public Role role() {
+        return role;
+    }
+
+    void setRole(Role next) {
+        role = next;
+        roleWait = 0;
+    }
+
+    public int roleWait() {
+        return roleWait;
+    }
+
+    public void roleDone(int wait) {
+        roleWait = wait;
+    }
+
+    public int quickRevives() {
+        return quickRevives;
+    }
+
+    public void addQuickRevive() {
+        quickRevives++;
+    }
+
+    public int cloneWait() {
+        return cloneWait;
+    }
+
+    public void cloned(int wait) {
+        cloneWait = wait;
     }
 
     /** Raunt başına bir kez true: silahlar o an verilir. */

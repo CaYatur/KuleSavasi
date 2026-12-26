@@ -13,7 +13,9 @@ public enum PostKind {
     /** Kule jeneratörü; tuzak parçalarını besler. */
     GENERATOR,
     /** Mermi rafı. */
-    AMMO;
+    AMMO,
+    /** Savaş atölyesi. */
+    SHOP;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);
