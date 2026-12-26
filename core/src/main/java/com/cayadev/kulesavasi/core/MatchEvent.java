@@ -16,7 +16,47 @@ public sealed interface MatchEvent {
     record PlayerDied(UUID player, UUID killer, TeamColor killerTeam) implements MatchEvent {
     }
 
-    record PlayerRespawned(UUID player, boolean automatic, int livesLeft) implements MatchEvent {
+    /** @param free hak harcanmadan (künyeyle) canlandıysa true */
+    record PlayerRespawned(UUID player, boolean automatic, boolean free, int livesLeft) implements MatchEvent {
+    }
+
+    record PlayerDowned(UUID player, UUID downer, TeamColor by, boolean trap) implements MatchEvent {
+    }
+
+    /** Kaldırılan veya esirlikten kurtarılan oyuncu yeniden ayakta. */
+    record PlayerRescued(UUID player, UUID helper, boolean fromPrison) implements MatchEvent {
+    }
+
+    record PlayerCarried(UUID player, UUID carrier) implements MatchEvent {
+    }
+
+    /** Taşıyan bırakmak zorunda kaldı; oyuncu yine yerde. */
+    record PlayerDropped(UUID player) implements MatchEvent {
+    }
+
+    record PlayerImprisoned(UUID player, TeamColor captor) implements MatchEvent {
+    }
+
+    record LivesGained(TeamColor team, int amount, Gain why) implements MatchEvent {
+    }
+
+    enum Gain {
+        KILL, IDLE, BANNER, SHOP
+    }
+
+    record LastStand(UUID player) implements MatchEvent {
+    }
+
+    record IdleObjective(boolean open) implements MatchEvent {
+    }
+
+    record RelicChanged(Relic relic, Relic.State from, UUID by) implements MatchEvent {
+    }
+
+    record Paused() implements MatchEvent {
+    }
+
+    record Resumed() implements MatchEvent {
     }
 
     record TeamEliminated(TeamColor team) implements MatchEvent {

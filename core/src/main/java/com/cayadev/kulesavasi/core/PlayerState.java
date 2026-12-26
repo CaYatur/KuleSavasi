@@ -1,12 +1,20 @@
 package com.cayadev.kulesavasi.core;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.UUID;
 
 /** Bir oyuncunun maçtaki durumu. Çevrimdışı olmak ayrı bir bayraktır, durumu değiştirmez. */
 public final class PlayerState {
-    /** Sonraki adımlar buraya yere düşmüş, taşınan ve esir durumlarını ekler. */
     public enum Status {
-        ALIVE, DEAD
+        ALIVE,
+        /** Yerde: kaldırılabilir, bitirilebilir veya esir alınabilir. Hasar almaz. */
+        DOWNED,
+        /** Rakibin sırtında, zindana götürülüyor. */
+        CARRIED,
+        /** Rakibin zindanında. */
+        CAPTIVE,
+        DEAD
     }
 
     private UUID id;
@@ -18,6 +26,24 @@ public final class PlayerState {
     int protection;
     int kills;
     int deaths;
+    /** Yerde kalma veya esirlik için kalan süre. */
+    int left;
+    boolean trapped;
+    /** Bu canda kaç kez yere düştü. */
+    int downs;
+    /** Düşürenin takımı ve kimliği; bilinmiyorsa null. */
+    TeamColor downedBy;
+    UUID downer;
+    UUID carrier;
+    /** Esiri tutan takım. */
+    TeamColor captor;
+    int helpTicks;
+    int enemyTicks;
+    int fireGrace;
+    int lastStand;
+    /** Ölümünün son ödüllendirildiği an; hiç olmadıysa çok eski. */
+    long rewardedAt = Long.MIN_VALUE / 2;
+    private Map<Stat, Integer> stats = new EnumMap<>(Stat.class);
     /** Başlangıç sandığının yeri; yoksa null. */
     int[] kitChest;
     boolean kitGiven;
@@ -50,8 +76,80 @@ public final class PlayerState {
         return status;
     }
 
+    /** Ayakta ve serbest. */
     public boolean alive() {
         return status == Status.ALIVE;
+    }
+
+    public boolean dead() {
+        return status == Status.DEAD;
+    }
+
+    /** Kalan yerde kalma veya esirlik süresi. */
+    public int left() {
+        return left;
+    }
+
+    public boolean trapped() {
+        return trapped;
+    }
+
+    public TeamColor downedBy() {
+        return downedBy;
+    }
+
+    public UUID carrier() {
+        return carrier;
+    }
+
+    public TeamColor captor() {
+        return captor;
+    }
+
+    /** Kaldırma veya kurtarma için geçen süre. */
+    public int helpTicks() {
+        return helpTicks;
+    }
+
+    /** Rakibin bitirme veya esir alma için beklediği süre. */
+    public int enemyTicks() {
+        return enemyTicks;
+    }
+
+    public boolean fireProof() {
+        return fireGrace > 0;
+    }
+
+    /** Son direnişin kalan süresi. */
+    public int lastStand() {
+        return lastStand;
+    }
+
+    public int stat(Stat stat) {
+        return stats.getOrDefault(stat, 0);
+    }
+
+    public void count(Stat stat, int amount) {
+        stats.merge(stat, amount, Integer::sum);
+    }
+
+    /** Yeni cana başlarken yerde ve esirlikte kalanları siler. */
+    void clearFall() {
+        left = 0;
+        trapped = false;
+        downedBy = null;
+        downer = null;
+        carrier = null;
+        captor = null;
+        helpTicks = 0;
+        enemyTicks = 0;
+    }
+
+    /** Bu tick yanında kim olduğunu işler; kimse yoksa ilerleme sıfırlanır. */
+    void near(boolean friend, boolean enemy) {
+        helpTicks = friend ? helpTicks + 1 : 0;
+        // Arkadaşı başındayken rakip bitiremez.
+        enemyTicks = enemy && !friend ? enemyTicks + 1 : 0;
     }
 
     public boolean online() {

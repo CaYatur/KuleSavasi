@@ -20,6 +20,11 @@ public enum Reason {
     ARENA_FLOOR,
     OUTSIDE_ARENA,
     KIT_CHEST,
+    /** Yerde veya esir. */
+    DOWN,
+    PAUSED,
+    ONE_PER_TEAM,
+    POST_IN_BUILD,
     BANNED,
     BANNED_EXPLOSION,
     BANNED_TELEPORT,

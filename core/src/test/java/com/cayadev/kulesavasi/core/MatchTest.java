@@ -23,6 +23,10 @@ class MatchTest {
         roster.join(blue2, "m2", roster.byColor(TeamColor.BLUE));
         Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(200, 100, livesPerPlayer, 100, 60, 1200, false));
         assertEquals(Match.StartProblem.ARENA_NOT_READY, match.startBuild(roster, List.of(), false));
+        match.rules().downed = false;
+        match.rules().dogTags = false;
+        match.rules().killReward = 0;
+        match.rules().killRewardBehind = 0;
         match.setArenaReady(true);
         assertEquals(Match.StartProblem.NONE, match.startBuild(roster, List.of(red1, red2, blue1, blue2), false));
         return match;
@@ -85,11 +89,11 @@ class MatchTest {
     @Test
     void bastanSonaTekCanliMac() {
         Match match = battle(0);
-        assertTrue(match.die(blue1, red1, null));
+        assertTrue(match.fall(blue1, red1, null, false));
         assertFalse(match.canRespawn(blue1));
-        assertFalse(match.die(blue1, red1, null), "ölü yeniden ölmez");
+        assertFalse(match.fall(blue1, red1, null, false), "ölü yeniden ölmez");
         assertEquals(Phase.BATTLE, match.phase());
-        assertTrue(match.die(blue2, red1, null));
+        assertTrue(match.fall(blue2, red1, null, false));
         assertEquals(Phase.ENDED, match.phase());
         assertEquals(TeamColor.RED, match.winner());
         assertEquals(2, match.player(red1).kills());
@@ -103,22 +107,22 @@ class MatchTest {
         Match match = battle(1);
         assertEquals(2, match.team(TeamColor.BLUE).lives());
         for (int i = 0; i < 2; i++) {
-            match.die(blue1, red1, null);
+            match.fall(blue1, red1, null, false);
             assertTrue(match.respawn(blue1));
             assertEquals(100, match.player(blue1).protection());
         }
-        match.die(blue1, red1, null);
+        match.fall(blue1, red1, null, false);
         assertFalse(match.respawn(blue1));
         assertEquals(Phase.BATTLE, match.phase());
-        match.die(blue2, null, null);
+        match.fall(blue2, null, null, false);
         assertEquals(Phase.ENDED, match.phase());
     }
 
     @Test
     void kimseKalmayincaBiriKendiligindenDoner() {
         Match match = battle(1);
-        match.die(blue1, red1, null);
-        match.die(blue2, red1, null);
+        match.fall(blue1, red1, null, false);
+        match.fall(blue2, red1, null, false);
         assertEquals(Phase.BATTLE, match.phase());
         run(match, 1199);
         assertEquals(0, match.aliveCount(TeamColor.BLUE));
@@ -131,7 +135,7 @@ class MatchTest {
     void cevrimdisiYasayanTakimiAyaktaTutar() {
         Match match = battle(0);
         match.setOnline(blue2, false);
-        match.die(blue1, red1, null);
+        match.fall(blue1, red1, null, false);
         run(match, 5000);
         assertEquals(Phase.BATTLE, match.phase());
         assertFalse(match.team(TeamColor.BLUE).eliminated());
@@ -146,7 +150,7 @@ class MatchTest {
         assertTrue(match.damageAllowed(blue1, null));
         assertTrue(match.damageAllowed(blue1, blue1));
         assertFalse(match.damageAllowed(blue1, blue2), "takım arkadaşı");
-        match.die(blue1, red1, null);
+        match.fall(blue1, red1, null, false);
         assertFalse(match.damageAllowed(blue1, red1), "ölü");
         match.respawn(blue1);
         assertFalse(match.damageAllowed(blue1, red1), "korumalı");
@@ -167,8 +171,8 @@ class MatchTest {
     @Test
     void yeniRauntAyniTakimlarla() {
         Match match = battle(0);
-        match.die(blue1, red1, null);
-        match.die(blue2, red1, null);
+        match.fall(blue1, red1, null, false);
+        match.fall(blue2, red1, null, false);
         assertTrue(match.nextRound());
         assertEquals(Phase.BUILD, match.phase());
         assertTrue(match.phase().wallStanding());
@@ -192,7 +196,7 @@ class MatchTest {
     @Test
     void kayitMaciAynenGeriGetirir() {
         Match match = battle(2);
-        match.die(blue1, red1, null);
+        match.fall(blue1, red1, null, false);
         match.player(red1).setKitChest(20, 41, 30);
         match.setOnline(red2, false);
         GameState state = new GameState();
