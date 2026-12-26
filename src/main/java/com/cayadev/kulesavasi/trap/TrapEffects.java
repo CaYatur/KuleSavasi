@@ -119,7 +119,7 @@ public final class TrapEffects {
         spawned.removeIf(Entity::isRemoved);
     }
 
-    public void run(int ticks, IntPredicate step) {
+    void run(int ticks, IntPredicate step) {
         run(ticks, step, () -> {
         });
     }
@@ -227,11 +227,6 @@ public final class TrapEffects {
         for (LivingEntity entity : level().getEntitiesOfClass(LivingEntity.class, space)) {
             if (entity == traps.trial().dummy()) {
                 found.add(entity);
-            } else if (entity instanceof com.cayadev.kulesavasi.clone.CloneEntity clone && game.match().phase() == Phase.BATTLE) {
-                PlayerState state = game.match().player(clone.owner());
-                if (state != null && traps.prey(core, clone, state)) {
-                    found.add(entity);
-                }
             } else if (entity instanceof ServerPlayer player && game.match().phase() == Phase.BATTLE) {
                 PlayerState state = game.match().player(player.getUUID());
                 if (state != null && traps.prey(core, player, state)) {
