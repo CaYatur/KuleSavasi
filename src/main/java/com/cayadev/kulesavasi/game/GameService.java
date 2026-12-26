@@ -10,6 +10,8 @@ import com.cayadev.kulesavasi.core.MatchEvent;
 import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.PlayerState;
 import com.cayadev.kulesavasi.core.Reason;
+import com.cayadev.kulesavasi.core.Relic;
+import com.cayadev.kulesavasi.core.Stat;
 import com.cayadev.kulesavasi.core.StateFile;
 import com.cayadev.kulesavasi.core.Team;
 import com.cayadev.kulesavasi.core.TeamColor;
@@ -64,6 +66,7 @@ public final class GameService {
     private final Boundaries boundaries;
     private final Backups backups;
     private final MatchLog log;
+    private final BattleField field;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -77,6 +80,7 @@ public final class GameService {
         this.log = new MatchLog(folder.resolve("kayit"));
         this.players = new Players(this);
         this.boundaries = new Boundaries(this);
+        this.field = new BattleField(this);
     }
 
     /** Sunucu çalışmıyorsa null. */
@@ -106,6 +110,10 @@ public final class GameService {
 
     public Backups backups() {
         return backups;
+    }
+
+    public BattleField field() {
+        return field;
     }
 
     public MatchLog log() {
@@ -273,6 +281,8 @@ public final class GameService {
         }
         List<UUID> online = new ArrayList<>();
         server.getPlayerList().getPlayers().forEach(player -> online.add(player.getUUID()));
+        match.setRules(KuleConfig.rules());
+        match.setOptions(KuleConfig.options());
         Match.StartProblem problem = match.startBuild(state.roster(), online, alone);
         if (problem == Match.StartProblem.NONE) {
             builder = ArenaBuilder.lines(arena(), match.layout(), () -> {
@@ -323,13 +333,21 @@ public final class GameService {
                 match.setWallDown(true);
             }
             match.tick();
+            field.tick(match);
             handleEvents(match);
+            if (match.phase().running() && server.getTickCount() % 20 == 0) {
+                for (TeamState team : match.teams()) {
+                    Posts.syncBanner(this, match, team);
+                }
+            }
             for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
                 players.tick(player);
             }
             if (match.phase().running()) {
                 dirty = true;
             }
+        } else if (match == null) {
+            field.tick(null);
         }
         // Yağmur arena dünyasında hiç başlamaz.
         ServerLevel arena = arena();
@@ -357,20 +375,98 @@ public final class GameService {
                         Component.translatable("kulesavasi.countdown"));
                 case MatchEvent.CountdownCancelled() -> broadcast(Component.translatable("kulesavasi.countdown.cancelled").withStyle(ChatFormatting.YELLOW));
                 case MatchEvent.PlayerDied(UUID id, UUID killer, TeamColor team) -> {
+                    PlayerState dead = match.player(id);
+                    PlayerState by = killer == null ? null : match.player(killer);
+                    String kind = by != null ? "kill" : team != null ? "trap" : "death";
+                    broadcast(Component.translatable("kulesavasi.died." + kind, playerName(match, dead), by != null ? playerName(match, by)
+                            : team != null ? teamName(match.team(team)) : ""));
+                    ServerPlayer body = server.getPlayerList().getPlayer(id);
+                    log.add(match, MatchLog.Kind.DEATH, null, "kulesavasi.log." + kind, body == null ? "" : body.blockPosition().toShortString(),
+                            dead.name(), by != null ? by.name() : team != null ? match.team(team).name() : "");
                     ServerPlayer player = server.getPlayerList().getPlayer(id);
                     if (player != null) {
                         players.sync(player);
                     }
                 }
-                case MatchEvent.PlayerRespawned(UUID id, boolean automatic, int lives) -> {
+                case MatchEvent.PlayerRespawned(UUID id, boolean automatic, boolean free, int lives) -> {
                     PlayerState who = match.player(id);
-                    broadcast(Component.translatable(automatic ? "kulesavasi.respawn.auto" : "kulesavasi.respawn.done",
+                    broadcast(Component.translatable(free ? "kulesavasi.respawn.tag" : automatic ? "kulesavasi.respawn.auto" : "kulesavasi.respawn.done",
                             who.name(), teamName(match.team(who.team())), lives));
                     ServerPlayer player = server.getPlayerList().getPlayer(id);
                     if (player != null) {
-                        players.sync(player);
+                        players.bringBack(player, match, who);
                     }
                 }
+                case MatchEvent.PlayerDowned(UUID id, UUID downer, TeamColor by, boolean trap) -> {
+                    PlayerState who = match.player(id);
+                    PlayerState source = downer == null ? null : match.player(downer);
+                    String kind = trap ? "trap" : source != null ? "kill" : "plain";
+                    broadcast(Component.translatable("kulesavasi.downed." + kind, playerName(match, who), trap ? teamName(match.team(by))
+                            : source != null ? playerName(match, source) : ""));
+                    ServerPlayer body = server.getPlayerList().getPlayer(id);
+                    log.add(match, MatchLog.Kind.DOWN, null, "kulesavasi.log.downed." + kind, body == null ? "" : body.blockPosition().toShortString(),
+                            who.name(), trap ? match.team(by).name() : source != null ? source.name() : "");
+                }
+                case MatchEvent.PlayerRescued(UUID id, UUID helper, boolean prison) -> {
+                    PlayerState who = match.player(id);
+                    ServerPlayer player = server.getPlayerList().getPlayer(id);
+                    if (player != null) {
+                        players.standUp(player, match.rules().reviveHearts);
+                    }
+                    String key = prison ? "rescued" : "revived";
+                    broadcast(Component.translatable("kulesavasi." + key, playerName(match, match.player(helper)), playerName(match, who)));
+                    log.add(match, MatchLog.Kind.RESCUE, null, "kulesavasi.log." + key, "", match.player(helper).name(), who.name());
+                }
+                case MatchEvent.PlayerCarried(UUID id, UUID carrier) -> {
+                    PlayerState who = match.player(id);
+                    broadcast(Component.translatable("kulesavasi.carried", playerName(match, match.player(carrier)), playerName(match, who)));
+                    ServerPlayer player = server.getPlayerList().getPlayer(carrier);
+                    if (player != null) {
+                        player.sendSystemMessage(Component.translatable("kulesavasi.carried.hint").withStyle(ChatFormatting.YELLOW));
+                    }
+                }
+                case MatchEvent.PlayerDropped(UUID id) -> {
+                    ServerPlayer player = server.getPlayerList().getPlayer(id);
+                    if (player != null) {
+                        field.unload(player);
+                    }
+                }
+                case MatchEvent.PlayerImprisoned(UUID id, TeamColor captor) -> {
+                    PlayerState who = match.player(id);
+                    ServerPlayer player = server.getPlayerList().getPlayer(id);
+                    if (player != null) {
+                        field.unload(player);
+                    }
+                    broadcast(Component.translatable("kulesavasi.imprisoned", playerName(match, who), teamName(match.team(captor))));
+                    log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.imprisoned", "", who.name(), match.team(captor).name());
+                }
+                case MatchEvent.LivesGained(TeamColor color, int amount, MatchEvent.Gain why) -> {
+                    String key = "kulesavasi.gained." + why.name().toLowerCase(java.util.Locale.ROOT);
+                    Component text = Component.translatable(key, teamName(match.team(color)), amount, match.team(color).lives());
+                    if (why == MatchEvent.Gain.KILL) {
+                        tellTeam(match, color, text);
+                    } else {
+                        broadcast(text);
+                    }
+                }
+                case MatchEvent.LastStand(UUID id) -> {
+                    PlayerState who = match.player(id);
+                    broadcast(Component.translatable("kulesavasi.last_stand", playerName(match, who)).withStyle(ChatFormatting.GOLD));
+                    log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.last_stand", "", who.name());
+                }
+                case MatchEvent.IdleObjective(boolean open) -> {
+                    if (open) {
+                        announce(Component.translatable("kulesavasi.idle.title").withStyle(ChatFormatting.YELLOW),
+                                Component.translatable("kulesavasi.idle.text", match.rules().idleHold / 20, match.rules().idleReward));
+                        broadcast(Component.translatable("kulesavasi.idle.text", match.rules().idleHold / 20, match.rules().idleReward).withStyle(ChatFormatting.YELLOW));
+                    }
+                }
+                case MatchEvent.RelicChanged(Relic relic, Relic.State from, UUID by) -> onRelic(match, relic, from, by);
+                case MatchEvent.Paused() -> {
+                    announce(Component.translatable("kulesavasi.paused").withStyle(ChatFormatting.AQUA), Component.translatable("kulesavasi.paused.hint"));
+                    broadcast(Component.translatable("kulesavasi.paused.hint").withStyle(ChatFormatting.AQUA));
+                }
+                case MatchEvent.Resumed() -> announce(Component.translatable("kulesavasi.resumed").withStyle(ChatFormatting.GREEN), Component.empty());
                 case MatchEvent.TeamEliminated(TeamColor color) ->
                         broadcast(Component.translatable("kulesavasi.eliminated", teamName(match.team(color))).withStyle(ChatFormatting.BOLD));
                 case MatchEvent.VoteOpened(Vote vote) -> {
@@ -385,8 +481,18 @@ public final class GameService {
                 case MatchEvent.Finished(TeamColor winner) -> {
                     Component title = winner == null ? Component.translatable("kulesavasi.finished.draw")
                             : Component.translatable("kulesavasi.finished.win", teamName(match.team(winner)));
-                    announce(title, Component.translatable("kulesavasi.finished.next"));
+                    announce(title, Component.translatable(match.nextRoundLeft() >= 0 ? "kulesavasi.finished.auto" : "kulesavasi.finished.next", match.nextRoundLeft() / 20));
                     broadcast(title);
+                    log.add(match, MatchLog.Kind.PHASE, null, winner == null ? "kulesavasi.log.draw" : "kulesavasi.log.won", "", winner == null ? "" : match.team(winner).name());
+                    if (match.finalRound()) {
+                        broadcast(champion(match));
+                    }
+                    for (PlayerState member : match.players()) {
+                        ServerPlayer player = server.getPlayerList().getPlayer(member.id());
+                        if (player != null) {
+                            ModPayloads.sendPage(player, Pages.build(this, player, "ozet", true));
+                        }
+                    }
                 }
             }
             markDirty();
@@ -401,16 +507,31 @@ public final class GameService {
             case BUILD -> {
                 if (from == Phase.LOBBY) {
                     players.placeKitChests(match);
+                    for (TeamState team : match.teams()) {
+                        com.cayadev.kulesavasi.core.Box area = match.layout().area(team.slot());
+                        Posts.ensure(this, match, team, new BlockPos(area.centerX(), match.layout().groundY() + 1, area.centerZ()));
+                    }
                     broadcast(Component.translatable("kulesavasi.phase.build.start").withStyle(ChatFormatting.GREEN));
                 } else if (from == Phase.ENDED) {
                     startWallRaise(match);
                     broadcast(Component.translatable("kulesavasi.phase.repair.start", match.round()).withStyle(ChatFormatting.GREEN));
                 }
             }
-            case COUNTDOWN -> control(match);
+            case COUNTDOWN -> {
+                match.setRules(KuleConfig.rules());
+                match.setOptions(KuleConfig.options());
+                control(match);
+            }
             case OPENING -> {
                 builder = null;
                 players.fillKitChests(match);
+                for (PlayerState state : match.players()) {
+                    for (TeamState team : match.teams()) {
+                        if (team.color() == state.team()) {
+                            Posts.ensure(this, match, team, BlockPos.containing(players.basePoint(match, state)));
+                        }
+                    }
+                }
                 backups.take("raunt-basi", this::reportBackup);
                 wallDrop = new ArenaBuilder.WallDrop(arena(), match.layout(), Math.max(1, match.options().opening() - 20));
                 announce(Component.translatable("kulesavasi.phase.opening"), Component.empty());
@@ -425,6 +546,53 @@ public final class GameService {
             players.sync(player);
         }
         save();
+    }
+
+    static MutableComponent playerName(Match match, PlayerState player) {
+        return Component.literal(player.name()).withColor(player.team().rgb());
+    }
+
+    /** Bütün rauntların kazananı: en çok raunt alan; eşitlikte berabere. */
+    private static Component champion(Match match) {
+        TeamState best = null;
+        boolean tie = true;
+        for (TeamState team : match.teams()) {
+            if (best == null || team.wins() > best.wins()) {
+                best = team;
+                tie = false;
+            } else if (team.wins() == best.wins()) {
+                tie = true;
+            }
+        }
+        return (tie ? Component.translatable("kulesavasi.champion.draw") : Component.translatable("kulesavasi.champion", teamName(best), best.wins()))
+                .withStyle(ChatFormatting.BOLD);
+    }
+
+    private void onRelic(Match match, Relic relic, Relic.State from, UUID by) {
+        PlayerState who = by == null ? null : match.player(by);
+        if (relic.kind() == Relic.Kind.TAG) {
+            if (from == null) {
+                ServerPlayer owner = server.getPlayerList().getPlayer(relic.player());
+                net.minecraft.world.phys.Vec3 at = owner != null && WorldGuard.isArena(owner.level())
+                        ? BattleField.ground(arena(), owner.position(), match.layout().bottomY()) : players.basePoint(match, match.player(relic.player()));
+                match.placeRelic(relic, at.x, at.y, at.z);
+            } else if (relic.state() == Relic.State.CARRIED && who != null) {
+                tellTeam(match, relic.owner(), Component.translatable("kulesavasi.tag.taken", playerName(match, who), playerName(match, match.player(relic.player()))));
+            }
+            return;
+        }
+        Component owner = teamName(match.team(relic.owner()));
+        Component text = switch (relic.state()) {
+            case CARRIED -> Component.translatable("kulesavasi.banner.taken", playerName(match, who), owner);
+            case DROPPED -> Component.translatable("kulesavasi.banner.dropped", owner);
+            case AWAY -> Component.translatable("kulesavasi.banner.delivered", playerName(match, who), owner);
+            case HOME -> Component.translatable("kulesavasi.banner.home", owner);
+        };
+        broadcast(text);
+        if (relic.state() == Relic.State.AWAY) {
+            log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.banner", "", who.name(), match.team(relic.owner()).name());
+        }
+        Posts.syncBanner(this, match, match.team(relic.owner()));
     }
 
     private void reportBackup(boolean done) {
@@ -449,7 +617,9 @@ public final class GameService {
     public static Component scanMessage(List<Scan.Finding> found) {
         MutableComponent message = Component.translatable("kulesavasi.scan.found").withStyle(ChatFormatting.RED);
         for (Scan.Finding one : found) {
-            message.append(Component.literal("\n- ").append(itemName(one.what())).append(" (" + one.pos().toShortString() + ")").withStyle(ChatFormatting.YELLOW));
+            boolean closed = one.what().endsWith(Scan.CLOSED_IN);
+            Component what = closed ? Component.translatable("kulesavasi.scan.closed", itemName(one.what().replace(Scan.CLOSED_IN, ""))) : itemName(one.what());
+            message.append(Component.literal("\n- ").append(what).append(" (" + one.pos().toShortString() + ")").withStyle(ChatFormatting.YELLOW));
         }
         return message;
     }
@@ -506,6 +676,20 @@ public final class GameService {
                     broadcast(Component.translatable("kulesavasi.backup.failed").withStyle(ChatFormatting.RED));
                 }
             }
+            case PAUSE -> {
+                match.pause();
+                handleEvents(match);
+            }
+            case FORFEIT -> {
+                TeamColor gone = TeamColor.valueOf(vote.payload());
+                if (match.withdraw(gone)) {
+                    broadcast(Component.translatable("kulesavasi.withdrawn", teamName(match.team(gone))));
+                    for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
+                        players.sync(player);
+                    }
+                }
+                handleEvents(match);
+            }
             default -> {
             }
         }
@@ -543,17 +727,27 @@ public final class GameService {
             return;
         }
         UUID attacker = Players.attackerOf(event.getSource());
+        PlayerState state = instance.match().player(victim.getUUID());
+        if (state.fireProof() && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+            event.setCanceled(true);
+            victim.clearFire();
+            return;
+        }
+        if (attacker != null && !attacker.equals(victim.getUUID())) {
+            instance.match().strike(attacker);
+        }
         if (!instance.match().damageAllowed(victim.getUUID(), attacker)) {
             event.setCanceled(true);
         } else if (attacker != null && !attacker.equals(victim.getUUID())) {
             instance.players.rememberHit(victim.getUUID(), attacker);
+            instance.match().noteDamage();
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
-        if (instance != null && entity instanceof ServerPlayer player && instance.players.die(player, event.getSource())) {
+        if (instance != null && entity instanceof ServerPlayer player && instance.players.fall(player, event.getSource())) {
             event.setCanceled(true);
         }
     }
@@ -615,6 +809,7 @@ public final class GameService {
         Match match = match();
         PlayerState state = match == null ? null : match.player(player.getUUID());
         if (state != null) {
+            state.count(Stat.VIOLATIONS, 1);
             log.add(match, MatchLog.Kind.VIOLATION, state.team(), "kulesavasi.log.violation", pos.toShortString(), state.name(),
                     "#" + reason.key() + ".short", what);
         }

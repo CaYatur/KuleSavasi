@@ -10,6 +10,7 @@ import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -69,7 +70,13 @@ public final class KuleClient {
         event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
         event.register(PagePayload.TYPE, (payload, context) -> show(payload));
-        event.register(LinesPayload.TYPE, (payload, context) -> lines = payload.lines());
+        event.register(LinesPayload.TYPE, (payload, context) -> {
+            lines = payload.lines();
+            if (Minecraft.getInstance().player != null) {
+                // Yerdeki oyuncunun kendi ekranı da yatar.
+                Minecraft.getInstance().player.setForcedPose(payload.down() ? Pose.SWIMMING : null);
+            }
+        });
     }
 
     @SubscribeEvent

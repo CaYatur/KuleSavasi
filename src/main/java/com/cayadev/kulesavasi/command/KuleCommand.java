@@ -94,6 +94,26 @@ public final class KuleCommand {
                 .then(literal("hazir").executes(run((context, game) -> ready(context, game, true)))
                         .then(literal("iptal").executes(run((context, game) -> ready(context, game, false)))))
                 .then(literal("canlan").executes(run(KuleCommand::respawn)))
+                .then(literal("vazgec").executes(run(KuleCommand::giveUp)))
+                .then(literal("birak").executes(run((context, game) -> {
+                    PlayerState state = self(context, game);
+                    if (state == null || game.match().carriedBy(state.id()) == null && game.match().relicsOf(state.id()).isEmpty()) {
+                        return fail(context, "kulesavasi.error.nothing_carried");
+                    }
+                    game.players().letGo(context.getSource().getPlayerOrException());
+                    return 1;
+                })))
+                .then(literal("durdur").executes(run((context, game) -> {
+                    PlayerState state = self(context, game);
+                    if (state == null || game.match().phase() != Phase.BATTLE || game.match().paused()) {
+                        return fail(context, "kulesavasi.error.phase");
+                    }
+                    return game.openVote(Vote.Kind.PAUSE, state.team(), "") == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+                })))
+                .then(literal("devam").executes(run((context, game) -> resume(context, game, true)))
+                        .then(literal("iptal").executes(run((context, game) -> resume(context, game, false)))))
+                .then(literal("cekil").then(word("takim").suggests(TEAMS).executes(run(KuleCommand::forfeit))))
+                .then(literal("ozet").executes(run((context, game) -> page(context, game, "ozet", true))))
                 .then(literal("dogus").executes(run(KuleCommand::spawn)))
                 .then(literal("sandik").executes(run(KuleCommand::chest)))
                 .then(literal("yeniraunt").requires(ORGANIZER).executes(run((context, game) -> {
@@ -531,6 +551,36 @@ public final class KuleCommand {
         }
         game.handleEvents(game.match());
         return 1;
+    }
+
+    /** Yerdeyken beklemeyi bırakmak veya hapis tuzağından hak harcayıp çıkmak. */
+    private static int giveUp(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        boolean done = state != null && (game.match().giveUp(state.id()) || game.field().stuck(game.match(), state) && game.match().leavePrison(state.id()));
+        if (!done) {
+            return fail(context, "kulesavasi.error.give_up");
+        }
+        game.handleEvents(game.match());
+        return 1;
+    }
+
+    private static int resume(CommandContext<CommandSourceStack> context, GameService game, boolean ready) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        if (state == null || !game.match().setResumeReady(state.team(), ready)) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        game.broadcast(Component.translatable(ready ? "kulesavasi.resume.ready" : "kulesavasi.resume.not_ready", GameService.teamName(game.match().team(state.team()))));
+        return 1;
+    }
+
+    private static int forfeit(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        Team team = game.state().roster().find(text(context, "takim"));
+        if (state == null || team == null || game.match().team(team.color()) == null || team.color() == state.team()
+                || game.match().members(team.color()).stream().anyMatch(PlayerState::online) || game.match().team(team.color()).eliminated()) {
+            return fail(context, "kulesavasi.error.forfeit");
+        }
+        return game.openVote(Vote.Kind.FORFEIT, state.team(), team.color().name()) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
     }
 
     private static int spawn(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {

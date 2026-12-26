@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.mixin;
 
+import com.cayadev.kulesavasi.game.Posts;
 import com.cayadev.kulesavasi.game.Veil;
 import com.cayadev.kulesavasi.rules.WorldGuard;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
@@ -30,6 +31,7 @@ abstract class LevelMixin {
         boolean changed = original.call(pos, state, flags, limit);
         if (changed) {
             Veil.changed(level, pos, old, state);
+            Posts.changed(level, pos, old, state);
         }
         return changed;
     }

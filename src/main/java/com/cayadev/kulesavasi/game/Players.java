@@ -10,6 +10,8 @@ import com.cayadev.kulesavasi.core.PlayerState;
 import com.cayadev.kulesavasi.core.RuleEngine;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
+import com.cayadev.kulesavasi.core.Vote;
+import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.rules.Bans;
 import com.cayadev.kulesavasi.rules.Context;
@@ -117,14 +119,12 @@ public final class Players {
                     refresh(player);
                     toBase(player, match, state);
                 }
-                if (state.alive()) {
+                if (!state.dead()) {
                     boolean wasWatching = player.isSpectator();
                     stopWatching(player);
                     setMode(player, GameType.SURVIVAL);
                     if (wasWatching) {
-                        refresh(player);
-                        toBase(player, match, state);
-                        giveIronIfBare(player);
+                        bringBack(player, match, state);
                     }
                 } else {
                     setMode(player, GameType.SPECTATOR);
@@ -164,6 +164,7 @@ public final class Players {
     /** Maçta olmayan oyuncu: maçtan geldiyse eski hâline döner, arena dünyasında kaldıysa dışarı alınır. */
     private void leaveMatch(ServerPlayer player) {
         hideLocator(player, false);
+        game.field().release(player);
         lastGood.remove(player.getUUID());
         watching.remove(player.getUUID());
         if (player.hasData(ModAttachments.OUTSIDE)) {
@@ -227,7 +228,22 @@ public final class Players {
 
     // --- Yerler
 
-    private Vec3 basePoint(Match match, PlayerState state) {
+    /** Canlanan oyuncu: dolu can, kendi üssü, zırhı yoksa demir set. */
+    void bringBack(ServerPlayer player, Match match, PlayerState state) {
+        stopWatching(player);
+        setMode(player, GameType.SURVIVAL);
+        refresh(player);
+        toBase(player, match, state);
+        giveIronIfBare(player);
+    }
+
+    /** Kaldırılan veya zindandan kurtulan oyuncu az canla ayağa kalkar. */
+    void standUp(ServerPlayer player, int hearts) {
+        player.setHealth(Math.min(player.getMaxHealth(), hearts * 2));
+        calm(player);
+    }
+
+    Vec3 basePoint(Match match, PlayerState state) {
         TeamState team = match.team(state.team());
         ArenaLayout layout = match.layout();
         Box area = layout.area(team.slot());
@@ -271,7 +287,7 @@ public final class Players {
         if (state == null || match.phase() == Phase.LOBBY || !WorldGuard.isArena(player.level())) {
             return;
         }
-        if (!state.alive() && match.phase() == Phase.BATTLE) {
+        if (state.dead() && match.phase() == Phase.BATTLE) {
             watch(player, match, state);
             return;
         }
@@ -280,6 +296,9 @@ public final class Players {
         }
         if (game.server().getTickCount() % 5 == 0) {
             Bans.clean(player, state);
+        }
+        if (match.paused() || state.status() == PlayerState.Status.CARRIED) {
+            return;
         }
         keepInside(player, match, state);
     }
@@ -317,33 +336,66 @@ public final class Players {
         lastHits.put(victim, new Hit(attacker, game.match().clock()));
     }
 
-    /** Maçtaki ölümü oyunun ölüm ekranı yerine kendisi işler: eşya düşmez, oyuncu izlemeye geçer. */
-    boolean die(ServerPlayer player, DamageSource source) {
+    /**
+     * Maçta canı biten oyuncuyu oyunun ölüm ekranı yerine kendisi işler: eşya düşmez, oyuncu yere düşer
+     * veya izlemeye geçer.
+     */
+    boolean fall(ServerPlayer player, DamageSource source) {
         Match match = game.match();
         PlayerState state = stateOf(player);
         if (state == null || !WorldGuard.isArena(player.level())) {
             return false;
         }
-        if (match.phase() == Phase.BATTLE && state.alive()) {
-            UUID killer = attackerOf(source);
-            Hit hit = lastHits.remove(player.getUUID());
-            if (killer == null && hit != null && match.clock() - hit.clock() <= CREDIT_TICKS) {
-                killer = hit.attacker();
+        if (match.phase() != Phase.BATTLE || !state.alive()) {
+            refresh(player);
+            if (match.phase() != Phase.BATTLE) {
+                toBase(player, match, state);
             }
-            Entity direct = source.getDirectEntity();
-            TeamColor team = direct != null && direct.hasData(ModAttachments.ORIGIN) ? direct.getData(ModAttachments.ORIGIN).teamOrNull() : null;
-            game.broadcast(player.getCombatTracker().getDeathMessage());
-            PlayerState by = killer == null ? null : match.player(killer);
-            game.log().add(match, MatchLog.Kind.DEATH, null, by == null || by == state ? "kulesavasi.log.death" : "kulesavasi.log.kill",
-                    player.blockPosition().toShortString(), state.name(), by == null ? "" : by.name());
-            refresh(player);
-            match.die(player.getUUID(), killer, team);
-            game.handleEvents(match);
-        } else {
-            refresh(player);
-            toBase(player, match, state);
+            return true;
         }
+        UUID killer = attackerOf(source);
+        Hit hit = lastHits.remove(player.getUUID());
+        TeamColor credit = null;
+        boolean trap = false;
+        if (killer == null || killer.equals(player.getUUID())) {
+            // Vuran belli değilse: düzeneğin takımı, yoksa rakip alanda ölmüşse o alanın sahibi.
+            Entity direct = source.getDirectEntity();
+            TeamColor origin = direct != null && direct.hasData(ModAttachments.ORIGIN) ? direct.getData(ModAttachments.ORIGIN).teamOrNull() : null;
+            BlockPos at = player.blockPosition();
+            Zone zone = match.zoneAt(at.getX(), at.getY(), at.getZ());
+            credit = origin != null && origin != state.team() ? origin : WorldGuard.isEnemyGround(zone, state.team()) ? zone.owner() : null;
+            trap = credit != null;
+            killer = null;
+            PlayerState hitter = hit == null || match.clock() - hit.clock() > CREDIT_TICKS ? null : match.player(hit.attacker());
+            if (hitter != null && (credit == null || hitter.team() == credit)) {
+                killer = hitter.id();
+            }
+        }
+        dropRelics(match, player);
+        player.closeContainer();
+        player.stopRiding();
+        player.removeAllEffects();
+        player.setHealth(Math.max(1, Math.min(player.getMaxHealth(), match.rules().reviveHearts * 2)));
+        calm(player);
+        match.fall(player.getUUID(), killer, credit, trap);
+        game.handleEvents(match);
         return true;
+    }
+
+    /** Taşıdığı künye ve sancak, bulunduğu yerin zeminine düşer. */
+    private void dropRelics(Match match, ServerPlayer player) {
+        if (WorldGuard.isArena(player.level()) && !match.relicsOf(player.getUUID()).isEmpty()) {
+            Vec3 at = BattleField.ground(game.arena(), player.position(), match.layout().bottomY());
+            match.dropRelics(player.getUUID(), at.x, at.y, at.z);
+        }
+    }
+
+    /** Elindekini isteyerek bırakır: sırtındaki esiri, künyeyi ve sancağı. */
+    public void letGo(ServerPlayer player) {
+        Match match = game.match();
+        dropRelics(match, player);
+        match.dropCarried(player.getUUID());
+        game.handleEvents(match);
     }
 
     /** Kamerayı her tick yaşayan bir arkadaşa kilitler. Eğilme tuşu sıradaki arkadaşa geçirir. */
@@ -352,7 +404,8 @@ public final class Players {
         List<ServerPlayer> friends = new ArrayList<>();
         for (PlayerState other : match.members(state.team())) {
             ServerPlayer friend = game.server().getPlayerList().getPlayer(other.id());
-            if (other.alive() && friend != null && friend != player && WorldGuard.isArena(friend.level())) {
+            boolean watchable = other.alive() || other.status() == PlayerState.Status.DOWNED;
+            if (watchable && friend != null && friend != player && WorldGuard.isArena(friend.level())) {
                 friends.add(friend);
             }
         }
@@ -454,8 +507,16 @@ public final class Players {
 
     void logout(ServerPlayer player) {
         Match match = game.match();
-        if (stateOf(player) != null) {
+        PlayerState state = stateOf(player);
+        if (state != null) {
+            dropRelics(match, player);
+            game.field().unload(player);
             match.setOnline(player.getUUID(), false);
+            game.field().release(player);
+            game.field().forget(player.getUUID());
+            if (match.phase() == Phase.BATTLE && !match.paused() && KuleConfig.ASK_PAUSE.get()) {
+                game.openVote(Vote.Kind.PAUSE, null, "");
+            }
             game.handleEvents(match);
             game.markDirty();
         }

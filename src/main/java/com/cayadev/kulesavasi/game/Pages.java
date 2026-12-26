@@ -4,6 +4,7 @@ import com.cayadev.kulesavasi.core.BanGroup;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.PlayerState;
+import com.cayadev.kulesavasi.core.Stat;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.core.Vote;
@@ -38,6 +39,9 @@ public final class Pages {
         PAGES.put("yedekler", Pages::backups);
         PAGES.put("kayit", Pages::log);
         PAGES.put("arsiv", Pages::archive);
+        PAGES.put("savas", Pages::battle);
+        PAGES.put("ozet", Pages::summary);
+        PAGES.put("ayarlar", Pages::settings);
     }
 
     private Pages() {
@@ -130,6 +134,97 @@ public final class Pages {
                     Component.translatable("kulesavasi.ban." + group.key() + ".hint"), organizer && !locked, false));
         }
         return new PagePayload("kurallar", text("rules"), text, buttons, 2, open);
+    }
+
+    // --- Savaş
+
+    private static PagePayload battle(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        PlayerState self = match == null ? null : match.player(player.getUUID());
+        if (self == null || match.phase() != Phase.BATTLE) {
+            return null;
+        }
+        List<Component> text = new ArrayList<>();
+        text.add(text("battle.text"));
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        buttons.add(button(text("battle.respawn"), "canlan", match.canRespawn(self.id())));
+        buttons.add(button(text("battle.give_up"), "vazgec", self.status() == PlayerState.Status.DOWNED || game.field().stuck(match, self)));
+        buttons.add(button(text("battle.drop"), "birak", match.carriedBy(self.id()) != null || !match.relicsOf(self.id()).isEmpty()));
+        if (match.paused()) {
+            boolean ready = match.team(self.team()).resumeReady();
+            buttons.add(button(text(ready ? "battle.not_ready" : "battle.resume"), ready ? "devam iptal" : "devam"));
+        } else {
+            buttons.add(button(text("battle.pause"), "durdur"));
+        }
+        for (TeamState team : match.teams()) {
+            boolean away = team.color() != self.team() && !team.eliminated() && match.members(team.color()).stream().noneMatch(PlayerState::online);
+            if (away) {
+                buttons.add(new PagePayload.Entry(text("battle.forfeit", GameService.teamName(team)), "cekil " + team.color().key(), "", Component.empty(), true, true));
+            }
+        }
+        return new PagePayload("savas", text("battle"), text, buttons, 2, open);
+    }
+
+    /** Raunt sonunda kendiliğinden açılır. */
+    static PagePayload summary(GameService game, ServerPlayer player, boolean open) {
+        Match match = game.match();
+        if (match == null || match.phase() == Phase.LOBBY) {
+            return null;
+        }
+        List<Component> text = new ArrayList<>();
+        text.add(Component.translatable("kulesavasi.hud.round", match.round()).append(match.phase() != Phase.ENDED ? Component.empty()
+                : Component.literal(": ").append(match.winner() == null ? Component.translatable("kulesavasi.finished.draw")
+                : Component.translatable("kulesavasi.finished.win", GameService.teamName(match.team(match.winner()))))));
+        for (TeamState team : match.teams()) {
+            text.add(GameService.teamName(team).append(" ").append(text("summary.wins", team.wins(), team.lives())));
+            for (PlayerState member : match.members(team.color())) {
+                MutableComponent line = Component.literal("  " + member.name() + ": ");
+                boolean first = true;
+                for (Stat stat : Stat.values()) {
+                    if (member.stat(stat) > 0) {
+                        line.append(first ? "" : ", ").append(Component.translatable(stat.key(), member.stat(stat)));
+                        first = false;
+                    }
+                }
+                text.add(first ? line.append("-") : line);
+            }
+        }
+        return new PagePayload("ozet", text("summary"), text, List.of(button(text("log"), "sayfa kayit")), 1, open);
+    }
+
+    // --- Ayarlar
+
+    /** Menüden tıklanarak dolaşılan ayarlar ve değerleri. Ötekiler /kule ayar ile değişir. */
+    private static final Map<String, List<String>> PRESETS = new java.util.LinkedHashMap<>();
+
+    static {
+        PRESETS.put("rounds.rounds", List.of("0", "1", "3", "5"));
+        PRESETS.put("respawn.pool_per_player", List.of("3", "5", "0", "1", "2"));
+        PRESETS.put("downed.enabled", List.of("true", "false"));
+        PRESETS.put("captives.enabled", List.of("true", "false"));
+        PRESETS.put("objects.dog_tags", List.of("true", "false"));
+        PRESETS.put("objects.banners", List.of("true", "false"));
+        PRESETS.put("fight.last_stand", List.of("true", "false"));
+        PRESETS.put("reward.idle_after", List.of("600", "1200", "0", "300"));
+        PRESETS.put("match.friendly_fire", List.of("false", "true"));
+        PRESETS.put("vote.ask_pause_on_disconnect", List.of("true", "false"));
+    }
+
+    private static PagePayload settings(GameService game, ServerPlayer player, boolean open) {
+        boolean can = GameService.isOrganizer(player) && !game.rulesLocked();
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        PRESETS.forEach((name, values) -> {
+            var setting = com.cayadev.kulesavasi.KuleConfig.settings().get(name);
+            if (setting == null) {
+                return;
+            }
+            String now = String.valueOf(setting.get());
+            String next = values.get((values.indexOf(now) + 1) % values.size());
+            Component value = now.equals("true") ? Component.translatable("kulesavasi.on") : now.equals("false") ? Component.translatable("kulesavasi.off") : Component.literal(now);
+            buttons.add(new PagePayload.Entry(Component.translatable("kulesavasi.option." + name).append(": ").append(value), "ayar " + name + " " + next, "",
+                    Component.translatable("kulesavasi.option." + name + ".hint"), can, false));
+        });
+        return new PagePayload("ayarlar", text("settings"), List.of(text(can ? "settings.text" : "settings.locked")), buttons, 2, open);
     }
 
     // --- Yedekler ve arşiv

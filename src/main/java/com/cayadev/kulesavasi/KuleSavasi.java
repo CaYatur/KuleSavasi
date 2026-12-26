@@ -2,9 +2,12 @@ package com.cayadev.kulesavasi;
 
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.ModAttachments;
+import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.item.ModTabs;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.FairPlay;
+import com.cayadev.kulesavasi.rules.Hands;
 import com.cayadev.kulesavasi.rules.RuleEvents;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.Registries;
@@ -26,13 +29,17 @@ public final class KuleSavasi {
     public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, id("arena"));
 
     public KuleSavasi(IEventBus modBus, ModContainer container) {
+        ModBlocks.BLOCKS.register(modBus);
+        ModBlocks.ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModTabs.TABS.register(modBus);
         ModAttachments.TYPES.register(modBus);
         modBus.addListener(ModPayloads::register);
         container.registerConfig(ModConfig.Type.LOCAL, KuleConfig.SPEC, "kulesavasi.toml");
         NeoForge.EVENT_BUS.register(GameService.class);
         NeoForge.EVENT_BUS.register(RuleEvents.class);
         NeoForge.EVENT_BUS.register(FairPlay.class);
+        NeoForge.EVENT_BUS.register(Hands.class);
     }
 
     public static Identifier id(String path) {

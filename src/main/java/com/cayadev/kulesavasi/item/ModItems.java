@@ -27,6 +27,10 @@ public final class ModItems {
     public static final DeferredItem<Item> BOOTS = armor("team_boots", ArmorType.BOOTS);
     public static final List<DeferredItem<Item>> ARMOR = List.of(HELMET, CHESTPLATE, LEGGINGS, BOOTS);
 
+    /** Yere düşen künyenin ve sancağın görüntüsü; envantere girmez. */
+    public static final DeferredItem<Item> DOG_TAG = ITEMS.registerItem("dog_tag", Item::new);
+    public static final DeferredItem<Item> TEAM_BANNER = ITEMS.registerItem("team_banner", Item::new);
+
     private ModItems() {
     }
 

@@ -73,13 +73,16 @@ final class KuleScreen extends Screen {
                 if (hud.canRespawn()) {
                     rows.add(row(send("kulesavasi.menu.respawn", "canlan", true)));
                 }
+                if (hud.inMatch() && hud.phase() == Phase.BATTLE) {
+                    rows.add(row(page("savas", true)));
+                }
                 rows.add(borders());
                 if (hud.organizer()) {
                     rows.add(row(send("kulesavasi.menu.stop", "bitir", true)));
                 }
             }
             case ENDED -> {
-                rows.add(row(send("kulesavasi.menu.status", "durum", true)));
+                rows.add(row(page("ozet", true), send("kulesavasi.menu.status", "durum", true)));
                 if (hud.organizer()) {
                     rows.add(row(send("kulesavasi.menu.next_round", "yeniraunt", true)));
                     rows.add(row(send("kulesavasi.menu.close", "kapat", true)));
@@ -88,9 +91,9 @@ final class KuleScreen extends Screen {
         }
         if (hud.active()) {
             rows.add(row(page("oylar", hud.inMatch()), page("kurallar", true), page("kayit", hud.inMatch())));
-            rows.add(row(page("yedekler", hud.organizer()), page("arsiv", true)));
+            rows.add(row(page("ayarlar", true), page("yedekler", hud.organizer()), page("arsiv", true)));
         } else {
-            rows.add(row(page("kurallar", true), page("arsiv", true)));
+            rows.add(row(page("kurallar", true), page("ayarlar", true), page("arsiv", true)));
         }
         rows.add(row(new Entry(Component.translatable("gui.done"), this::onClose, true)));
         return rows;

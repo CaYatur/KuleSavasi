@@ -24,6 +24,7 @@ public final class PlayerState {
     boolean online;
     boolean ready;
     int protection;
+    boolean protectionBreaks;
     int kills;
     int deaths;
     /** Yerde kalma veya esirlik için kalan süre. */

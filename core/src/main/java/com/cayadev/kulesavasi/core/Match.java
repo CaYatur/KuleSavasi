@@ -99,6 +99,11 @@ public final class Match {
         return rules;
     }
 
+    /** Kurallar yapımda değişebilir; savaş başlarken bir kez daha yazılır, sonra sabittir. */
+    public void setOptions(MatchOptions next) {
+        options = next;
+    }
+
     public void setRules(Rules next) {
         rules = next;
     }
@@ -873,6 +878,7 @@ public final class Match {
         team.emptyTicks = 0;
         stand(player);
         player.protection = options.spawnProtection();
+        player.protectionBreaks = true;
         relics.removeIf(relic -> {
             boolean own = relic.kind() == Relic.Kind.TAG && player.id().equals(relic.player());
             if (own) {
@@ -1085,6 +1091,15 @@ public final class Match {
         PlayerState player = players.get(id);
         if (phase == Phase.BATTLE && player != null && player.alive()) {
             player.protection = Math.max(player.protection, options.returnProtection());
+            player.protectionBreaks = false;
+        }
+    }
+
+    /** Canlanma koruması vurunca biter. Oyuna dönenin koruması bitmez, o yüzden vuramaz. */
+    public void strike(UUID attacker) {
+        PlayerState player = players.get(attacker);
+        if (player != null && player.protectionBreaks) {
+            player.protection = 0;
         }
     }
 

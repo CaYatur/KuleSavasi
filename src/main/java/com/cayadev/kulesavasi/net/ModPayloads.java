@@ -22,13 +22,13 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModPayloads {
     private static final Map<ServerPlayer, HudPayload> LAST = new WeakHashMap<>();
 
-    private static final Map<ServerPlayer, List<Component>> LAST_LINES = new WeakHashMap<>();
+    private static final Map<ServerPlayer, LinesPayload> LAST_LINES = new WeakHashMap<>();
 
     private ModPayloads() {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
@@ -41,9 +41,9 @@ public final class ModPayloads {
             if (!player.connection.hasChannel(HudPayload.TYPE)) {
                 continue;
             }
-            List<Component> lines = Lines.of(game, player);
+            LinesPayload lines = new LinesPayload(Lines.of(game, player), player.getForcedPose() != null);
             if (!lines.equals(LAST_LINES.put(player, lines))) {
-                PacketDistributor.sendToPlayer(player, new LinesPayload(lines));
+                PacketDistributor.sendToPlayer(player, lines);
             }
             HudPayload hud = hudFor(game, player);
             if (!hud.equals(LAST.put(player, hud))) {

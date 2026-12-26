@@ -2,6 +2,7 @@ package com.cayadev.kulesavasi.rules;
 
 import com.cayadev.kulesavasi.KuleConfig;
 import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.block.Post;
 import com.cayadev.kulesavasi.core.ActionType;
 import com.cayadev.kulesavasi.core.Actor;
 import com.cayadev.kulesavasi.core.Match;
@@ -11,9 +12,11 @@ import com.cayadev.kulesavasi.core.Reason;
 import com.cayadev.kulesavasi.core.RuleEngine;
 import com.cayadev.kulesavasi.core.Team;
 import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.core.ZoneType;
 import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.Posts;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -60,10 +63,17 @@ public final class WorldGuard {
         if (actor.kind() != Actor.Kind.SYSTEM && GameService.get().backups().busy()) {
             return Reason.RESTORING;
         }
+        if (actor.kind() == Actor.Kind.PLAYER && match != null && match.paused()) {
+            return Reason.PAUSED;
+        }
         Phase phase = match == null ? Phase.LOBBY : match.phase();
         Reason reason = RuleEngine.checkArena(phase, actor, action, zone);
         if (reason.allowed() && phase.confined() && actor.kind() != Actor.Kind.SYSTEM && action != ActionType.INTERACT && isKitChest(match, pos)) {
             return Reason.KIT_CHEST;
+        }
+        if (reason.allowed() && actor.kind() != Actor.Kind.SYSTEM && (action == ActionType.BREAK || action == ActionType.CHANGE)
+                && phase != Phase.LOBBY && phase != Phase.BUILD && level.getBlockState(pos).getBlock() instanceof Post) {
+            return Reason.POST_IN_BUILD;
         }
         return reason;
     }
@@ -131,7 +141,22 @@ public final class WorldGuard {
         if (old.getBlock() == newState.getBlock() && old.getFluidState().equals(newState.getFluidState())) {
             return true;
         }
-        return check(level, pos, actor, actionFor(actor, old, newState)).allowed() && !Bans.blocked(level, newState);
+        return check(level, pos, actor, actionFor(actor, old, newState)).allowed() && !Bans.blocked(level, newState)
+                && checkPost(level, pos, newState).allowed();
+    }
+
+    /** Görev bloğu yalnız yapımda ve takım başına bir tane konur. */
+    public static Reason checkPost(Level level, BlockPos pos, BlockState next) {
+        GameService game = GameService.get();
+        Match match = game == null || !isArena(level) ? null : game.match();
+        if (match == null || !(next.getBlock() instanceof Post post)) {
+            return Reason.ALLOWED;
+        }
+        TeamState team = match.team(zoneAt(level, pos).owner());
+        if (match.phase() != Phase.BUILD || team == null) {
+            return Reason.POST_IN_BUILD;
+        }
+        return Posts.taken(level, team, post.kind(), pos) ? Reason.ONE_PER_TEAM : Reason.ALLOWED;
     }
 
     private static ActionType actionFor(Actor actor, BlockState old, BlockState next) {
@@ -157,8 +182,18 @@ public final class WorldGuard {
 
     /** @param what yasak eşya gibi, nedenin yanında gösterilecek kimlik */
     public static void deny(ServerPlayer player, Reason reason, BlockPos pos, String what) {
+        if (reason == Reason.DEAD || reason == Reason.PAUSED) {
+            Reason tied = Hands.tied(player);
+            tell(player, tied.allowed() ? reason : tied);
+            return;
+        }
         player.sendOverlayMessage(Component.translatable(reason.key(), GameService.itemName(what)).withStyle(ChatFormatting.RED));
         GameService.get().logViolation(player, reason, pos, what);
+    }
+
+    /** Kural ihlali sayılmayan engelin nedeni; kayda geçmez. */
+    static void tell(ServerPlayer player, Reason reason) {
+        player.sendOverlayMessage(Component.translatable(reason.key()).withStyle(ChatFormatting.RED));
     }
 
     public static boolean isEnemyGround(Zone zone, TeamColor team) {

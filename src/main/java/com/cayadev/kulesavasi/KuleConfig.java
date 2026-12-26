@@ -3,7 +3,12 @@ package com.cayadev.kulesavasi;
 import com.cayadev.kulesavasi.core.ArenaSettings;
 import com.cayadev.kulesavasi.core.MatchOptions;
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.cayadev.kulesavasi.core.Rules;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.ObjIntConsumer;
 import java.util.Map;
 import java.util.TreeMap;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -36,6 +41,10 @@ public final class KuleConfig {
     public static final ModConfigSpec.IntValue BACKUP_INTERVAL;
     public static final ModConfigSpec.IntValue BACKUP_KEEP;
     public static final ModConfigSpec.IntValue VOTE_TIME;
+    public static final ModConfigSpec.IntValue BENCH_TIME;
+    public static final ModConfigSpec.BooleanValue ASK_PAUSE;
+    /** Maçın kurallarına kopyalanan ayarlar. */
+    private static final List<Consumer<Rules>> RULES = new ArrayList<>();
     public static final ModConfigSpec.ConfigValue<List<? extends String>> KIT;
 
     static {
@@ -74,7 +83,68 @@ public final class KuleConfig {
         BACKUP_KEEP = B.comment("Saklanan yedek sayısı, en eskisi silinir. Arşiv bu sayıya girmez, hiç silinmez").defineInRange("backup_keep", 100, 5, 1000);
         B.pop().push("vote");
         VOTE_TIME = B.comment("Oylamanın açık kaldığı süre").defineInRange("vote_time", 60, 10, 600);
+        ASK_PAUSE = B.comment("Savaşta biri kopunca durdurma kendiliğinden sorulur").define("ask_pause_on_disconnect", true);
+        B.pop().push("rounds");
+        count("rounds", "Oynanacak raunt sayısı. 0 = kurucu bitirene kadar", 0, 0, 50, (rules, value) -> rules.rounds = value);
+        time("next_round_delay", "Raunt bitince tamire kendiliğinden geçiş", 20, 5, 600, (rules, value) -> rules.nextRoundDelay = value);
+        B.pop().push("reward");
+        count("kill", "Öldürmenin kazandırdığı hak", 1, 0, 10, (rules, value) -> rules.killReward = value);
+        count("kill_behind", "Geride olan takımın öldürmesi", 2, 0, 10, (rules, value) -> rules.killRewardBehind = value);
+        time("repeat_kill", "Aynı oyuncu bu süre içinde yeniden ölürse hak gelmez", 120, 0, 3600, (rules, value) -> rules.repeatKill = value);
+        time("idle_after", "Bu kadar süre kimse hasar almazsa şeritte hedef çıkar. 0 = kapalı", 600, 0, 7200, (rules, value) -> rules.idleAfter = value);
+        count("idle_reward", "Hareket hedefinin kazandırdığı hak", 2, 0, 10, (rules, value) -> rules.idleReward = value);
+        time("idle_hold", "Hedefi tek başına tutma süresi", 30, 1, 600, (rules, value) -> rules.idleHold = value);
+        B.pop().push("downed");
+        flag("enabled", "Canı biten oyuncu önce yere düşer", true, (rules, value) -> rules.downed = value);
+        time("time", "Dövüşte yerde kalma süresi", 30, 1, 600, (rules, value) -> rules.downTime = value);
+        time("trap_time", "Tuzakta yerde kalma süresi", 180, 1, 1800, (rules, value) -> rules.trapDownTime = value);
+        time("revive", "Kaldırma süresi", 5, 1, 60, (rules, value) -> rules.reviveTime = value);
+        count("revive_hearts", "Kaldırılan oyuncunun kalbi", 3, 1, 10, (rules, value) -> rules.reviveHearts = value);
+        time("finish", "Rakibin yanında bekleyip bitirme veya esir alma süresi", 5, 1, 60, (rules, value) -> rules.finishTime = value);
+        count("per_life", "Bir canda kaç kez yere düşülür", 1, 0, 10, (rules, value) -> rules.downsPerLife = value);
+        time("fire_grace", "Kalkan oyuncunun ateş ve lav koruması", 5, 0, 60, (rules, value) -> rules.fireGrace = value);
+        flag("solo", "Tek kişilik takımda da yere düşülür", false, (rules, value) -> rules.soloDowned = value);
+        B.pop().push("captives");
+        flag("enabled", "Yere düşen rakip esir alınabilir", true, (rules, value) -> rules.captives = value);
+        time("hold", "Esirlik süresi, sonunda ölmüş sayılır", 300, 10, 3600, (rules, value) -> rules.holdTime = value);
+        time("rescue", "Zindandan kurtarma süresi", 5, 1, 60, (rules, value) -> rules.rescueTime = value);
+        B.pop().push("objects");
+        flag("dog_tags", "Ölen oyuncudan künye düşer", true, (rules, value) -> rules.dogTags = value);
+        time("dog_tag_time", "Künyenin ömrü", 120, 10, 1200, (rules, value) -> rules.dogTagTime = value);
+        flag("banners", "Her kulede bir sancak durur", true, (rules, value) -> rules.banners = value);
+        count("banner_reward", "Götürülen sancağın kazandırdığı hak", 2, 0, 10, (rules, value) -> rules.bannerReward = value);
+        time("banner_take", "Sancağı yerinden alma süresi", 5, 0, 60, (rules, value) -> rules.bannerTake = value);
+        time("banner_return", "Düşen sancağın kendiliğinden dönüşü", 60, 5, 600, (rules, value) -> rules.bannerDropReturn = value);
+        time("banner_away", "Götürülen sancağın yerine gelişi", 600, 10, 3600, (rules, value) -> rules.bannerAway = value);
+        B.pop().push("fight");
+        flag("last_stand", "Hakkı biten takımın son oyuncusu bir kez güçlenir", true, (rules, value) -> rules.lastStand = value);
+        time("last_stand_time", "Son direnişin süresi", 60, 5, 600, (rules, value) -> rules.lastStandTime = value);
+        time("resume_countdown", "Durdurmadan sonra geri sayım", 5, 1, 60, (rules, value) -> rules.resumeCountdown = value);
+        time("stuck_time", "Hapis tuzağında kalan bu süreden sonra hak harcayıp çıkabilir", 120, 10, 1800, (rules, value) -> rules.stuckTime = value);
+        BENCH_TIME = B.comment("Zırh tezgâhının bir parçayı sıfırdan tam onarma süresi").defineInRange("armor_bench_time", 600, 10, 7200);
         B.pop();
+    }
+
+    private static void count(String name, String comment, int value, int min, int max, ObjIntConsumer<Rules> target) {
+        ModConfigSpec.IntValue setting = B.comment(comment).defineInRange(name, value, min, max);
+        RULES.add(rules -> target.accept(rules, setting.get()));
+    }
+
+    /** Dosyada saniye, maçta tick. */
+    private static void time(String name, String comment, int value, int min, int max, ObjIntConsumer<Rules> target) {
+        ModConfigSpec.IntValue setting = B.comment(comment).defineInRange(name, value, min, max);
+        RULES.add(rules -> target.accept(rules, setting.get() * 20));
+    }
+
+    private static void flag(String name, String comment, boolean value, BiConsumer<Rules, Boolean> target) {
+        ModConfigSpec.BooleanValue setting = B.comment(comment).define(name, value);
+        RULES.add(rules -> target.accept(rules, setting.get()));
+    }
+
+    public static Rules rules() {
+        Rules rules = new Rules();
+        RULES.forEach(copy -> copy.accept(rules));
+        return rules;
     }
 
     public static final ModConfigSpec SPEC = B.build();

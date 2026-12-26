@@ -23,6 +23,7 @@ import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerExplosion;
@@ -116,6 +117,9 @@ public final class RuleEvents {
             BlockPos beside = pos.relative(event.getFace());
             if (!state.canBeReplaced()) {
                 use = WorldGuard.check(level, beside, actor, ActionType.ITEM_ON_BLOCK);
+            }
+            if (use.allowed() && event.getItemStack().getItem() instanceof BlockItem item) {
+                use = WorldGuard.checkPost(level, state.canBeReplaced() ? pos : beside, item.getBlock().defaultBlockState());
             }
         }
         if (!use.allowed()) {

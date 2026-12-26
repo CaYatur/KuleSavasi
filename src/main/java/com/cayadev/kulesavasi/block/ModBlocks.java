@@ -31,7 +31,7 @@ public final class ModBlocks {
     /** Patlamaya dayanıklı, pistonla itilmeyen, elle yavaş kırılan blok ve eşyası. */
     static <B extends Block> DeferredBlock<B> post(String name, Function<BlockBehaviour.Properties, B> factory) {
         DeferredBlock<B> block = BLOCKS.registerBlock(name, factory,
-                properties -> properties.strength(5, 3_600_000).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK).noLootTable());
+                properties -> properties.strength(5, 3_600_000).sound(SoundType.METAL).pushReaction(PushReaction.IMMOVEABLE).noLootTable());
         ModItems.ITEMS.registerSimpleBlockItem(block);
         return block;
     }

@@ -5,19 +5,28 @@ import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.rules.Bans;
+import com.cayadev.kulesavasi.core.PostKind;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 
@@ -28,6 +37,8 @@ public final class Scan {
     }
 
     private static final int LIMIT = 20;
+    /** Bulgunun sonunda bu varsa sorun yasak eşya değil, çevresi kapatılmış görev bloğudur. */
+    public static final String CLOSED_IN = "!kapali";
 
     private Scan() {
     }
@@ -42,6 +53,12 @@ public final class Scan {
                 containers(level, level.getChunk(cx, cz), match, area, found);
             }
         }
+        for (PostKind kind : List.of(PostKind.DUNGEON, PostKind.BANNER)) {
+            BlockPos post = Posts.pos(team, kind);
+            if (post != null && !reachable(level, area, post)) {
+                found.add(new Finding("kulesavasi:" + (kind == PostKind.DUNGEON ? "dungeon_marker" : "banner_stand") + CLOSED_IN, post));
+            }
+        }
         AABB space = new AABB(area.minX(), area.minY(), area.minZ(), area.maxX() + 1, area.maxY() + 1, area.maxZ() + 1);
         for (Entity entity : level.getEntities((Entity) null, space, entity -> !(entity instanceof Player))) {
             TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
@@ -49,6 +66,57 @@ public final class Scan {
             add(match, level, output.buildResult(), entity.blockPosition(), found);
         }
         return found;
+    }
+
+    /**
+     * Görev bloğunun yanından alanın kenarına veya açık havaya yürünebilir mi. Kapılar açık sayılır;
+     * merdiven, su ve zıplayarak bir blok çıkmak yol sayılır.
+     */
+    static boolean reachable(ServerLevel level, Box area, BlockPos post) {
+        LongOpenHashSet seen = new LongOpenHashSet();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        for (int y = -1; y <= 1; y++) {
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                visit(level, post.relative(side).above(y), seen, queue);
+            }
+        }
+        visit(level, post.above(), seen, queue);
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.poll();
+            boolean edge = pos.getX() <= area.minX() || pos.getX() >= area.maxX() || pos.getZ() <= area.minZ() || pos.getZ() >= area.maxZ();
+            if (edge || pos.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) || seen.size() > 300_000) {
+                return true;
+            }
+            BlockState here = level.getBlockState(pos);
+            boolean ground = !passable(level, pos.below());
+            boolean climb = here.is(BlockTags.CLIMBABLE) || !here.getFluidState().isEmpty();
+            if (!ground) {
+                visit(level, pos.below(), seen, queue);
+            }
+            if (climb) {
+                visit(level, pos.above(), seen, queue);
+            }
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                visit(level, pos.relative(side), seen, queue);
+                if ((ground || climb) && passable(level, pos.above(2))) {
+                    visit(level, pos.relative(side).above(), seen, queue);
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Oyuncunun ayağı ve başı sığıyorsa sıraya ekler. */
+    private static void visit(ServerLevel level, BlockPos pos, LongOpenHashSet seen, ArrayDeque<BlockPos> queue) {
+        if (passable(level, pos) && passable(level, pos.above()) && seen.add(pos.asLong())) {
+            queue.add(pos);
+        }
+    }
+
+    private static boolean passable(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.isAir() || state.getBlock() instanceof DoorBlock || state.getBlock() instanceof TrapDoorBlock || state.getBlock() instanceof FenceGateBlock
+                || state.getCollisionShape(level, pos).isEmpty();
     }
 
     private static void blocks(LevelChunk chunk, Match match, Box area, List<Finding> found) {
