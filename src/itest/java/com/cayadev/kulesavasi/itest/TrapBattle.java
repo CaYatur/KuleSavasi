@@ -230,9 +230,9 @@ final class TrapBattle {
             wire(gamble, core(p(36 + i, -1, 47), prizes.get(i)));
         }
         // Denge ve kaplama
-        core(p(12, 0, 25), Part.PROXIMITY, 2, Part.SPIKES, 2);
-        core(p(12, 1, 44), Part.FALSE_WALL);
-        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + 12) + " " + (G + 1) + " 44"));
+        core(p(24, 0, 25), Part.PROXIMITY, 2, Part.SPIKES, 2);
+        core(p(24, 1, 36), Part.FALSE_WALL);
+        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + 24) + " " + (G + 1) + " 36"));
         k1.command("kule tuzak tak kaplama false_wall");
         // Yük: mavinin alanında 256 çekirdek
         for (int i = 0; i < 256; i++) {
@@ -262,9 +262,9 @@ final class TrapBattle {
             }
             return true;
         });
-        d.note("sahte duvar: rakip " + m1.sees(ox + 12, G + 1, 44) + ", sunucu " + d.get(() -> a().getBlockState(p(12, 1, 44)) + " " + core(p(12, 1, 44)).cover));
-        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 12, G + 1, 44).is(ModBlocks.FALSE_BLOCK.get())
-                && a().getBlockState(p(12, 1, 44)).getCollisionShape(a(), p(12, 1, 44)).isEmpty());
+        d.note("sahte duvar: rakip " + m1.sees(ox + 24, G + 1, 36) + ", sunucu " + d.get(() -> a().getBlockState(p(24, 1, 36)) + " " + core(p(24, 1, 36)).cover));
+        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 24, G + 1, 36).is(ModBlocks.FALSE_BLOCK.get())
+                && a().getBlockState(p(24, 1, 36)).getCollisionShape(a(), p(24, 1, 36)).isEmpty());
     }
 
     private void examples() throws Exception {
@@ -386,12 +386,12 @@ final class TrapBattle {
 
     private void balance() throws Exception {
         float[] taken = new float[4];
-        d.note("m1 " + d.get(() -> st(m1).status() + " " + m1.player.getHealth() + " " + st(m1).protection() + ", diken dolum " + core(p(12, 0, 25)).node.charges));
+        d.note("m1 " + d.get(() -> st(m1).status() + " " + m1.player.getHealth() + " " + st(m1).protection() + ", diken dolum " + core(p(24, 0, 25)).node.charges));
         for (int i = 0; i < 3; i++) {
             int turn = i;
             d.run(() -> {
                 m1.player.setHealth(20);
-                at(m1, 12, 1, 26);
+                at(m1, 24, 1, 26);
             });
             d.ticks(3);
             d.run(() -> {
@@ -404,9 +404,9 @@ final class TrapBattle {
         d.check("aynı tuzak ikinci kez yarı, üçüncüde etkisiz", () -> taken[0] > 3 && taken[1] > 1 && taken[1] < taken[0] * 0.7 && taken[2] == 0);
         int kills = d.get(() -> m().player(Bot.id(k1.name)).stat(com.cayadev.kulesavasi.core.Stat.TRAPS));
         d.run(() -> {
-            GameService.get().traps().refill(m(), core(p(12, 0, 25)));
+            GameService.get().traps().refill(m(), core(p(24, 0, 25)));
             m1.player.setHealth(1);
-            at(m1, 12, 1, 26);
+            at(m1, 24, 1, 26);
         });
         d.ticks(4);
         d.check("tuzakta ölen, kurana ve doğru takıma yazılır", () -> st(m1).dead() && m().player(Bot.id(k1.name)).stat(com.cayadev.kulesavasi.core.Stat.TRAPS) == kills + 1
@@ -416,18 +416,23 @@ final class TrapBattle {
     }
 
     private void generator() throws Exception {
-        d.run(() -> m().rules().generatorBreak = 20);
+        d.run(() -> {
+            m().rules().generatorBreak = 20;
+            // Yanında arkadaşı duran jeneratör bozulmaz.
+            at(k1, 45, 1, 45);
+            at(k2, 47, 1, 45);
+        });
         BlockPos generator = d.get(() -> Posts.pos(m().team(TeamColor.RED), PostKind.GENERATOR));
         d.run(() -> m1.at(generator.getX() + 1, generator.getY(), generator.getZ()));
         d.ticks(26);
         d.check("rakip jeneratörü bozar", () -> !m().generatorWorks(TeamColor.RED) && m().team(TeamColor.RED).generatorDown() > 3000);
-        int charges = d.get(() -> core(p(12, 0, 25)).node.charges);
+        int charges = d.get(() -> core(p(24, 0, 25)).node.charges);
         d.run(() -> {
             m1.player.setHealth(20);
-            at(m1, 12, 1, 26);
+            at(m1, 24, 1, 26);
         });
         d.ticks(4);
-        d.check("bozukken parçalar çalışmaz", () -> core(p(12, 0, 25)).node.charges == charges && m1.player.getHealth() == 20);
+        d.check("bozukken parçalar çalışmaz", () -> core(p(24, 0, 25)).node.charges == charges && m1.player.getHealth() == 20);
         d.run(() -> {
             at(m1, 5, 1, 25);
             k1.at(generator.getX() + 1, generator.getY(), generator.getZ());
