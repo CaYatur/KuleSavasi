@@ -4,7 +4,9 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Optional;
+import java.util.Queue;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -70,6 +72,7 @@ final class Bot {
             fresh.snapTo(Vec3.atBottomCenterOf(spawn).add(0, 1, 0), 0, 0);
         }
         player = fresh;
+        Queue<Integer> moves = new ArrayDeque<>();
         connection = new Connection(PacketFlow.SERVERBOUND) {
             @Override
             public boolean isMemoryConnection() {
@@ -81,14 +84,17 @@ final class Bot {
                 super.tick();
                 fresh.resetLastActionTime();
                 fresh.connection.markClientLoaded();
+                while (!moves.isEmpty()) {
+                    fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moves.poll(), fresh.getX(), fresh.getY(), fresh.getZ(), fresh.getYRot(), fresh.getXRot()));
+                }
             }
 
             @Override
             public void send(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush) {
                 if (packet instanceof ClientboundKeepAlivePacket alive && fresh.connection != null) {
                     fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
-                } else if (packet instanceof ClientboundPlayerPositionPacket moved && fresh.connection != null) {
-                    fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moved.id(), fresh.getX(), fresh.getY(), fresh.getZ(), fresh.getYRot(), fresh.getXRot()));
+                } else if (packet instanceof ClientboundPlayerPositionPacket moved) {
+                    moves.add(moved.id());
                 }
             }
         };
@@ -118,6 +124,10 @@ final class Bot {
     /** Son vuruştan kalan kısa dokunulmazlığı siler. */
     void vulnerable() {
         player.setInvulnerableTime(0);
+    }
+
+    void wear(Item item, net.minecraft.world.entity.EquipmentSlot slot) {
+        player.setItemSlot(slot, new ItemStack(item));
     }
 
     void hold(Item item) {

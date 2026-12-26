@@ -1,11 +1,5 @@
 package com.cayadev.kulesavasi.itest;
 
-import com.cayadev.kulesavasi.KuleSavasi;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -21,8 +15,7 @@ final class Driver {
     }
 
     final MinecraftServer server;
-    private final List<String> failures = new ArrayList<>();
-    private int checks;
+    private final Report report = new Report();
     private volatile long ticks;
     private long tickStart;
     volatile long slowest;
@@ -50,8 +43,7 @@ final class Driver {
             try {
                 script.run(this);
             } catch (Throwable t) {
-                KuleSavasi.LOGGER.error("DENEME yarıda kaldı", t);
-                failures.add("yarıda kaldı: " + t);
+                report.broken(t);
             }
             finish(false);
         }, "deneme");
@@ -61,13 +53,7 @@ final class Driver {
 
     /** @param crash sunucu düzgün kapanmadan, çökmüş gibi mi bitsin */
     void finish(boolean crash) {
-        String result = (failures.isEmpty() ? "TAMAM " : "HATA ") + (checks - failures.size()) + "/" + checks + "\n" + String.join("\n", failures);
-        KuleSavasi.LOGGER.info("DENEME sonucu: {}", result);
-        try {
-            Files.writeString(Path.of("sonuc.txt"), result);
-        } catch (IOException e) {
-            KuleSavasi.LOGGER.error("DENEME sonucu yazılamadı", e);
-        }
+        report.write();
         if (crash) {
             Runtime.getRuntime().halt(0);
         }
@@ -119,13 +105,7 @@ final class Driver {
     }
 
     void check(String what, boolean ok) {
-        checks++;
-        if (ok) {
-            KuleSavasi.LOGGER.info("DENEME geçti: {}", what);
-        } else {
-            KuleSavasi.LOGGER.error("DENEME KALDI: {}", what);
-            failures.add(what);
-        }
+        report.check(what, ok);
     }
 
     void check(String what, BooleanSupplier condition) {
@@ -133,6 +113,6 @@ final class Driver {
     }
 
     void note(String text) {
-        KuleSavasi.LOGGER.info("DENEME ölçüm: {}", text);
+        report.note(text);
     }
 }

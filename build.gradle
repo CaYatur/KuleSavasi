@@ -62,7 +62,7 @@ neoForge {
             client()
             gameDirectory = file('run/itest-client')
             systemProperty 'kulesavasi.itest', 'client'
-            programArguments.addAll '--username', 'Deneme', '--width', '1280', '--height', '720'
+            programArguments.addAll '--username', 'Deneme', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost:25565'
         }
     }
 }

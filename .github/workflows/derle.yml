@@ -16,7 +16,7 @@ concurrency:
 jobs:
   derle:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -42,7 +42,33 @@ jobs:
             echo "== $part"
             rm -f run/itest/sonuc.txt
             timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true
-            grep -E 'DENEME|ERROR|FATAL|Exception|Mixin|^\s+at com.cayadev' "run/$part.log" | head -120 || true
+            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -120 || true
             tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
             grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
           done
+      - name: Gerçek istemciyle deneme
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers > /dev/null
+          rm -rf run/itest/dunya run/itest/sonuc.txt run/itest/kulesavasi*
+          mkdir -p run/itest-client/resimler
+          cp src/itest/options.txt run/itest-client/
+          timeout 780 ./gradlew runItestServer -Pitest=istemci --console=plain > run/sunucu.log 2>&1 &
+          sleep 45
+          timeout 700 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runItestClient --console=plain > run/istemci.log 2>&1 || true
+          wait
+          for log in istemci sunucu; do
+            echo "== $log"
+            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|kulesavasi:|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$log.log" | head -100 || true
+          done
+          ls run/itest-client/resimler run/itest-client/screenshots || true
+          grep -q '^TAMAM' run/itest-client/sonuc.txt || { tail -60 run/istemci.log; exit 1; }
+          grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deneme-resimleri
+          path: |
+            run/itest-client/resimler
+            run/itest-client/screenshots
+            run/*.log
+          if-no-files-found: ignore

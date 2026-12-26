@@ -1,0 +1,10 @@
+onboardAccessibility:false
+skipMultiplayerWarning:true
+joinedFirstServer:true
+pauseOnLostFocus:false
+tutorialStep:none
+narrator:0
+lang:tr_tr
+renderDistance:6
+guiScale:2
+soundCategory_master:0.0

@@ -48,7 +48,7 @@ public final class KuleItest {
 
     public KuleItest() {
         String part = System.getProperty("kulesavasi.itest", "");
-        if (part.equals("mac") || part.equals("devam")) {
+        if (Set.of("mac", "devam", "istemci").contains(part)) {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
                 d = new Driver(event.getServer());
                 NeoForge.EVENT_BUS.register(d);
@@ -56,7 +56,11 @@ public final class KuleItest {
                 k2 = new Bot(event.getServer(), "kirmizi2");
                 m1 = new Bot(event.getServer(), "mavi1");
                 m2 = new Bot(event.getServer(), "mavi2");
-                d.start(part.equals("mac") ? driver -> match() : driver -> resume());
+                d.start(switch (part) {
+                    case "mac" -> driver -> match();
+                    case "devam" -> driver -> resume();
+                    default -> driver -> client();
+                });
             });
         }
     }
@@ -578,5 +582,55 @@ public final class KuleItest {
         d.check("artı duvar indi", () -> block(ox + 40, 100, 0) == Blocks.AIR && block(ox, 41, -50) == Blocks.AIR);
         d.console("kule bitir");
         d.console("kule kapat");
+    }
+
+    // --- Gerçek istemcinin karşısındaki taraf
+
+    private net.minecraft.server.level.ServerPlayer guest() {
+        return d.server.getPlayerList().getPlayerByName("Deneme");
+    }
+
+    private void signal(String text) {
+        d.run(() -> guest().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:" + text)));
+    }
+
+    private void client() throws Exception {
+        d.waitFor("istemci", 6000, () -> guest() != null);
+        d.run(() -> {
+            d.server.getPlayerList().op(guest().nameAndId());
+            List.of(k2, m1).forEach(Bot::join);
+            k2.command("kule takim katil kirmizi");
+            m1.command("kule takim katil mavi");
+        });
+        d.ticks(40);
+        signal("basla");
+        d.waitFor("yapım", 6000, () -> m() != null && m().phase() == Phase.BUILD);
+        d.run(() -> List.of(k2, m1).forEach(bot -> bot.command("kule hazir")));
+        d.waitFor("savaş", 6000, () -> m().phase() == Phase.BATTLE);
+        d.run(() -> {
+            guest().teleportTo(a(), 8.5, G + 1, 40.5, Set.of(), 90, 0, true);
+            k2.at(4, G + 1, 39);
+            m1.at(4, G + 1, 41);
+            k2.player.setYRot(-90);
+            m1.player.setYRot(-90);
+        });
+        d.ticks(20);
+        signal("dizildi");
+        d.ticks(100);
+        d.run(() -> {
+            for (Bot bot : List.of(k2, m1)) {
+                bot.wear(ModItems.HELMET.get(), EquipmentSlot.HEAD);
+                bot.wear(ModItems.CHESTPLATE.get(), EquipmentSlot.CHEST);
+                bot.wear(ModItems.LEGGINGS.get(), EquipmentSlot.LEGS);
+                bot.wear(ModItems.BOOTS.get(), EquipmentSlot.FEET);
+            }
+        });
+        d.ticks(20);
+        signal("giyindi");
+        d.ticks(100);
+        d.waitFor("koruma bitsin", 400, () -> m().player(guest().getUUID()).protection() == 0);
+        d.run(() -> guest().hurtServer(a(), a().damageSources().playerAttack(m1.player), 1000));
+        d.waitFor("istemci çıksın", 2400, () -> guest() == null);
+        d.check("istemci sonuna kadar oynadı", true);
     }
 }
