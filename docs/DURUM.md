@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-1. adım (temel oyun) ve 2. adım (güvenli yapım) bitti ve `main` dalında, sürüm 0.2.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+1. adım (temel oyun), 2. adım (güvenli yapım) ve 3. adım (uzun savaş) bitti ve `main` dalında, sürüm 0.3.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -12,10 +12,11 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 | Blok kapısı, olaylar, yasaklar (`Bans`), hile engeli (`FairPlay`) | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
 | Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
+| Uzun savaş: canlanma havuzu, yere düşme, esir, künye, sancak, durdurma, raunt (`BattleField`, `Posts`, `Hands`) | `game`, `rules`, `core` | Bitti, `LongBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
 | Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 21, istemcide 12 denetim |
 
-Sonraki iş: 3. adım (uzun savaş), `adim-3` dalında sürüyor. Çekirdeği bitti, oyun tarafı yazılıyor.
+Sonraki iş: 4. adım (tuzaklar) `adim-4` dalında, 5. adım (silahlar) `adim-5` dalında sürüyor. İkisinin de kodu yazıldı, sunucu denemeleri (`TrapBattle`, `GunBattle`) geçirilecek.
 
 Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca bir kez 1 saniyelik takılma oluyor.
 
