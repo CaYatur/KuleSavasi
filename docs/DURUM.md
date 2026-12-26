@@ -19,11 +19,11 @@ Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, sil
 | Klon (`CloneEntity`, `Clones`), keşif haritası (`ScoutMap`), yönetme (`CloneControl`) | `clone`, `client` | Bitti, `WarBattle` ile denendi |
 | 5-8 takımlı yerleşim (`ArenaLayout`), dışarıdan izleyen (`Outsiders`), arşivin gezildiği dünya (`Museum`, `kulesavasi:archive`) | `core`, `game` | Bitti, `ManyBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
-| Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 96, istemcide 12 denetim |
+| Denemeler | `src/itest` | Sunucuda 105 denetim, ardından `devam` 96 ve `savas` 93, istemcide 35 denetim |
 
 Sonraki iş: gerçek oyuncularla deneme ve denge. Silah, puan, tuzak ve süre sayılarının hepsi ayarlardadır. Planda olup yapılmayan tek şey `/kule arena tanit` (eski arenayı tanıtma, **[Y]**), yerine iki köşeyle bölge (`/kule bolge`) kullanılır.
 
-Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca en uzun tick 0,45 saniye. 256 tuzak çekirdeği ortalama 2 ms.
+Bilinen hata yok. Ölçüm (GitHub makinesinde): sekiz takımlı arşiv kurulurken en uzun tick 63 ms, orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca en uzun tick 0,45 saniye. 256 tuzak çekirdeği ortalama 2 ms.
 
 Yedeklerin yeri: sunucu klasöründe `kulesavasi-yedek/<dünya>/yedekler` (en çok 100, eskisi silinir) ve `arsiv` (hiç silinmez). İçerik `parcalar` altında ortaktır, aynı parça bir kez saklanır. Biçim sürümlüdür (`Snapshots.Index.version`). 0.1.0'da kalan arenalar ilk açılışta `eski-arena-N` adıyla arşivlenir.
 
@@ -33,6 +33,9 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - Arkadaşın isminin duvar arkasından ve eğilirken okunması. Rakibin gizlenmesi açıkta denendi.
 - Görünüş: set, menü ve pano çiziliyor ve eksik doku yok, ama resimlere insan gözüyle bakılmadı.
 - 4 GB bellekle saatler süren maç.
+- Silah dengesi: bir öldürmenin gerçek süresi (hedef yaklaşık 5 dakika), puan fiyatları ve tuzakların gücü.
+- Klonun rakibi ne kadar kandırdığı. Rakibe oyuncu türüyle gittiği ve listede görünmediği denendi.
+- Iris, Sodium veya Simple Voice Chat ile birlikte çalışma.
 
 ## Kodun mantığı
 
