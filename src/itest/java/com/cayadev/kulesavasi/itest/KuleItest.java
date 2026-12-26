@@ -856,7 +856,12 @@ public final class KuleItest {
         d.run(() -> guest().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:" + text)));
     }
 
+    private volatile boolean over;
+
     private void client() throws Exception {
+        for (String color : List.of("yesil", "sari", "mor", "turkuaz", "turuncu", "gri")) {
+            d.console("kule takim kur Takim" + color + " " + color);
+        }
         d.waitFor("istemci", 3600, () -> guest() != null);
         d.run(() -> {
             d.server.getPlayerList().op(guest().nameAndId());
@@ -901,6 +906,9 @@ public final class KuleItest {
             m1.at(guest().getX() + 0.5, guest().getY(), guest().getZ() - 0.5);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) -> {
+            if (event.getRawText().equals("DENEME-BITIR")) {
+                over = true;
+            }
             if (event.getRawText().startsWith("DENEME-ESYA ")) {
                 String[] parts = event.getRawText().split(" ");
                 event.getPlayer().getInventory().setItem(Integer.parseInt(parts[1]),
@@ -912,6 +920,14 @@ public final class KuleItest {
                 event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
             }
         });
+        // Maç kapanır, istemci aynı arenayı arşivde gezer.
+        d.waitFor("arşiv isteği", 6000, () -> over || guest() == null);
+        String match = d.get(() -> m().id());
+        d.console("kule bitir");
+        d.waitFor("arşiv", 1200, () -> GameService.get().backups().archived().contains(match + "-r1-son"));
+        d.console("kule kapat");
+        d.ticks(40);
+        signal("arsiv-" + match + "-r1-son");
         d.waitFor("istemci çıksın", 6000, () -> guest() == null);
         d.check("istemci sonuna kadar oynadı", true);
     }

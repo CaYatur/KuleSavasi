@@ -114,6 +114,7 @@ public final class ClientItest {
         items();
         effects();
         klon();
+        museum();
     }
 
     private void command(String command) throws Exception {
@@ -241,6 +242,33 @@ public final class ClientItest {
         close();
     }
 
+    /** Az önce oynanan arena arşiv dünyasında gezilir, sonra dışarı çıkılır. */
+    private void museum() throws Exception {
+        get(() -> {
+            mc().player.connection.sendChat("DENEME-BITIR");
+            return null;
+        });
+        waitFor("maçın kapanması", 90, () -> signals.stream().anyMatch(text -> text.startsWith("arsiv-")));
+        String name = signals.stream().filter(text -> text.startsWith("arsiv-")).findFirst().orElseThrow().substring(6);
+        screen = "";
+        command("kule sayfa arsiv." + name);
+        waitFor("arşiv kaydı", 10, () -> screen.equals("PageScreen"));
+        Thread.sleep(400);
+        shoot("arsiv-kaydi");
+        close();
+        command("kule arsiv gez " + name);
+        waitFor("arşiv dünyası", 60, () -> mc().level != null && mc().level.dimension() == KuleSavasi.MUSEUM);
+        Thread.sleep(6000);
+        int[] counts = shoot("arsiv-dunyasi");
+        report.check("eski arena ayrı dünyada gezilir", counts[3] == 0 && get(() -> mc().player.getAbilities().mayfly
+                && !mc().level.getBlockState(mc().player.blockPosition().below()).isAir()));
+        command("kule arsiv cik");
+        waitFor("arşivden çıkış", 30, () -> mc().level != null && mc().level.dimension() != KuleSavasi.MUSEUM);
+        Thread.sleep(1500);
+        menu();
+        shoot("menu-son");
+    }
+
     private void hold(boolean down) throws Exception {
         get(() -> {
             mc().options.keyUp.setDown(down);
@@ -349,6 +377,12 @@ public final class ClientItest {
             report.check("çevirisi olmayan yazı yok: " + texts, false);
         }
         report.note("ekran " + event.getScreen().getClass().getSimpleName() + ": " + event.getScreen().getTitle().getString() + texts);
+        if (screen.equals("KuleScreen")) {
+            int bottom = event.getListenersList().stream().filter(Button.class::isInstance).mapToInt(widget -> ((Button) widget).getY() + ((Button) widget).getHeight()).max().orElse(0);
+            if (bottom > event.getScreen().height) {
+                report.check("menü ekrana sığar: " + bottom + " / " + event.getScreen().height, false);
+            }
+        }
         widgets = event.getScreen().getClass().getSimpleName().equals("KuleScreen") ? List.copyOf(event.getListenersList()) : List.of();
     }
 
