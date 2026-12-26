@@ -2,7 +2,7 @@
 
 Takımların birbirini görmeden kule kurup sonra savaştığı NeoForge modu. Minecraft 26.3, NeoForge 26.3.0.119, Java 25.
 
-Bu depoda planın 1. adımı (temel oyun) var. Tasarımın tamamı [docs/PLAN.md](docs/PLAN.md), kodun durumu [docs/DURUM.md](docs/DURUM.md) dosyasında.
+Bu depoda planın ilk beş adımı var: temel oyun, güvenli yapım, uzun savaş, tuzaklar ve silahlar. Tasarımın tamamı [docs/PLAN.md](docs/PLAN.md), kodun durumu [docs/DURUM.md](docs/DURUM.md) dosyasında.
 
 ## Kurulum
 
