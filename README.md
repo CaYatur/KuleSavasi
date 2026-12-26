@@ -22,6 +22,7 @@ Mod hem sunucuda hem herkesin oyununda aynı sürümde olmalı.
 4. `run.bat` dosyasını bir kez çalıştırın, `eula.txt` içindeki sözleşmeyi okuyup kabul ediyorsanız `eula=true` yapın.
 5. `kulesavasi-*.jar` dosyasını `mods` klasörüne koyup `run.bat` ile açın.
 6. Sunucu penceresine `op OyuncuAdi` yazın. Arena kurmak ve maçı yönetmek için yetkili olmak gerekir.
+7. Yeni sunucu varsayılan olarak yalnız beyaz listedekileri alır. Her arkadaş için `whitelist add OyuncuAdi` yazın.
 
 ## İlk 2v2
 

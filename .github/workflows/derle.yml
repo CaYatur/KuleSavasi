@@ -2,6 +2,7 @@ name: Derle ve dene
 
 on:
   push:
+    branches-ignore: [main]
     paths-ignore:
       - '**.md'
   workflow_dispatch:
