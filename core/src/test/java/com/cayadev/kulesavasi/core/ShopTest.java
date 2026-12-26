@@ -25,6 +25,9 @@ class ShopTest {
         Roster roster = Roster.withDefaults();
         List<UUID> all = new ArrayList<>();
         for (int team = 0; team < teams; team++) {
+            if (roster.byColor(COLORS.get(team)) == null) {
+                roster.create("t" + team, COLORS.get(team));
+            }
             for (int i = 1; i <= size; i++) {
                 roster.join(id(team, i), "o" + team + i, roster.byColor(COLORS.get(team)));
                 all.add(id(team, i));
