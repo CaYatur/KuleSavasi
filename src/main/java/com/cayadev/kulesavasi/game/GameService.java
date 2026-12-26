@@ -388,6 +388,8 @@ public final class GameService {
                 match.setWallDown(true);
             }
             match.tick();
+            // Aşama değişince oyuncular önce hazırlanır, silahlar sonra dağıtılır.
+            handleEvents(match);
             field.tick(match);
             traps.tick(match);
             guns.tick(match);
