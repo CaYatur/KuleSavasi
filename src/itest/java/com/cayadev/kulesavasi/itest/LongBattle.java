@@ -146,6 +146,19 @@ final class LongBattle {
             at(k2, 5, 30);
             at(m1, -5, 10);
             at(m2, -5, 30);
+            // Önceki denemeden kalan lav ve ateş sonrakini bozmasın.
+            for (BlockPos pos : BlockPos.betweenClosed(ox - 10, G + 1, 5, ox - 1, G + 2, 15)) {
+                if (a().getBlockState(pos).is(Blocks.LAVA)) {
+                    put(pos.getX(), pos.getY(), pos.getZ(), Blocks.AIR);
+                }
+            }
+            for (Bot bot : List.of(k1, k2, m1, m2)) {
+                bot.player.clearFire();
+                bot.player.resetFallDistance();
+                if (st(bot).alive()) {
+                    bot.player.setHealth(20);
+                }
+            }
         });
         d.waitFor("korumalar", 400, () -> List.of(k1, k2, m1, m2).stream().allMatch(bot -> st(bot).protection() == 0));
     }
@@ -167,7 +180,13 @@ final class LongBattle {
         });
         d.check("yerdeyken blok koyamaz", () -> !m1.places(Items.STONE, new BlockPos(ox - 4, G + 1, 12)));
         d.run(() -> {
-            put(ox - 5, G + 1, 10, Blocks.AIR);
+            for (int x = -8; x <= -2; x++) {
+                for (int z = 7; z <= 13; z++) {
+                    if (a().getBlockState(new BlockPos(ox + x, G + 1, z)).is(Blocks.LAVA)) {
+                        put(ox + x, G + 1, z, Blocks.AIR);
+                    }
+                }
+            }
             at(m2, -6, 10);
         });
         d.ticks(30);
