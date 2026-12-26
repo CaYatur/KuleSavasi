@@ -304,7 +304,7 @@ public final class KuleItest {
             put(-17, G + 1, 25, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
             put(-16, G + 1, 25, Blocks.GOLD_BLOCK.defaultBlockState());
             put(-18, G + 1, 25, Blocks.REDSTONE_BLOCK.defaultBlockState());
-            for (int[] spot : new int[][] {{-13, 30}, {-17, 33}}) {
+            for (int[] spot : new int[][] {{-13, 30}, {-17, 54}}) {
                 put(spot[0], G + 1, spot[1], Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, spot[0] == -13 ? Direction.WEST : Direction.EAST));
                 ((DispenserBlockEntity) a().getBlockEntity(p(spot[0], G + 1, spot[1]))).setItem(0, new ItemStack(Items.WATER_BUCKET));
                 put(spot[0], G + 2, spot[1], Blocks.REDSTONE_BLOCK.defaultBlockState());
@@ -315,7 +315,7 @@ public final class KuleItest {
         d.check("şeritteki piston tampona itmez", () -> block(-13, G + 1, 20) == Blocks.GOLD_BLOCK && block(-14, G + 1, 20) == Blocks.AIR);
         d.check("sahibin pistonu kendi tamponuna iter", () -> block(-15, G + 1, 25) == Blocks.GOLD_BLOCK);
         d.check("şeritteki fırlatıcı tampona su dökmez", () -> block(-14, G + 1, 30) == Blocks.AIR);
-        d.check("sahibin fırlatıcısı kendi tamponuna döker", () -> block(-16, G + 1, 33) == Blocks.WATER);
+        d.check("sahibin fırlatıcısı kendi tamponuna döker", () -> block(-16, G + 1, 54) == Blocks.WATER);
         // Rakibin çevirdiği şalter, alan sahibinin redstone'unu çalıştırır ve TNT çoğalmaz
         d.run(() -> {
             put(-19, G + 1, 44, Blocks.TNT.defaultBlockState());

@@ -15,6 +15,8 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
@@ -78,12 +80,15 @@ final class Bot {
             public void tick() {
                 super.tick();
                 fresh.resetLastActionTime();
+                fresh.connection.markClientLoaded();
             }
 
             @Override
             public void send(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush) {
                 if (packet instanceof ClientboundKeepAlivePacket alive && fresh.connection != null) {
                     fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
+                } else if (packet instanceof ClientboundPlayerPositionPacket moved && fresh.connection != null) {
+                    fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moved.id()));
                 }
             }
         };
@@ -112,13 +117,7 @@ final class Bot {
 
     /** Son vuruştan kalan kısa dokunulmazlığı siler. */
     void vulnerable() {
-        try {
-            var field = net.minecraft.world.entity.Entity.class.getDeclaredField("invulnerableTime");
-            field.setAccessible(true);
-            field.setInt(player, 0);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        player.setInvulnerableTime(0);
     }
 
     void hold(Item item) {
