@@ -89,10 +89,13 @@ jobs:
           mkdir -p run/itest
           echo 'eula=true' > run/itest/eula.txt
           cp src/itest/server.properties run/itest/
-          timeout 900 ./gradlew runItestServer -Pitest=savas --console=plain > run/savas.log 2>&1 || true
+          # Deneme uzarsa sunucunun o an ne yaptığı yazılır.
+          (sleep 480; for p in $(pgrep java); do jstack $p 2>/dev/null | grep -A25 -E '"(Server thread|deneme|Kule Savaşı yedek)"' ; done > run/yigin.txt) &
+          timeout 660 ./gradlew runItestServer -Pitest=savas --console=plain > run/savas.log 2>&1 || true
+          cat run/yigin.txt 2>/dev/null | head -90 || true
           grep -E 'KALDI|ölçüm|sonucu|Arşiv|misafir' run/savas.log || true
           grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' run/savas.log | head -160 || true
-          tail -5 run/itest/sonuc.txt || { tail -80 run/savas.log; exit 1; }
+          tail -5 run/itest/sonuc.txt || { grep DENEME run/savas.log | tail -5; tail -40 run/savas.log; exit 1; }
           grep -q '^TAMAM' run/itest/sonuc.txt
 
   istemci:
