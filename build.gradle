@@ -1,0 +1,102 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = 'KuleSavasi'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+evaluationDependsOn(':core')
+
+// Yalnız geliştirmede çalışan deneme modu. Dağıtılan jar'a girmez.
+sourceSets {
+    itest {
+        compileClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.itest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(project(':core').sourceSets.main)
+        }
+        kulesavasi_itest {
+            sourceSet(sourceSets.itest)
+        }
+    }
+
+    runs {
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        client {
+            client()
+            loadedMods = [neoForge.mods."${mod_id}"]
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            loadedMods = [neoForge.mods."${mod_id}"]
+        }
+        // Sahte oyuncularla baştan sona maç denemesi.
+        itestServer {
+            server()
+            programArgument '--nogui'
+            gameDirectory = file('run/itest')
+            systemProperty 'kulesavasi.itest', providers.gradleProperty('itest').getOrElse('all')
+            jvmArgument '-Xmx3G'
+        }
+        // Ekran görüntüsü alan istemci denemesi.
+        itestClient {
+            client()
+            gameDirectory = file('run/itest-client')
+            systemProperty 'kulesavasi.itest', 'client'
+            programArguments.addAll '--username', 'Deneme', '--width', '1280', '--height', '720'
+        }
+    }
+}
+
+dependencies {
+    compileOnly project(':core')
+    itestCompileOnly project(':core')
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    filteringCharset = 'UTF-8'
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.named('jar', Jar) {
+    from project(':core').sourceSets.main.output
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

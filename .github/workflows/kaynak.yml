@@ -1,0 +1,39 @@
+# Oyunun arayüzlerine bakmak için geliştirici yardımcısı. Elle çalıştırılır.
+name: Kaynak bak
+
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: 'Boşlukla ayrılmış dosya kalıpları'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew createMinecraftArtifacts --console=plain
+      - env:
+          FILES: ${{ inputs.files }}
+        run: |
+          find build/moddev -maxdepth 3 | head -50
+          jar=$(find build/moddev/artifacts -name '*sources.jar' | head -1)
+          mkdir -p "$RUNNER_TEMP/k"
+          set -f
+          unzip -q -o "$jar" $FILES -d "$RUNNER_TEMP/k" || true
+          find "$RUNNER_TEMP/k" -type f | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaynak
+          path: ${{ runner.temp }}/k
+          retention-days: 1
