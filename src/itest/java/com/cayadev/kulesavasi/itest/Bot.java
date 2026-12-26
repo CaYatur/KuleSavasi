@@ -88,7 +88,7 @@ final class Bot {
                 if (packet instanceof ClientboundKeepAlivePacket alive && fresh.connection != null) {
                     fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
                 } else if (packet instanceof ClientboundPlayerPositionPacket moved && fresh.connection != null) {
-                    fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moved.id()));
+                    fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moved.id(), fresh.getX(), fresh.getY(), fresh.getZ(), fresh.getYRot(), fresh.getXRot()));
                 }
             }
         };
