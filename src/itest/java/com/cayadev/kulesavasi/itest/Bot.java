@@ -163,7 +163,8 @@ final class Bot {
                 while (batches.poll() != null) {
                     fresh.connection.chunkSender.onChunkBatchReceivedByClient(64);
                 }
-                while (!moves.isEmpty()) {
+                // Yanıt yeni bir ışınlanma doğurabilir; o da sonraki tick'te yanıtlanır, yoksa sunucu bu döngüden çıkamaz.
+                for (int left = moves.size(); left > 0; left--) {
                     fresh.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(moves.poll(), fresh.getX(), fresh.getY(), fresh.getZ(), fresh.getYRot(), fresh.getXRot()));
                 }
             }

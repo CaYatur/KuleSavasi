@@ -19,7 +19,7 @@ Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, sil
 | Klon (`CloneEntity`, `Clones`), keşif haritası (`ScoutMap`), yönetme (`CloneControl`) | `clone`, `client` | Bitti, `WarBattle` ile denendi |
 | 5-8 takımlı yerleşim (`ArenaLayout`), dışarıdan izleyen (`Outsiders`), arşivin gezildiği dünya (`Museum`, `kulesavasi:archive`) | `core`, `game` | Bitti, `ManyBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
-| Denemeler | `src/itest` | Sunucuda 105 denetim, ardından `devam` 96 ve `savas` 93, istemcide 35 denetim |
+| Denemeler | `src/itest` | Sunucuda 105 denetim, ardından `devam` 96 ve `savas` 94, istemcide 35 denetim |
 
 Sonraki iş: gerçek oyuncularla deneme ve denge. Silah, puan, tuzak ve süre sayılarının hepsi ayarlardadır. Planda olup yapılmayan tek şey `/kule arena tanit` (eski arenayı tanıtma, **[Y]**), yerine iki köşeyle bölge (`/kule bolge`) kullanılır.
 
@@ -64,12 +64,13 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - `taslak.yml` elle başlatılır, sürüm taslağını hazırlar. Yayımlamak Çağan'ın işidir.
 - Sonuç, iş günlüğünde `DENEME` ile başlayan satırlardadır: `geçti`, `KALDI`, `ölçüm`. Günlük `gh api repos/CaYatur/KuleSavasi/actions/jobs/<iş>/logs` ile okunur.
 - Çekme isteği açmayın, dala gönderin.
+- `ariza` dalı ara sıra çıkan bir deneme hatasını aramak içindi, içinde yeni bir şey yok, silinebilir.
 
 ## Öğrenilenler ve tuzaklar
 
 - 26.3 adları eskilerden farklıdır: `Identifier`, `EntityTypes`, `net.minecraft.util.TriState`, `ModConfig.Type.LOCAL`, `InputConstants.KEY_K`, `minecraft.gui.setScreen`, `extractRenderState`, `Blocks.CONCRETE.red()`. Bilinmeyen bir ad için en iyi kaynak NeoForge deposunun 26.3.x dalındaki yamalar ve testlerdir.
 - Yeni sunucunun beyaz listesi varsayılan olarak açıktır. Deneme sunucusunda `src/itest/server.properties` kapatır.
-- Sahte oyuncu (`Bot`) her tick `markClientLoaded` demeli ve ışınlanma paketini yanıtlamalıdır. Yoksa oyun onu hâlâ yüklenen oyuncu sayar ve hiç hasar vermez. Yanıtı paket gönderilirken değil sonraki tick'te verin.
+- Sahte oyuncu (`Bot`) her tick `markClientLoaded` demeli ve ışınlanma paketini yanıtlamalıdır. Yoksa oyun onu hâlâ yüklenen oyuncu sayar ve hiç hasar vermez. Yanıtı paket gönderilirken değil sonraki tick'te ve her tick'te yalnız bir tur verin, yoksa sunucu sonsuz döngüye girip günlüğü doldurur.
 - Alan sahibinin döktüğü su kendi tamponunda 7 blok yayılır. Sıvı denemelerini birbirinden uzak kurun, yoksa biri ötekini yanıltır.
 - Deneme dünyasını elle değiştirmek için `KuleItest.put` kullanın, doğrudan `setBlock` kapıya takılır.
 - Sahte oyuncunun görüş uzaklığı varsayılan olarak 2 parçadır, `Bot.join` 8 yapar.
