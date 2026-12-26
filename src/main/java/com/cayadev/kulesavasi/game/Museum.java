@@ -17,8 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -45,8 +43,7 @@ public final class Museum {
         final List<Visit> waiting = new ArrayList<>();
         ArrayDeque<Snapshots.Loaded> parts;
         int total = 1;
-        /** Parçaların arka planda üretilmesi için beklenen tick. */
-        int patience = 400;
+        ChunkQueue chunks;
 
         Job(Snapshots.Index index) {
             this.index = index;
@@ -92,6 +89,9 @@ public final class Museum {
         if (game.match() != null && game.match().phase() != Phase.LOBBY && game.match().player(player.getUUID()) != null) {
             return "kulesavasi.error.museum.in_match";
         }
+        if (!player.isAlive()) {
+            return "kulesavasi.error.museum.dead";
+        }
         Snapshots.Index index = find(name);
         if (index == null || index.box == null) {
             return "kulesavasi.error.museum.missing";
@@ -123,8 +123,10 @@ public final class Museum {
                 job = null;
                 return;
             }
+            KuleSavasi.LOGGER.info("Arşiv {} okundu, {} parça kuruluyor", index.name, parts.size());
+            next.chunks = new ChunkQueue(level());
             for (Snapshots.Loaded part : parts) {
-                level().getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(part.x(), part.z()), 0);
+                next.chunks.ask(part.x(), part.z());
             }
             next.parts = new ArrayDeque<>(parts);
             next.total = Math.max(1, parts.size());
@@ -161,11 +163,12 @@ public final class Museum {
     private void build() {
         long end = System.nanoTime() + KuleConfig.BUILD_MILLIS.get() * 1_000_000L;
         Job now = job;
+        now.chunks.tick();
         Context.asSystem(() -> {
             int skipped = 0;
             while (skipped < now.parts.size() && System.nanoTime() < end) {
                 Snapshots.Loaded part = now.parts.poll();
-                if (now.patience > 0 && level().getChunkSource().getChunkNow(part.x(), part.z()) == null) {
+                if (!now.chunks.ready(part.x(), part.z())) {
                     // Dünyanın bu parçası arka planda üretiliyor, sunucu onu beklemez.
                     now.parts.add(part);
                     skipped++;
@@ -173,7 +176,6 @@ public final class Museum {
                 }
                 Backups.apply(level(), opened(part, now.index.groundY), now.index.box, 0, 0, (x, y, z) -> true);
             }
-            now.patience--;
         });
         if (game.server().getTickCount() % 10 == 0) {
             int percent = 100 - now.parts.size() * 100 / now.total;
@@ -186,6 +188,7 @@ public final class Museum {
         }
         if (now.parts.isEmpty()) {
             job = null;
+            KuleSavasi.LOGGER.info("Arşiv {} kuruldu, bekleyen {} kişi", now.index.name, now.waiting.size());
             shown.put(now.index.originX, now.index);
             for (Visit visit : now.waiting) {
                 ServerPlayer player = game.server().getPlayerList().getPlayer(visit.player());

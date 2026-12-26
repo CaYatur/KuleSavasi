@@ -924,5 +924,6 @@
   "kulesavasi.option.explosives.breacher.hint": "Açıkken obsidyeni de delen patlayıcı kullanılabilir",
   "kulesavasi.server": "Sunucu",
   "kulesavasi.console": "Sunucu konsolu komut kullandı: %s",
-  "kulesavasi.setting": "%s = %s (başlangıç %s)"
+  "kulesavasi.setting": "%s = %s (başlangıç %s)",
+  "kulesavasi.error.museum.dead": "Önce yeniden doğ"
 }

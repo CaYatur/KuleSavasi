@@ -33,12 +33,17 @@ public final class ArenaBuilder {
     private final ArrayDeque<Column> columns = new ArrayDeque<>();
     private final int total;
     private final Runnable whenDone;
+    private final ChunkQueue chunks;
 
     private ArenaBuilder(ServerLevel level, List<Column> work, Runnable whenDone) {
         this.level = level;
         this.columns.addAll(work);
         this.total = Math.max(1, work.size());
         this.whenDone = whenDone;
+        this.chunks = new ChunkQueue(level);
+        for (Column column : work) {
+            chunks.ask(column.x() >> 4, column.z() >> 4);
+        }
     }
 
     /** Dış duvar, orta duvar, alan çizgileri ve bekleme platformu. Zemin arena dünyasında hazır gelir. */
@@ -155,9 +160,16 @@ public final class ArenaBuilder {
     public boolean tick() {
         long end = System.nanoTime() + KuleConfig.BUILD_MILLIS.get() * 1_000_000L;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        chunks.tick();
         Context.asSystem(() -> {
-            while (!columns.isEmpty() && System.nanoTime() < end) {
+            int skipped = 0;
+            while (skipped < columns.size() && System.nanoTime() < end) {
                 Column column = columns.poll();
+                if (!chunks.ready(column.x() >> 4, column.z() >> 4)) {
+                    columns.add(column);
+                    skipped++;
+                    continue;
+                }
                 for (int y = column.from(); y <= column.to(); y++) {
                     pos.set(column.x(), y, column.z());
                     if (level.getBlockState(pos) != column.state()) {

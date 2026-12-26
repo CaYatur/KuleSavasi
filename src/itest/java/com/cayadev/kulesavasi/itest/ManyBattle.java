@@ -1,6 +1,7 @@
 package com.cayadev.kulesavasi.itest;
 
 import com.cayadev.kulesavasi.KuleConfig;
+import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.core.Box;
 import com.cayadev.kulesavasi.core.Match;
@@ -50,7 +51,7 @@ final class ManyBattle {
     }
 
     private static ServerLevel museum() {
-        return GameService.get().server().getLevel(com.cayadev.kulesavasi.KuleSavasi.MUSEUM);
+        return GameService.get().server().getLevel(KuleSavasi.MUSEUM);
     }
 
     private static TeamState team(Bot bot) {
@@ -167,9 +168,11 @@ final class ManyBattle {
 
     private void tour(String match, BlockPos corner) throws Exception {
         d.run(() -> {
-            guest.command("kule arsiv gez " + match + "-r1-bas kirmizi");
+            KuleSavasi.LOGGER.info("DENEME ölçüm: misafir canı {}, yeri {} {}", guest.player.getHealth(), guest.player.level().dimension().identifier(), guest.player.position());
             guest.command("kule sayfa arsiv");
         });
+        String problem = d.get(() -> game().museum().visit(guest.player, match + "-r1-bas", "kirmizi"));
+        d.check("arşiv açılır " + problem, problem.isEmpty());
         d.slowest = 0;
         d.waitFor("arşiv kurulur", 2400, () -> Museum.is(guest.player.level()));
         d.note("arşivdeki sekiz takımlı arena kurulurken en uzun tick " + d.slowest / 1_000_000 + " ms");

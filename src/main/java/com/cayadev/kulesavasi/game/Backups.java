@@ -251,7 +251,7 @@ public final class Backups {
                 for (Snapshots.Part part : index.chunks) {
                     parts.add(store.load(part));
                 }
-            } catch (IOException | RuntimeException e) {
+            } catch (Throwable e) {
                 KuleSavasi.LOGGER.error("Arşiv okunamadı: {}", index.name, e);
                 done = false;
             }

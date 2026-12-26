@@ -90,7 +90,7 @@ jobs:
           echo 'eula=true' > run/itest/eula.txt
           cp src/itest/server.properties run/itest/
           timeout 900 ./gradlew runItestServer -Pitest=savas --console=plain > run/savas.log 2>&1 || true
-          grep -E 'KALDI|ölçüm|sonucu' run/savas.log || true
+          grep -E 'KALDI|ölçüm|sonucu|Arşiv|misafir' run/savas.log || true
           grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' run/savas.log | head -160 || true
           tail -5 run/itest/sonuc.txt || { tail -80 run/savas.log; exit 1; }
           grep -q '^TAMAM' run/itest/sonuc.txt
