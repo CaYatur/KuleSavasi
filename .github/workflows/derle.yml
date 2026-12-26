@@ -113,7 +113,7 @@ jobs:
           wait
           for log in istemci sunucu; do
             echo "== $log"
-            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|kulesavasi:|Deneme|ConnectScreen|onnect|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$log.log" | head -100 || true
+            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|kulesavasi:|Deneme|ConnectScreen|onnect|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$log.log" | head -220 || true
           done
           ls run/itest-client/resimler run/itest-client/screenshots || true
           grep -q '^TAMAM' run/itest-client/sonuc.txt || { tail -60 run/istemci.log; exit 1; }

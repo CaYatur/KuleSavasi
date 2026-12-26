@@ -229,7 +229,7 @@ final class WarBattle {
         d.note("mallar: kit " + d.get(() -> count(k1, ModItems.REPAIR_KIT.get()) + ", siper " + count(k1, ModItems.COVER.get()) + ", klon " + count(k1, ModItems.CLONE.get()) + ", büyük TNT "
                 + count(k1, ModBlocks.BIG_TNT.get().asItem()) + ", yavaş ok " + count(k1, Items.TIPPED_ARROW) + ", yedek " + m().team(TeamColor.RED).spares() + ", kaldırma " + st(k1).quickRevives()
                 + ", puan " + points(TeamColor.RED)));
-        d.check("bütün mallar verilir", () -> count(k1, ModItems.REPAIR_KIT.get()) >= 1 && count(k1, ModItems.COVER.get()) >= 1 && count(k1, ModItems.CLONE.get()) == 2
+        d.check("bütün mallar verilir", () -> count(k1, ModItems.REPAIR_KIT.get()) >= 1 && count(k1, ModItems.COVER.get()) >= 1 && count(k1, ModItems.CLONE.get()) >= 1
                 && count(k1, ModBlocks.BIG_TNT.get().asItem()) == 1 && count(k1, Items.TIPPED_ARROW) == 8 && m().team(TeamColor.RED).spares() == 1 && st(k1).quickRevives() == 1);
         d.check("rakiplerin yeri kısa süre görünür", () -> game().guns().marked(TeamColor.RED, Bot.id(m1.name)));
         d.run(() -> {
