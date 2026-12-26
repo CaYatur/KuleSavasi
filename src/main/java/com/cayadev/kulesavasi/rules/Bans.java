@@ -164,10 +164,9 @@ public final class Bans {
             return null;
         }
         String id = compound.getString("id").orElse("");
-        if (!id.isEmpty() && (compound.contains("count") || compound.contains("components"))) {
-            if (banned(match, id) || match.round() == 1 && id.startsWith("kulesavasi:team_")) {
-                return id;
-            }
+        // Tek eşyanın sayısı yazılmaz; bu yüzden kimlik taşıyan her kayıt eşya sayılır.
+        if (!id.isEmpty() && (banned(match, id) || match.round() == 1 && id.startsWith("kulesavasi:team_"))) {
+            return id;
         }
         for (String key : compound.keySet()) {
             Tag value = compound.get(key);
