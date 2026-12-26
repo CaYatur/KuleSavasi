@@ -177,16 +177,16 @@ final class WarBattle {
             }
         }
         // Klonun tetikleyeceği tuzak ve bakacağı oda
-        put(p(-14, 0, 10), ModBlocks.TRAP_CORE.get());
-        TrapCoreBlockEntity core = (TrapCoreBlockEntity) a().getBlockEntity(p(-14, 0, 10));
+        put(p(-20, 0, 10), ModBlocks.TRAP_CORE.get());
+        TrapCoreBlockEntity core = (TrapCoreBlockEntity) a().getBlockEntity(p(-20, 0, 10));
         TrapPages.set(core, "tetik", Part.PROXIMITY, 2);
         TrapPages.set(core, "etki1", Part.SPIKES, 1);
         core.look = Blocks.GRASS_BLOCK.defaultBlockState();
-        put(p(-16, 1, 14), Blocks.CHEST);
+        put(p(-22, 1, 14), Blocks.CHEST);
         for (int y = 1; y <= 3; y++) {
-            put(p(-18, y, 8), Blocks.BRICKS);
-            put(p(-18, y, 9), Blocks.BRICKS);
-            put(p(-18, y, 10), Blocks.BRICKS);
+            put(p(-24, y, 8), Blocks.BRICKS);
+            put(p(-24, y, 9), Blocks.BRICKS);
+            put(p(-24, y, 10), Blocks.BRICKS);
         }
     }
 
@@ -229,15 +229,15 @@ final class WarBattle {
                 && count(k1, ModBlocks.BIG_TNT.get().asItem()) == 1 && count(k1, Items.TIPPED_ARROW) == 8 && m().team(TeamColor.RED).spares() == 1 && st(k1).quickRevives() == 1);
         d.check("rakiplerin yeri kısa süre görünür", () -> game().guns().marked(TeamColor.RED, Bot.id(m1.name)));
         d.run(() -> {
-            at(k1, 16, 1, 16);
-            k1.places(ModBlocks.TRAP_CORE.get().asItem(), p(16, 1, 18));
+            at(k1, 22, 1, 16);
+            k1.places(ModBlocks.TRAP_CORE.get().asItem(), p(22, 1, 18));
         });
         d.check("atölye çekirdeği savaşta konur ve ayarlanır", () -> {
-            k1.command("kule tuzak ac " + (ox + 16) + " " + (G + 1) + " 18");
+            k1.command("kule tuzak ac " + (ox + 22) + " " + (G + 1) + " 18");
             k1.command("kule tuzak tak tetik proximity");
-            return a().getBlockEntity(p(16, 1, 18)) instanceof TrapCoreBlockEntity core && core.node.trigger == Part.PROXIMITY;
+            return a().getBlockEntity(p(22, 1, 18)) instanceof TrapCoreBlockEntity core && core.node.trigger == Part.PROXIMITY;
         });
-        d.check("ikinci çekirdek konmaz", () -> !k1.places(ModBlocks.TRAP_CORE.get().asItem(), p(16, 1, 20)));
+        d.check("ikinci çekirdek konmaz", () -> !k1.places(ModBlocks.TRAP_CORE.get().asItem(), p(22, 1, 22)));
         home();
     }
 
@@ -314,26 +314,26 @@ final class WarBattle {
 
     private void cannon() throws Exception {
         d.run(() -> {
-            at(k1, 14, 1, 30);
-            k1.places(ModBlocks.CANNON.get().asItem(), p(12, 1, 30));
+            at(k1, 21, 1, 30);
+            k1.places(ModBlocks.CANNON.get().asItem(), p(19, 1, 30));
             hand(k1, new ItemStack(Items.TNT, 4));
-            k1.use(p(12, 1, 30), Direction.UP);
+            k1.use(p(19, 1, 30), Direction.UP);
         });
-        d.check("top kendi alanına kurulur ve dolar", () -> a().getBlockState(p(12, 1, 30)).is(ModBlocks.CANNON.get()) && k1.player.getMainHandItem().getCount() == 3);
+        d.check("top kendi alanına kurulur ve dolar", () -> a().getBlockState(p(19, 1, 30)).is(ModBlocks.CANNON.get()) && k1.player.getMainHandItem().getCount() == 3);
         d.ticks(405);
         d.run(() -> {
             hand(k1, ItemStack.EMPTY);
-            k1.use(p(12, 1, 30), Direction.UP);
+            k1.use(p(19, 1, 30), Direction.UP);
         });
-        d.check("dolduran ateşleyemez", () -> a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(12, 1, 30)).inflate(20)).isEmpty());
+        d.check("dolduran ateşleyemez", () -> a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(19, 1, 30)).inflate(20)).isEmpty());
         d.run(() -> {
-            at(k2, 14, 1, 30);
+            at(k2, 21, 1, 30);
             hand(k2, ItemStack.EMPTY);
             k2.player.setYRot(90);
             k2.player.setXRot(-12);
-            k2.use(p(12, 1, 30), Direction.UP);
+            k2.use(p(19, 1, 30), Direction.UP);
         });
-        d.check("arkadaşı baktığı yöne atar", () -> a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(12, 1, 30)).inflate(20)).stream().anyMatch(tnt -> tnt.getDeltaMovement().x < -3));
+        d.check("arkadaşı baktığı yöne atar", () -> a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(19, 1, 30)).inflate(20)).stream().anyMatch(tnt -> tnt.getDeltaMovement().x < -3));
         d.ticks(80);
         d.check("mermi çarpınca patlar", () -> a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(0, 1, 30)).inflate(200)).isEmpty());
         home();
@@ -361,7 +361,7 @@ final class WarBattle {
         d.ticks(2);
         d.check("ipi kılıç keser", () -> !game().war().grapples().climbing(Bot.id(k1.name)));
         d.run(() -> {
-            at(k1, 41, 1, 25);
+            at(k1, 46, 1, 25);
             k1.player.setYRot(-90);
             k1.player.setXRot(0);
             k1.player.getMainHandItem().getItem().use(a(), k1.player, InteractionHand.MAIN_HAND);
@@ -385,12 +385,12 @@ final class WarBattle {
 
     private void clones() throws Exception {
         d.run(() -> {
-            at(k1, -4, 1, 10);
+            at(k1, -10, 1, 10);
             k2.heard.clear();
             m2.heard.clear();
-            at(m2, -10, 1, 4);
-            k1.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(p(-15, 1, 11)));
-            game().clones().spawn(k1.player, new ItemStack(ModItems.CLONE.get()), Vec3.atBottomCenterOf(p(-15, 1, 11)));
+            at(m2, -14, 1, 4);
+            k1.player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atBottomCenterOf(p(-21, 1, 11)));
+            game().clones().spawn(k1.player, new ItemStack(ModItems.CLONE.get()), Vec3.atBottomCenterOf(p(-21, 1, 11)));
         });
         d.check("klon çıkar", () -> clones(k1).size() == 1);
         d.ticks(10);
@@ -403,13 +403,13 @@ final class WarBattle {
         });
         d.run(() -> game().clones().spawn(k1.player, new ItemStack(ModItems.CLONE.get()), k1.player.position()));
         d.check("ikinci klon için beklenir", () -> clones(k1).size() == 1 && st(k1).cloneWait() > 2000);
-        TrapCoreBlockEntity core = d.get(() -> (TrapCoreBlockEntity) a().getBlockEntity(p(-14, 0, 10)));
+        TrapCoreBlockEntity core = d.get(() -> (TrapCoreBlockEntity) a().getBlockEntity(p(-20, 0, 10)));
         d.waitFor("klon tuzağa varır", 300, () -> clones(k1).isEmpty() || clone(k1).getHealth() < 20);
         d.check("klon tuzağı tetikler, dolum eksilmez", () -> core.node.charges == 3);
         d.waitFor("klon haritalar", 200, () -> game().clones().map().cells(TeamColor.RED) > 60);
         d.ticks(40);
-        d.check("harita duvarı, sandığı gösterir, tuzağı sıradan zemin gibi", () -> game().clones().map().at(TeamColor.RED, 0, ox - 16, 14) == ScoutMap.CHEST
-                && game().clones().map().at(TeamColor.RED, 0, ox - 18, 9) == ScoutMap.WALL && game().clones().map().at(TeamColor.RED, 0, ox - 14, 10) <= ScoutMap.PATH
+        d.check("harita duvarı, sandığı gösterir, tuzağı sıradan zemin gibi", () -> game().clones().map().at(TeamColor.RED, 0, ox - 22, 14) == ScoutMap.CHEST
+                && game().clones().map().at(TeamColor.RED, 0, ox - 24, 9) == ScoutMap.WALL && game().clones().map().at(TeamColor.RED, 0, ox - 20, 10) <= ScoutMap.PATH
                 && game().clones().map().cells(TeamColor.BLUE) == 0);
         int kills = d.get(() -> st(m2).stat(Stat.KILLS));
         int lives = d.get(() -> m().team(TeamColor.RED).lives());
