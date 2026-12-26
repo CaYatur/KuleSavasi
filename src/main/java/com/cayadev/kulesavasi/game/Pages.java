@@ -308,8 +308,8 @@ public final class Pages {
             buttons.add(button(text("archive.leave"), "arsiv cik"));
         }
         for (Snapshots.Index index : all) {
-            text.add(describeArchive(index));
-            buttons.add(button(text("archive.open", describe(index)), "sayfa arsiv." + index.name));
+            // Kimlerin oynadığı düğmenin üstüne gelince görünür, liste uzayınca sayfa dolmasın.
+            buttons.add(new PagePayload.Entry(text("archive.open", describe(index)), "sayfa arsiv." + index.name, "", describeArchive(index), true, false));
         }
         return new PagePayload("arsiv", text("archive"), text, buttons, 1, open);
     }
