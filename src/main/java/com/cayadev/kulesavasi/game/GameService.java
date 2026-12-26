@@ -113,10 +113,6 @@ public final class GameService {
         return server;
     }
 
-    public Players players() {
-        return players;
-    }
-
     public Boundaries boundaries() {
         return boundaries;
     }
