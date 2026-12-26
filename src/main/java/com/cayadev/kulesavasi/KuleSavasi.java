@@ -48,6 +48,7 @@ public final class KuleSavasi {
         container.registerConfig(ModConfig.Type.LOCAL, KuleConfig.SPEC, "kulesavasi.toml");
         NeoForge.EVENT_BUS.register(GameService.class);
         NeoForge.EVENT_BUS.register(RuleEvents.class);
+        NeoForge.EVENT_BUS.register(com.cayadev.kulesavasi.game.Museum.class);
         NeoForge.EVENT_BUS.register(FairPlay.class);
         NeoForge.EVENT_BUS.register(Hands.class);
         NeoForge.EVENT_BUS.register(Blasts.class);

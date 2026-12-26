@@ -25,14 +25,12 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
  * Eski arenaların gezildiği ayrı dünya. Arşivdeki görüntü buraya, arenadaki yerine kurulur; asıl arenaya ve arşiv dosyasına
  * dokunulmaz. Her arenanın yeri farklı olduğu için aynı anda birden çok arena durabilir.
  */
-@EventBusSubscriber(modid = KuleSavasi.MOD_ID)
 public final class Museum {
     /** Gezen, arenanın dışına bu kadar çıkabilir. */
     private static final int MARGIN = 32;
@@ -247,13 +245,6 @@ public final class Museum {
 
     @SubscribeEvent
     public static void onEntity(PlayerInteractEvent.EntityInteract event) {
-        if (is(event.getLevel())) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onEntityPart(PlayerInteractEvent.EntityInteractSpecific event) {
         if (is(event.getLevel())) {
             event.setCanceled(true);
         }
