@@ -93,6 +93,10 @@ public final class ClientItest {
         report.note("kırmızı nokta " + plain[1] + " -> " + dressed[1] + ", mavi nokta " + plain[2] + " -> " + dressed[2] + ", eksik doku noktası " + dressed[3]);
         report.check("set kırmızı ve mavi çizilir", dressed[1] > plain[1] + 300 && dressed[2] > plain[2] + 300);
         report.check("eksik doku yok", dressed[3] == 0);
+        waitFor("yere düşme", 20, () -> signals.contains("yerde"));
+        Thread.sleep(1500);
+        shoot("yerde");
+        report.check("yere düşen kendi ekranında da yatar", get(() -> mc().player.getPose() == net.minecraft.world.entity.Pose.SWIMMING && !mc().player.isSpectator()));
         waitFor("ölüm", 20, () -> KuleClient.hud().canRespawn());
         Thread.sleep(1500);
         shoot("izleme");

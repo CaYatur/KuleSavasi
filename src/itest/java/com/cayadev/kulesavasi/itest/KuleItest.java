@@ -877,6 +877,14 @@ public final class KuleItest {
         d.ticks(100);
         d.waitFor("koruma bitsin", 400, () -> m().player(guest().getUUID()).protection() == 0);
         d.run(() -> guest().hurtServer(a(), a().damageSources().playerAttack(m1.player), 1000));
+        d.ticks(20);
+        signal("yerde");
+        d.ticks(80);
+        // Rakip yanında bekleyip bitirir.
+        d.run(() -> {
+            k2.at(guest().getX() + 12, guest().getY(), guest().getZ());
+            m1.at(guest().getX() + 0.5, guest().getY(), guest().getZ() - 0.5);
+        });
         d.waitFor("istemci çıksın", 2400, () -> guest() == null);
         d.check("istemci sonuna kadar oynadı", true);
     }
