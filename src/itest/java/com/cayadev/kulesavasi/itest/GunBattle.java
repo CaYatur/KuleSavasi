@@ -213,6 +213,8 @@ final class GunBattle {
     }
 
     private void reloads() throws Exception {
+        // Bir önceki silahın atış arası bitsin.
+        d.ticks(45);
         d.run(() -> {
             ready(k1, Gun.PISTOL, 3, 20);
             k1.player.getMainHandItem().set(com.cayadev.kulesavasi.item.ModComponents.LOADED.get(), 0);
