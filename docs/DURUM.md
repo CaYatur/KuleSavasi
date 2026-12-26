@@ -4,21 +4,24 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-İlk beş adım (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar) bitti ve `main` dalında, sürüm 0.5.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında, sürüm 0.7.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
-| Kurallar, geometri, maç aşamaları, yasak listesi, oylama, kayıt dosyası | `core` | Bitti, 42 birim testi geçiyor |
+| Kurallar, geometri, maç aşamaları, yasak listesi, oylama, kayıt dosyası | `core` | Bitti, 81 birim testi geçiyor |
 | Blok kapısı, olaylar, yasaklar (`Bans`), hile engeli (`FairPlay`) | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
 | Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
 | Uzun savaş: canlanma havuzu, yere düşme, esir, künye, sancak, durdurma, raunt (`BattleField`, `Posts`, `Hands`) | `game`, `rules`, `core` | Bitti, `LongBattle` ile denendi |
 | Tuzaklar: çekirdek (`TrapCoreBlock`, `TrapCoreBlockEntity`), 80 parça (`core/trap/Part`), etkiler (`TrapEffects`), geçici bloklar (`TempBlocks`), deneme (`Trial`), patlayıcılar (`Blasts`), jeneratör | `trap`, `core/trap` | Bitti, `TrapBattle` ile denendi |
 | Silahlar ve mermi kalkanı (`Guns`, `core/gun/BulletShield`), göstergesi `GunHud`, mermi rafı | `gun`, `core/gun`, `client` | Bitti, `GunBattle` ile denendi |
+| Atölye (`Shop`), ikmal ve gözetleme (`Supplies`), onarım (`Repairs`), top, kanca, siper | `war`, `core/shop` | Bitti, `WarBattle` ile denendi |
+| Klon (`CloneEntity`, `Clones`), keşif haritası (`ScoutMap`), yönetme (`CloneControl`) | `clone`, `client` | Bitti, `WarBattle` ile denendi |
+| 5-8 takımlı yerleşim (`ArenaLayout`), dışarıdan izleyen (`Outsiders`), arşivin gezildiği dünya (`Museum`, `kulesavasi:archive`) | `core`, `game` | Bitti, `ManyBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
 | Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 96, istemcide 12 denetim |
 
-Sonraki iş: 6. adım (atölye ve ötekiler) `adim-6`, 7. adım (5-8 takım, arşiv gezisi) `adim-7` dalında sürüyor. İkisinin de kodu yazıldı, denemeleri (`WarBattle`, `ManyBattle`) geçirilecek.
+Sonraki iş: gerçek oyuncularla deneme ve denge. Silah, puan, tuzak ve süre sayılarının hepsi ayarlardadır. Planda olup yapılmayan tek şey `/kule arena tanit` (eski arenayı tanıtma, **[Y]**), yerine iki köşeyle bölge (`/kule bolge`) kullanılır.
 
 Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca en uzun tick 0,45 saniye. 256 tuzak çekirdeği ortalama 2 ms.
 
@@ -38,19 +41,22 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - Maçın durumu `GameState` olarak dünya klasöründeki `durum.json` dosyasına yazılır, eskisi `.eski` adıyla durur.
 - `Veil.filter` oyuncuya giden her paketi görür. Rakibin yerini ele veren yeni bir paket eklenirse oraya da yazılır.
 - Oyuncunun maç öncesi eşyası ve yeri `ModAttachments.OUTSIDE` içinde saklanır, maç kapanınca geri verilir.
+- Maç saati ilerledikten hemen sonra olaylar işlenir (`GameService.tick`), silah dağıtımı ondan sonra gelir. Sıra bozulursa verilen eşya envanter temizliğinde silinir.
+- Arşiv dünyasında görüntü asıl arenadaki koordinatlarına kurulur. `Traps`, `Veil` ve öteki maç kodları yalnız `WorldGuard.isArena` dünyasına bakar, yeni bir blok varlığı eklerken bunu unutmayın.
 - Arena ayrı bir boyuttadır (`kulesavasi:arena`). Her yeni arena bir öncekinin 1024 blok yanına kurulur.
 
 ## Derleme ve deneme
 
 - `./gradlew :core:test` kural testleri, `./gradlew build` mod dosyası (`build/libs`).
-- `./gradlew runItestServer -Pitest=mac` sahte oyuncularla baştan sona 2v2, sonunda sunucuyu çökmüş gibi kapatır. Ardından `-Pitest=devam` aynı dünyada kaldığı yerden sürdürür, bölgeleri, yedeği ve dört takımlı arenayı dener.
+- `./gradlew runItestServer -Pitest=mac` sahte oyuncularla baştan sona 2v2, sonunda sunucuyu çökmüş gibi kapatır. Ardından `-Pitest=devam` aynı dünyada kaldığı yerden sürdürür, bölgeleri, yedeği, dört takımlı arenayı, uzun savaşı ve tuzakları dener.
+- `./gradlew runItestServer -Pitest=savas` ayrı bir dünyada silahları, atölyeyi, klonu, sekiz takımlı raundu ve arşiv gezisini dener.
 - `./gradlew runItestServer -Pitest=istemci` ve ayrı pencerede `./gradlew runItestClient` gerçek oyun penceresiyle menüyü, panoyu, isimlikleri ve set renklerini dener. Resimler `run/itest-client/resimler/screenshots` içine düşer.
 - Sonuç, çalışma klasöründeki `sonuc.txt` dosyasında `TAMAM` veya `HATA` ile başlar.
 - Java 25 gerekir. NeoForge, Mojang ve Maven adreslerine erişim yoksa derleme ve denemeler GitHub Actions'ta yapılır ("Derle ve dene"). Mod dosyası ve resimler orada çalışmanın sayfasından indirilir.
 
 ## GitHub Actions'ta çalışmak
 
-- `derle.yml` her göndermede iki işi yan yana yürütür. `derle`: birim testleri, mod dosyası, sahte oyuncularla `mac` ve `devam`. `istemci`: sanal ekranda gerçek oyun penceresi. `main` dalına gönderme çalıştırmaz, iş kendi dalında yeşil olunca `main` ileri alınır.
+- `derle.yml` her göndermede üç işi yan yana yürütür. `derle`: birim testleri, mod dosyası, sahte oyuncularla `mac` ve `devam`. `savas`: silahlar, atölye, klon, sekiz takım, arşiv. `istemci`: sanal ekranda gerçek oyun penceresi, bütün menü sayfaları, eşyalar ve klon yönetimi. `main` dalına gönderme çalıştırmaz, iş kendi dalında yeşil olunca `main` ileri alınır.
 - Yalnız `.md` değişen gönderme çalıştırma başlatmaz. Aynı dala yeni gönderme, süren çalışmayı iptal eder, sonucu gerekiyorsa bekleyin.
 - `taslak.yml` elle başlatılır, sürüm taslağını hazırlar. Yayımlamak Çağan'ın işidir.
 - Sonuç, iş günlüğünde `DENEME` ile başlayan satırlardadır: `geçti`, `KALDI`, `ölçüm`. Günlük `gh api repos/CaYatur/KuleSavasi/actions/jobs/<iş>/logs` ile okunur.
