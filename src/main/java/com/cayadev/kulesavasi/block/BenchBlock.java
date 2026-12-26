@@ -1,7 +1,6 @@
 package com.cayadev.kulesavasi.block;
 
 import com.cayadev.kulesavasi.core.PostKind;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -23,11 +22,6 @@ public class BenchBlock extends BaseEntityBlock implements Post {
     @Override
     public PostKind kind() {
         return PostKind.BENCH;
-    }
-
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(BenchBlock::new);
     }
 
     @Override

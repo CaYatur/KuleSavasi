@@ -435,7 +435,7 @@ public final class BattleField {
                 shown.setNeverPickUp();
                 shown.setUnlimitedLifetime();
                 shown.setNoGravity(true);
-                shown.setInvulnerable(true);
+                shown.setPermanentlyInvulnerable(true);
                 shown.setGlowingTag(true);
                 shown.addTag(RELIC_TAG);
                 game.arena().addFreshEntity(shown);

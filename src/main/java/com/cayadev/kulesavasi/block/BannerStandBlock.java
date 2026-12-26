@@ -1,7 +1,6 @@
 package com.cayadev.kulesavasi.block;
 
 import com.cayadev.kulesavasi.core.PostKind;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -32,10 +31,5 @@ public class BannerStandBlock extends PostBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
-    }
-
-    @Override
-    protected MapCodec<? extends Block> codec() {
-        return simpleCodec(BannerStandBlock::new);
     }
 }
