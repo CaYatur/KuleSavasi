@@ -30,6 +30,8 @@ public final class KuleSavasi {
     public static final String ID = "kulesavasi";
     public static final Logger LOGGER = LogUtils.getLogger();
     /** Arenaların kurulduğu ayrı dünya. */
+    /** Arşivlenen arenaların gezildiği dünya. */
+    public static final ResourceKey<Level> MUSEUM = ResourceKey.create(Registries.DIMENSION, id("archive"));
     public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, id("arena"));
 
     public KuleSavasi(IEventBus modBus, ModContainer container) {

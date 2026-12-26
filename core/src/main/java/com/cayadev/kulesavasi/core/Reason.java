@@ -30,6 +30,8 @@ public enum Reason {
     /** Kule koruması açık. */
     FORTRESS,
     OWN_AREA_ONLY,
+    /** Arşivde yalnız gezilir. */
+    MUSEUM,
     /** Eşya kilidi tuzağı. */
     ITEM_LOCKED,
     BANNED,

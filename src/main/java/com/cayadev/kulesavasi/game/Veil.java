@@ -70,11 +70,16 @@ public final class Veil {
     public static boolean hidden(ServerPlayer player, int chunkX, int chunkZ) {
         GameService game = GameService.get();
         Match match = game == null ? null : game.match();
-        if (match == null || match.phase() != Phase.BUILD && match.phase() != Phase.COUNTDOWN || !WorldGuard.isArena(player.level())
-                || !KuleConfig.HIDE_CHUNKS.get()) {
+        if (match == null || !WorldGuard.isArena(player.level())
+                || !outsider(match, player) && (match.phase() != Phase.BUILD && match.phase() != Phase.COUNTDOWN || !KuleConfig.HIDE_CHUNKS.get())) {
             return false;
         }
         return foreign(match, player, chunkX, chunkZ);
+    }
+
+    /** Maç sürerken içeride olan ama maçta olmayan kişi hiçbir takımın alanını görmez. */
+    private static boolean outsider(Match match, ServerPlayer player) {
+        return match.phase().running() && match.player(player.getUUID()) == null;
     }
 
     /** Parçada rakip alandan sütun var ve kendi alanından yok mu. */
@@ -206,7 +211,7 @@ public final class Veil {
         if (packet instanceof ClientboundBundlePacket bundle) {
             return filterBundle(player, bundle);
         }
-        boolean building = match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN;
+        boolean building = match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN || outsider(match, player);
         boolean veiling = !building && veiling(match);
         if (!building && !veiling) {
             return packet;

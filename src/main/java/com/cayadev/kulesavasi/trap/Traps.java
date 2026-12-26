@@ -103,6 +103,9 @@ public final class Traps implements Circuit.World {
     // --- Çekirdeklerin listesi
 
     static void loaded(TrapCoreBlockEntity core) {
+        if (!WorldGuard.isArena(core.getLevel())) {
+            return;
+        }
         CORES.put(core.getBlockPos().asLong(), core);
     }
 

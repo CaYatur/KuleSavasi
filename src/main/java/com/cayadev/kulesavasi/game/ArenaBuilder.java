@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ArenaBuilder {
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final BlockState OUTER = Blocks.BEDROCK.defaultBlockState();
-    private static final BlockState MIDDLE = Blocks.REINFORCED_DEEPSLATE.defaultBlockState();
+    static final BlockState MIDDLE = Blocks.REINFORCED_DEEPSLATE.defaultBlockState();
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     /** Bir sütun parçası: from ile to arası (ikisi dahil) aynı blok. */
@@ -115,7 +115,7 @@ public final class ArenaBuilder {
 
     /** Orta duvarın üstünde, çevresi görünmez engelle kapalı bekleme yeri. */
     private static void platform(List<Column> work, ArenaLayout layout) {
-        int cx = layout.originX();
+        int cx = layout.centerX();
         int cz = layout.inner().centerZ();
         int y = platformY(layout);
         for (int x = cx - 7; x <= cx + 6; x++) {

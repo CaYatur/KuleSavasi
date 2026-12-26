@@ -3,7 +3,7 @@ package com.cayadev.kulesavasi.core;
 /**
  * Arena ölçüleri. Varsayılanlar plandaki 2v2 ölçüleridir.
  *
- * @param teams         arenadaki bölme sayısı (2 ile 4 arası)
+ * @param teams         arenadaki bölme sayısı (2 ile 8 arası)
  * @param length        takım alanının orta duvara dik uzunluğu
  * @param width         takım alanının orta duvar boyunca genişliği
  * @param strip         alan ile orta duvar arasındaki boş şerit
@@ -20,19 +20,32 @@ public record ArenaSettings(int teams, int length, int width, int strip, int buf
     public static final int GROUND_Y = 40;
     /** Arena dünyasındaki en derin kazılabilir katman sayısı. */
     public static final int MAX_UNDERGROUND = 100;
+    /** 5-8 takımda kare takım alanının kenarı. */
+    public static final int MANY = 48;
     /** Dünyanın en üst bloğu. */
     public static final int WORLD_TOP = 319;
 
     public static ArenaSettings defaults(int teams) {
+        if (teams > 4) {
+            return new ArenaSettings(teams, MANY, MANY, 15, 3, 64, 96, 90, 100, GROUND_Y);
+        }
         return new ArenaSettings(teams, 51, 83, 15, 3, 64, 96, 90, 100, GROUND_Y);
     }
 
     public static ArenaSettings small(int teams) {
-        return defaults(teams).withArea(35, 51);
+        return defaults(teams).sized(0);
     }
 
     public static ArenaSettings large(int teams) {
-        return defaults(teams).withArea(67, 115);
+        return defaults(teams).sized(2);
+    }
+
+    /** Hazır boylar: 0 küçük, 1 orta, 2 büyük. 5 ve daha çok takımda alanlar karedir ve parça sınırına oturur. */
+    public ArenaSettings sized(int size) {
+        if (teams > 4) {
+            return size == 1 ? this : withArea(size == 0 ? 32 : 64, size == 0 ? 32 : 64);
+        }
+        return size == 1 ? this : size == 0 ? withArea(35, 51) : withArea(67, 115);
     }
 
     public ArenaSettings withArea(int newLength, int newWidth) {
@@ -45,7 +58,7 @@ public record ArenaSettings(int teams, int length, int width, int strip, int buf
 
     /** Geçersizse nedenin anahtarını, geçerliyse boş döndürür. */
     public String problem() {
-        if (teams < 2 || teams > 4) {
+        if (teams < 2 || teams > 8) {
             return "teams";
         }
         if (length < 9 || length > 256 || width < 9 || width > 256) {

@@ -303,10 +303,33 @@ public final class Pages {
         List<Component> text = new ArrayList<>();
         List<Snapshots.Index> all = Snapshots.list(game.backups().store().archive());
         text.add(all.isEmpty() ? text("archive.none") : text("archive.text", all.size()));
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        if (game.museum().touring(player)) {
+            buttons.add(button(text("archive.leave"), "arsiv cik"));
+        }
         for (Snapshots.Index index : all) {
             text.add(describeArchive(index));
+            buttons.add(button(text("archive.open", describe(index)), "sayfa arsiv." + index.name));
         }
-        return new PagePayload("arsiv", text("archive"), text, List.of(), 1, open);
+        return new PagePayload("arsiv", text("archive"), text, buttons, 1, open);
+    }
+
+    /** Arşivdeki tek arena: gezmeye nereden başlanacağı seçilir. */
+    public static PagePayload archived(GameService game, ServerPlayer player, String name, boolean open) {
+        Snapshots.Index index = game.museum().find(name);
+        if (index == null) {
+            return null;
+        }
+        List<PagePayload.Entry> buttons = new ArrayList<>();
+        buttons.add(button(text("archive.walk"), "arsiv gez " + name));
+        for (Snapshots.TeamInfo team : index.teams) {
+            buttons.add(button(text("archive.walk.team", Component.literal(team.name).withColor(TeamColor.parse(team.color).orElse(TeamColor.GRAY).rgb())),
+                    "arsiv gez " + name + " " + team.color));
+        }
+        if (game.museum().touring(player)) {
+            buttons.add(button(text("archive.leave"), "arsiv cik"));
+        }
+        return new PagePayload("arsiv." + name, text("archive"), List.of(describeArchive(index), text("archive.hint")), buttons, 1, open);
     }
 
     static MutableComponent describeArchive(Snapshots.Index index) {

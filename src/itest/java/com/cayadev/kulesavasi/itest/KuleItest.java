@@ -769,6 +769,7 @@ public final class KuleItest {
         new TrapBattle(d, k1, k2, m1, m2).run();
         new GunBattle(d, k1, k2, m1, m2).run();
         new WarBattle(d, k1, k2, m1, m2).run();
+        new ManyBattle(d, k1, k2, m1, m2).run();
     }
 
     private List<String> archived() {

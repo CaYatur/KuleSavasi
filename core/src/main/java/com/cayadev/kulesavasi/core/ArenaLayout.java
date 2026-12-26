@@ -17,6 +17,8 @@ public final class ArenaLayout {
     private final int originZ;
     private final Box[] areas;
     private final Box inner;
+    private final int[] wallsX;
+    private final int[] wallsZ;
     private final Zone[] areaZones;
     private final Zone[] bufferZones;
 
@@ -33,6 +35,8 @@ public final class ArenaLayout {
         this.originZ = originZ;
         this.areas = computeAreas(settings, originX, originZ);
         this.inner = computeInner(settings, originX, originZ);
+        this.wallsX = walls(starts(settings, columns(settings), settings.length()), settings.length(), settings.strip());
+        this.wallsZ = walls(starts(settings, rows(settings), settings.width()), settings.width(), settings.strip());
         this.areaZones = new Zone[areas.length];
         this.bufferZones = new Zone[areas.length];
         for (int i = 0; i < areas.length; i++) {
@@ -42,52 +46,68 @@ public final class ArenaLayout {
         }
     }
 
-    /** Takım sayısına göre bölme sayısı: 2 takımda iki, 3 ve 4 takımda dört. */
+    /** Takım sayısına göre bölme sayısı: 2 takımda iki, 3-4'te dört, 5-6'da altı, 7-8'de sekiz. */
     public static int slotCount(int teams) {
-        return teams <= 2 ? 2 : 4;
+        return teams <= 2 ? 2 : teams <= 4 ? 4 : teams <= 6 ? 6 : 8;
+    }
+
+    /** x ekseninde kaç bölme yan yana. */
+    private static int columns(ArenaSettings s) {
+        return slotCount(s.teams()) == 8 ? 3 : 2;
+    }
+
+    /** z ekseninde kaç bölme art arda. */
+    private static int rows(ArenaSettings s) {
+        int slots = slotCount(s.teams());
+        return slots == 2 ? 1 : slots == 4 ? 2 : 3;
+    }
+
+    /**
+     * Bir eksende bölmelerin başladığı yerler. İki bölmede ortadaki duvar -1 ile 0 arasındadır, üç bölmede ortadaki
+     * bölme 16'nın katında başlar. Böylece hazır ölçülerde her takım alanı parça sınırına oturur.
+     */
+    private static int[] starts(ArenaSettings s, int count, int size) {
+        int step = size + 2 * s.strip() + 2;
+        return switch (count) {
+            case 1 -> new int[] {0};
+            case 2 -> new int[] {WALL_MIN - s.strip() - size, WALL_MAX + s.strip() + 1};
+            default -> new int[] {-step, 0, step};
+        };
+    }
+
+    /** Yan yana iki bölmenin arasındaki iki blokluk duvarların ilk sıraları. */
+    private static int[] walls(int[] starts, int size, int strip) {
+        int[] result = new int[starts.length - 1];
+        for (int i = 0; i < result.length; i++) {
+            result[i] = starts[i] + size + strip;
+        }
+        return result;
     }
 
     private static Box computeInner(ArenaSettings s, int ox, int oz) {
-        int reachX = s.strip() + s.length();
-        int minZ;
-        int maxZ;
-        if (slotCount(s.teams()) == 2) {
-            minZ = 0;
-            maxZ = s.width() - 1;
-        } else {
-            int reachZ = s.strip() + s.width();
-            minZ = WALL_MIN - reachZ;
-            maxZ = WALL_MAX + reachZ;
-        }
-        return new Box(WALL_MIN - reachX, s.groundY() - s.underground(), minZ,
-                WALL_MAX + reachX, s.groundY() + s.outerWall(), maxZ).move(ox, oz);
+        int[] xs = starts(s, columns(s), s.length());
+        int[] zs = starts(s, rows(s), s.width());
+        return new Box(xs[0], s.groundY() - s.underground(), zs[0],
+                xs[xs.length - 1] + s.length() - 1, s.groundY() + s.outerWall(), zs[zs.length - 1] + s.width() - 1).move(ox, oz);
     }
 
     private static Box[] computeAreas(ArenaSettings s, int ox, int oz) {
-        int bottom = s.groundY() - s.underground();
-        int top = s.groundY() + s.outerWall();
-        int posX1 = WALL_MAX + s.strip() + 1;
-        int posX2 = WALL_MAX + s.strip() + s.length();
-        int negX1 = WALL_MIN - s.strip() - s.length();
-        int negX2 = WALL_MIN - s.strip() - 1;
-        if (slotCount(s.teams()) == 2) {
-            int z1 = 0;
-            int z2 = s.width() - 1;
-            return new Box[] {
-                    new Box(posX1, bottom, z1, posX2, top, z2).move(ox, oz),
-                    new Box(negX1, bottom, z1, negX2, top, z2).move(ox, oz),
-            };
-        }
-        int posZ1 = WALL_MAX + s.strip() + 1;
-        int posZ2 = WALL_MAX + s.strip() + s.width();
-        int negZ1 = WALL_MIN - s.strip() - s.width();
-        int negZ2 = WALL_MIN - s.strip() - 1;
-        return new Box[] {
-                new Box(posX1, bottom, posZ1, posX2, top, posZ2).move(ox, oz),
-                new Box(negX1, bottom, negZ1, negX2, top, negZ2).move(ox, oz),
-                new Box(negX1, bottom, posZ1, negX2, top, posZ2).move(ox, oz),
-                new Box(posX1, bottom, negZ1, posX2, top, negZ2).move(ox, oz),
+        int[] xs = starts(s, columns(s), s.length());
+        int[] zs = starts(s, rows(s), s.width());
+        // Önce komşu olmayan bölmeler dolar; eksik takımda karşılıklı oturulur.
+        int[][] cells = switch (slotCount(s.teams())) {
+            case 2 -> new int[][] {{1, 0}, {0, 0}};
+            case 4 -> new int[][] {{1, 1}, {0, 0}, {0, 1}, {1, 0}};
+            case 6 -> new int[][] {{0, 0}, {1, 2}, {1, 0}, {0, 2}, {0, 1}, {1, 1}};
+            default -> new int[][] {{0, 0}, {2, 2}, {2, 0}, {0, 2}, {1, 0}, {1, 2}, {0, 1}, {2, 1}};
         };
+        Box[] result = new Box[cells.length];
+        for (int i = 0; i < cells.length; i++) {
+            int x = xs[cells[i][0]];
+            int z = zs[cells[i][1]];
+            result[i] = new Box(x, s.groundY() - s.underground(), z, x + s.length() - 1, s.groundY() + s.outerWall(), z + s.width() - 1).move(ox, oz);
+        }
+        return result;
     }
 
     public ArenaSettings settings() {
@@ -100,6 +120,11 @@ public final class ArenaLayout {
 
     public int originZ() {
         return originZ;
+    }
+
+    /** Arenanın ortası; duvarla ikiye bölünen arenada duvarın üstüdür. */
+    public int centerX() {
+        return wallsX.length == 1 ? originX : inner.centerX();
     }
 
     public int slots() {
@@ -159,9 +184,16 @@ public final class ArenaLayout {
         }
         int lx = x - originX;
         int lz = z - originZ;
-        boolean alongX = lx >= WALL_MIN && lx <= WALL_MAX;
-        boolean alongZ = areas.length == 4 && lz >= WALL_MIN && lz <= WALL_MAX;
-        return alongX || alongZ;
+        return along(wallsX, lx) || along(wallsZ, lz);
+    }
+
+    private static boolean along(int[] walls, int at) {
+        for (int wall : walls) {
+            if (at == wall || at == wall + 1) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Dış duvarın sütunu mu: iç hacmin hemen çevresindeki tek sıra. */

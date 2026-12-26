@@ -17,6 +17,7 @@ import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.core.ZoneType;
 import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.Museum;
 import com.cayadev.kulesavasi.game.Posts;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,7 @@ public final class WorldGuard {
     /** Bu dünyada denetlenecek bir şey var mı. */
     public static boolean guarded(Level level) {
         GameService game = GameService.get();
-        return game != null && level instanceof ServerLevel && (isArena(level) || !game.state().regions().regions().isEmpty());
+        return game != null && level instanceof ServerLevel && (isArena(level) || Museum.is(level) || !game.state().regions().regions().isEmpty());
     }
 
     public static Zone zoneAt(Level level, BlockPos pos) {
@@ -56,6 +57,9 @@ public final class WorldGuard {
     }
 
     public static Reason check(Level level, BlockPos pos, Actor actor, ActionType action) {
+        if (Museum.is(level)) {
+            return actor.kind() == Actor.Kind.SYSTEM || action == ActionType.INTERACT && Museum.usable(level.getBlockState(pos)) ? Reason.ALLOWED : Reason.MUSEUM;
+        }
         Zone zone = zoneAt(level, pos);
         if (!isArena(level)) {
             return RuleEngine.checkRegion(actor, action, zone);

@@ -76,6 +76,8 @@ public final class GameService {
     private final Guns guns;
     private final War war;
     private final Clones clones;
+    private final Museum museum = new Museum(this);
+    private final Outsiders outsiders = new Outsiders(this);
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -123,6 +125,14 @@ public final class GameService {
 
     public War war() {
         return war;
+    }
+
+    public Museum museum() {
+        return museum;
+    }
+
+    public Outsiders outsiders() {
+        return outsiders;
     }
 
     public Clones clones() {
@@ -307,7 +317,7 @@ public final class GameService {
                 colors.add(team.color());
             }
         }
-        while (colors.size() < 4) {
+        while (colors.size() < com.cayadev.kulesavasi.core.ArenaLayout.slotCount(match.arena().teams())) {
             colors.add(null);
         }
         builder = ArenaBuilder.arena(arena(), match, colors, () -> {
@@ -415,6 +425,8 @@ public final class GameService {
             arena.setThunderLevel(0);
         }
         boundaries.tick();
+        museum.tick();
+        outsiders.tick();
         Veil.tick(this);
         int time = server.getTickCount();
         if (time % 10 == 0) {
@@ -801,6 +813,7 @@ public final class GameService {
                 }
                 handleEvents(match);
             }
+            case OUTSIDERS -> outsiders.allowed(match, vote.payload());
             default -> {
             }
         }
@@ -824,6 +837,7 @@ public final class GameService {
             instance.clones.removeAll(player.getUUID());
             instance.players.logout(player);
             instance.guns.forget(player.getUUID());
+            instance.outsiders.forget(player.getUUID());
             instance.boundaries.hide(player.getUUID());
         }
     }

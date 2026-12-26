@@ -97,6 +97,7 @@ final class Bot {
             case ClientboundLevelParticlesPacket particles -> heard.add(particles);
             case ClientboundExplodePacket explosion -> heard.add(explosion);
             case ClientboundAddEntityPacket entity -> heard.add(entity);
+            case net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket info -> heard.add(info);
             default -> {
             }
         }

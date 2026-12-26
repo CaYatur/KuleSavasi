@@ -104,7 +104,7 @@ public final class RuleEvents {
         Level level = player.level();
         BlockPos pos = event.getPos();
         Actor actor = WorldGuard.actorOf(player);
-        if (GameService.get().traps().effects().blocksDoor(player, pos)) {
+        if (WorldGuard.isArena(level) && GameService.get().traps().effects().blocksDoor(player, pos)) {
             event.setCanceled(true);
             player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.trap.one_way"));
             return;

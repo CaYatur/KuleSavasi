@@ -242,6 +242,24 @@ public final class Backups {
         return restore != null || loading;
     }
 
+    /** Görüntünün bütün parçalarını arka planda okur. Okunamazsa null verir. */
+    void load(Snapshots.Index index, Consumer<List<Snapshots.Loaded>> then) {
+        writer.execute(() -> {
+            List<Snapshots.Loaded> parts = new ArrayList<>();
+            boolean done = true;
+            try {
+                for (Snapshots.Part part : index.chunks) {
+                    parts.add(store.load(part));
+                }
+            } catch (IOException | RuntimeException e) {
+                KuleSavasi.LOGGER.error("Arşiv okunamadı: {}", index.name, e);
+                done = false;
+            }
+            List<Snapshots.Loaded> result = done ? parts : null;
+            game.server().execute(() -> then.accept(result));
+        });
+    }
+
     /** Arşivdeki bir görüntüden blok okur; dünyaya dokunmaz. Görüntü yoksa null verir. */
     public void read(String name, Box area, Consumer<java.util.function.Function<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>> then) {
         writer.execute(() -> {
@@ -269,6 +287,10 @@ public final class Backups {
                 return part.sections()[section][(pos.getY() & 15) << 8 | (pos.getZ() & 15) << 4 | pos.getX() & 15];
             }));
         });
+    }
+
+    public List<String> archived() {
+        return Snapshots.list(store.archive()).stream().map(index -> index.name).toList();
     }
 
     // --- Geri yükleme

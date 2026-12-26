@@ -239,7 +239,8 @@ public final class KuleConfig {
     }
 
     public static ArenaSettings arena(int teams) {
-        return new ArenaSettings(teams, AREA_LENGTH.get(), AREA_WIDTH.get(), STRIP_WIDTH.get(), BUFFER.get(), OUTER_WALL.get(),
+        // 5 ve daha çok takımda alanlar karedir.
+        return new ArenaSettings(teams, teams > 4 ? ArenaSettings.MANY : AREA_LENGTH.get(), teams > 4 ? ArenaSettings.MANY : AREA_WIDTH.get(), STRIP_WIDTH.get(), BUFFER.get(), OUTER_WALL.get(),
                 MIDDLE_WALL.get(), FLIGHT_CEILING.get(), UNDERGROUND.get(), ArenaSettings.GROUND_Y);
     }
 

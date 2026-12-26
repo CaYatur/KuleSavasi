@@ -145,7 +145,19 @@ public final class KuleCommand {
                 })))
                 .then(literal("durum").executes(run(KuleCommand::status)))
                 .then(backup())
-                .then(literal("arsiv").executes(run((context, game) -> page(context, game, "arsiv", true))))
+                .then(literal("arsiv").executes(run((context, game) -> page(context, game, "arsiv", true)))
+                        .then(literal("cik").executes(run((context, game) -> game.players().endTour(context.getSource().getPlayerOrException()) ? 1
+                                : fail(context, "kulesavasi.error.museum.outside"))))
+                        .then(literal("gez").then(Commands.argument("kayit", StringArgumentType.string())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(GameService.get().backups().archived(), builder))
+                                .executes(run((context, game) -> tour(context, game, "")))
+                                .then(Commands.argument("takim", StringArgumentType.word()).executes(run((context, game) -> tour(context, game, text(context, "takim"))))))))
+                .then(literal("izle").executes(run((context, game) -> {
+                            String problem = game.outsiders().ask(context.getSource().getPlayerOrException());
+                            return problem.isEmpty() ? 1 : fail(context, problem);
+                        }))
+                        .then(literal("birak").executes(run((context, game) -> game.outsiders().leave(context.getSource().getPlayerOrException()) ? 1
+                                : fail(context, "kulesavasi.error.watch.phase")))))
                 .then(literal("kayit").executes(run((context, game) -> log(context, game))))
                 .then(literal("sayfa").then(Commands.argument("ad", StringArgumentType.string())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(Pages.names(), builder))
@@ -233,12 +245,18 @@ public final class KuleCommand {
 
     private static int page(CommandContext<CommandSourceStack> context, GameService game, String id, boolean open) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        PagePayload page = id.startsWith("yedek.") ? Pages.backup(game, player, id.substring(6), open) : Pages.build(game, player, id, open);
+        PagePayload page = id.startsWith("yedek.") ? Pages.backup(game, player, id.substring(6), open)
+                : id.startsWith("arsiv.") ? Pages.archived(game, player, id.substring(6), open) : Pages.build(game, player, id, open);
         if (page == null) {
             return fail(context, "kulesavasi.error.page");
         }
         ModPayloads.sendPage(player, page);
         return 1;
+    }
+
+    private static int tour(CommandContext<CommandSourceStack> context, GameService game, String team) throws CommandSyntaxException {
+        String problem = game.museum().visit(context.getSource().getPlayerOrException(), text(context, "kayit"), team);
+        return problem.isEmpty() ? 1 : fail(context, problem);
     }
 
     private static int vote(CommandContext<CommandSourceStack> context, GameService game, boolean yes, int number) throws CommandSyntaxException {
@@ -532,11 +550,11 @@ public final class KuleCommand {
     // --- Arena
 
     private static LiteralArgumentBuilder<CommandSourceStack> arena() {
-        RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument("takim_sayisi", IntegerArgumentType.integer(2, 4));
+        RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument("takim_sayisi", IntegerArgumentType.integer(2, 8));
         count.executes(run((context, game) -> create(context, game, settings(context))));
-        count.then(literal("kucuk").executes(run((context, game) -> create(context, game, settings(context).withArea(35, 51)))));
+        count.then(literal("kucuk").executes(run((context, game) -> create(context, game, settings(context).sized(0)))));
         count.then(literal("orta").executes(run((context, game) -> create(context, game, settings(context)))));
-        count.then(literal("buyuk").executes(run((context, game) -> create(context, game, settings(context).withArea(67, 115)))));
+        count.then(literal("buyuk").executes(run((context, game) -> create(context, game, settings(context).sized(2)))));
         count.then(literal("ozel").then(Commands.argument("uzunluk", IntegerArgumentType.integer(9, 256))
                 .then(Commands.argument("genislik", IntegerArgumentType.integer(9, 256)).executes(run((context, game) -> create(context, game,
                         settings(context).withArea(IntegerArgumentType.getInteger(context, "uzunluk"), IntegerArgumentType.getInteger(context, "genislik"))))))));

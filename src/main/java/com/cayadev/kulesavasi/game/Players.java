@@ -167,6 +167,14 @@ public final class Players {
         game.field().release(player);
         lastGood.remove(player.getUUID());
         watching.remove(player.getUUID());
+        if (game.museum().touring(player) || game.outsiders().watching(player) && WorldGuard.isArena(player.level())) {
+            return;
+        }
+        backOutside(player);
+    }
+
+    /** Maça, arşive veya izlemeye girerken saklanan hâline döner. */
+    private void backOutside(ServerPlayer player) {
         if (player.hasData(ModAttachments.OUTSIDE)) {
             SavedPlayer saved = player.getData(ModAttachments.OUTSIDE);
             player.removeData(ModAttachments.OUTSIDE);
@@ -181,6 +189,8 @@ public final class Players {
             Vec3 position = known ? saved.position() : Vec3.atBottomCenterOf(target.getRespawnData().pos());
             player.teleportTo(target, position.x, position.y, position.z, Set.of(), saved.yaw(), saved.pitch(), true);
             setMode(player, saved.mode());
+            saved.mode().updatePlayerAbilities(player.getAbilities());
+            player.onUpdateAbilities();
             saved.giveItems(player);
             player.setHealth(Math.max(1, saved.health()));
             player.getFoodData().setFoodLevel(saved.food());
@@ -194,6 +204,36 @@ public final class Players {
             // Dışarıdan izleyici yoktur.
             toOverworld(player);
         }
+    }
+
+    /** Arşivdeki arenaya eşyasız, uçabilen bir gezgin olarak girer. */
+    void tour(ServerPlayer player, ServerLevel museum, Vec3 spot) {
+        rememberOutside(player);
+        refresh(player);
+        player.getInventory().clearContent();
+        player.teleportTo(museum, spot.x, spot.y, spot.z, Set.of(), 90, 0, true);
+        setMode(player, GameType.ADVENTURE);
+        player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, -1, 0, false, false));
+        calm(player);
+    }
+
+    /** @return arşivde değilse false */
+    public boolean endTour(ServerPlayer player) {
+        if (!game.museum().touring(player)) {
+            return false;
+        }
+        backOutside(player);
+        return true;
+    }
+
+    /** Dışarıdan izleyen: eşyası saklanır, şeridin üstünde hayalet olur. */
+    void spectate(ServerPlayer player, Vec3 spot) {
+        rememberOutside(player);
+        refresh(player);
+        player.getInventory().clearContent();
+        setMode(player, GameType.SPECTATOR);
+        player.teleportTo(game.arena(), spot.x, spot.y, spot.z, Set.of(), 90, 40, true);
+        calm(player);
     }
 
     public void toOverworld(ServerPlayer player) {
@@ -277,7 +317,8 @@ public final class Players {
     private void toBase(ServerPlayer player, Match match, PlayerState state) {
         Vec3 base = basePoint(match, state);
         Box area = match.layout().area(match.team(state.team()).slot());
-        float yaw = area.centerX() > match.originX() ? 90 : -90;
+        int middle = match.layout().centerX();
+        float yaw = Math.abs(area.centerX() - middle) < 2 ? area.centerZ() > match.layout().inner().centerZ() ? 180 : 0 : area.centerX() > middle ? 90 : -90;
         player.stopRiding();
         player.teleportTo(game.arena(), base.x, base.y, base.z, Set.of(), yaw, 0, true);
         calm(player);
@@ -538,7 +579,7 @@ public final class Players {
     void placeKitChests(Match match) {
         for (TeamState team : match.teams()) {
             Box area = match.layout().area(team.slot());
-            int back = area.centerX() > match.originX() ? 4 : -4;
+            int back = area.centerX() > match.layout().centerX() ? 4 : -4;
             List<PlayerState> members = match.members(team.color());
             for (int i = 0; i < members.size(); i++) {
                 PlayerState member = members.get(i);

@@ -41,10 +41,45 @@ class ArenaLayoutTest {
         assertEquals(new Box(-67, -60, -99, -17, 104, -17), layout.area(1));
     }
 
+    @Test
+    void altiVeSekizTakimliOlculerPlandakiGibi() {
+        for (int teams = 5; teams <= 8; teams++) {
+            ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(teams), 0, 0, Arrays.asList(TeamColor.values()).subList(0, ArenaLayout.slotCount(teams)));
+            assertEquals(teams <= 6 ? 6 : 8, layout.slots());
+            assertEquals(teams <= 6 ? 128 : 208, layout.inner().sizeX());
+            assertEquals(208, layout.inner().sizeZ());
+            int walls = 0;
+            for (int x = layout.inner().minX(); x <= layout.inner().maxX(); x++) {
+                walls += layout.isMiddleWallColumn(x, layout.inner().minZ()) ? 1 : 0;
+            }
+            assertEquals(teams <= 6 ? 2 : 4, walls);
+            for (int slot = 0; slot < layout.slots(); slot++) {
+                Box area = layout.area(slot);
+                assertEquals(48, area.sizeX());
+                assertEquals(48, area.sizeZ());
+                assertEquals(0, area.minX() & 15);
+                assertEquals(0, area.minZ() & 15);
+                assertEquals(Zone.area(TeamColor.values()[slot]), layout.zoneAt(area.centerX(), 60, area.centerZ(), true));
+            }
+        }
+    }
+
+    /** Sekiz takımda ortadaki bölme kimsenin değildir; üç bölmeli kenarda duvar boşluğun ortasındadır. */
+    @Test
+    void sekizTakimdaOrtaTarafsizdir() {
+        ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(8), 1024, 0, Arrays.asList(TeamColor.values()));
+        assertEquals(Zone.STRIP, layout.zoneAt(1024 + 24, 60, 24, false));
+        assertEquals(Zone.MIDDLE_WALL, layout.zoneAt(1024 + 63, 60, 24, true));
+        assertEquals(Zone.MIDDLE_WALL, layout.zoneAt(1024 + 24, 60, -17, true));
+        assertEquals(1024 + 23, layout.centerX(), 1);
+        assertEquals(ArenaSettings.defaults(6).sized(0).problem(), "");
+        assertEquals(ArenaSettings.defaults(8).sized(2).length(), 64);
+    }
+
     /** Sonraki adımdaki gizleme buna dayanır: rakip alandan hiçbir sütun ortak parçaya düşmez. */
     @Test
     void takimAlanlariParcaPaylasmaz() {
-        for (int teams = 2; teams <= 4; teams++) {
+        for (int teams = 2; teams <= 8; teams++) {
             ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(teams), 1024, -512, Arrays.asList(TeamColor.values()));
             for (int a = 0; a < layout.slots(); a++) {
                 for (int b = a + 1; b < layout.slots(); b++) {
@@ -135,7 +170,8 @@ class ArenaLayoutTest {
         assertEquals("", ArenaSettings.defaults(2).problem());
         assertEquals("", ArenaSettings.small(4).problem());
         assertEquals("", ArenaSettings.large(3).problem());
-        assertEquals("teams", ArenaSettings.defaults(5).problem());
+        assertEquals("teams", ArenaSettings.defaults(9).problem());
+        assertEquals("", ArenaSettings.defaults(8).problem());
         assertEquals("teams", ArenaSettings.defaults(1).problem());
         assertEquals("area", ArenaSettings.defaults(2).withArea(4, 50).problem());
         assertEquals("height", ArenaSettings.defaults(2).withHeights(64, 80, 90, 100).problem());

@@ -24,6 +24,7 @@ public final class Match {
     /** Kayıt ve arşiv dosyalarının adı. */
     private String id;
     private ArenaSettings arena;
+    private boolean outsiders;
     private int originX;
     private int originZ;
     private boolean arenaReady;
@@ -533,6 +534,15 @@ public final class Match {
             }
         }
         return count;
+    }
+
+    /** Bütün takımlar dışarıdan izleyiciye izin verdi mi. */
+    public boolean outsiders() {
+        return outsiders;
+    }
+
+    public void setOutsiders(boolean allowed) {
+        outsiders = allowed;
     }
 
     public ArenaLayout layout() {

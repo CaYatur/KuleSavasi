@@ -91,6 +91,9 @@ final class KuleScreen extends Screen {
                 }
             }
         }
+        if (hud.active() && !hud.inMatch() && hud.phase() == Phase.BATTLE) {
+            rows.add(row(send("kulesavasi.menu.watch", "izle", true), send("kulesavasi.menu.watch_leave", "izle birak", true)));
+        }
         if (hud.active()) {
             rows.add(row(page("oylar", hud.inMatch()), page("kurallar", true), page("kayit", hud.inMatch())));
             rows.add(row(page("ayarlar", true), page("yedekler", hud.organizer()), page("arsiv", true)));
@@ -116,7 +119,7 @@ final class KuleScreen extends Screen {
             boolean idle = hud.building() < 0;
             rows.add(row(
                     new Entry(Component.translatable("kulesavasi.menu.arena_teams", arenaTeams), () -> {
-                        arenaTeams = arenaTeams == 4 ? 2 : arenaTeams + 1;
+                        arenaTeams = arenaTeams == 8 ? 2 : arenaTeams + 1;
                         rebuildWidgets();
                     }, idle),
                     new Entry(Component.translatable("kulesavasi.menu.size." + SIZES[arenaSize]), () -> {
