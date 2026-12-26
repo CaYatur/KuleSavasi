@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-1. adım (temel oyun), 2. adım (güvenli yapım) ve 3. adım (uzun savaş) bitti ve `main` dalında, sürüm 0.3.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+İlk dört adım (temel oyun, güvenli yapım, uzun savaş, tuzaklar) bitti ve `main` dalında, sürüm 0.4.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -13,12 +13,13 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 | Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
 | Uzun savaş: canlanma havuzu, yere düşme, esir, künye, sancak, durdurma, raunt (`BattleField`, `Posts`, `Hands`) | `game`, `rules`, `core` | Bitti, `LongBattle` ile denendi |
+| Tuzaklar: çekirdek (`TrapCoreBlock`, `TrapCoreBlockEntity`), 80 parça (`core/trap/Part`), etkiler (`TrapEffects`), geçici bloklar (`TempBlocks`), deneme (`Trial`), patlayıcılar (`Blasts`), jeneratör | `trap`, `core/trap` | Bitti, `TrapBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
-| Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 21, istemcide 12 denetim |
+| Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 96, istemcide 12 denetim |
 
-Sonraki iş: 4. adım (tuzaklar) `adim-4` dalında, 5. adım (silahlar) `adim-5` dalında sürüyor. İkisinin de kodu yazıldı, sunucu denemeleri (`TrapBattle`, `GunBattle`) geçirilecek.
+Sonraki iş: 5. adım (silahlar) `adim-5`, 6. adım (atölye ve ötekiler) `adim-6`, 7. adım (5-8 takım, arşiv gezisi) `adim-7` dalında sürüyor. Üçünün de kodu yazıldı, denemeleri (`GunBattle`, `WarBattle`, `ManyBattle`) geçirilecek.
 
-Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca bir kez 1 saniyelik takılma oluyor.
+Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca en uzun tick 0,45 saniye. 256 tuzak çekirdeği ortalama 2 ms.
 
 Yedeklerin yeri: sunucu klasöründe `kulesavasi-yedek/<dünya>/yedekler` (en çok 100, eskisi silinir) ve `arsiv` (hiç silinmez). İçerik `parcalar` altında ortaktır, aynı parça bir kez saklanır. Biçim sürümlüdür (`Snapshots.Index.version`). 0.1.0'da kalan arenalar ilk açılışta `eski-arena-N` adıyla arşivlenir.
 
@@ -62,6 +63,7 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - Alan sahibinin döktüğü su kendi tamponunda 7 blok yayılır. Sıvı denemelerini birbirinden uzak kurun, yoksa biri ötekini yanıltır.
 - Deneme dünyasını elle değiştirmek için `KuleItest.put` kullanın, doğrudan `setBlock` kapıya takılır.
 - Sahte oyuncunun görüş uzaklığı varsayılan olarak 2 parçadır, `Bot.join` 8 yapar.
+- Özelliği olmayan bir bloğun `BlockState.CODEC` kaydı düz yazıdır, bileşik değildir. `TempBlocks` bu yüzden sarmalayarak yazar.
 - Tek eşyanın NBT kaydında `count` yazılmaz.
 - `mac` denemesi sunucuyu bilerek `halt` ile öldürür. `devam` ancak ondan sonra çalışır.
 - Oyun penceresi sanal ekranda OpenGL yerine Vulkan ile açılır. Günlükteki GLX, ses ve anlatıcı hataları zararsızdır.
