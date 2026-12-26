@@ -43,7 +43,8 @@ jobs:
             echo "== $part"
             rm -f run/itest/sonuc.txt
             timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true
-            grep -E 'DENEME|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -160 || true
+            grep -E 'KALDI|ölçüm|sonucu' "run/$part.log" || true
+            grep -v 'DENEME geçti' "run/$part.log" | grep -E 'ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' "run/$part.log" | head -160 || true
             tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
             grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
           done

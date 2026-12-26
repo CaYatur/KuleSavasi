@@ -263,6 +263,7 @@ final class TrapBattle {
             }
             return true;
         });
+        d.note("sahte duvar: rakip " + m1.sees(ox + 12, G + 1, 48) + ", sunucu " + d.get(() -> a().getBlockState(p(12, 1, 48)) + " " + core(p(12, 1, 48)).cover));
         d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 12, G + 1, 48).is(ModBlocks.FALSE_BLOCK.get())
                 && a().getBlockState(p(12, 1, 48)).getCollisionShape(a(), p(12, 1, 48)).isEmpty());
     }
@@ -295,6 +296,8 @@ final class TrapBattle {
         d.check("2. ikinci kişi: ikincide zemin çöker", () -> a().getBlockState(p(29, 3, 20)).isAir());
         d.run(() -> at(m2, 41, 1, 20));
         d.ticks(30);
+        d.note("zemin: " + d.get(() -> a().getBlockState(p(29, 3, 20)) + ", çekirdek " + a().getBlockState(p(30, 3, 20)) + ", dolum " + core(p(30, 3, 20)).node.charges
+                + ", komşu " + a().getBlockState(p(31, 3, 21)) + ", m2 " + m2.player.position() + " m1 " + m1.player.position()));
         d.check("2. ikinci kişi: zemin geri gelir", () -> a().getBlockState(p(29, 3, 20)).is(Blocks.OAK_PLANKS));
 
         d.run(() -> at(m1, 30, 1, 30));
@@ -342,7 +345,16 @@ final class TrapBattle {
         d.ticks(5);
         d.check("7. hayalet: kılıç sallayınca lav akar", () -> a().getBlockState(p(16, 1, 48)).is(Blocks.LAVA));
 
-        d.run(() -> at(m1, 38, 1, 45));
+        d.run(() -> {
+            for (BlockPos pos : BlockPos.betweenClosed(p(8, 0, 42), p(24, 3, 54))) {
+                if (!a().getFluidState(pos).isEmpty()) {
+                    put(pos.immutable(), Blocks.AIR);
+                }
+            }
+            m1.player.clearFire();
+            m1.player.setHealth(20);
+            at(m1, 38, 1, 45);
+        });
         d.ticks(5);
         d.check("8. kumar odası: dört çekirdekten yalnız biri çalışır", () -> {
             int ran = 0;
@@ -353,10 +365,29 @@ final class TrapBattle {
         });
         d.run(() -> at(m1, 5, 1, 25));
         d.ticks(80);
+        standUp();
+    }
+
+    /** Örneklerde ölen veya yanan sonraki denemeyi bozmasın. */
+    private void standUp() throws Exception {
+        d.run(() -> {
+            for (Bot bot : List.of(m1, m2)) {
+                if (st(bot).dead()) {
+                    bot.command("kule canlan");
+                }
+                bot.player.clearFire();
+                bot.player.removeAllEffects();
+                bot.player.setHealth(20);
+            }
+            at(m1, 5, 1, 25);
+            at(m2, -5, 1, 25);
+        });
+        d.waitFor("ayakta ve korumasız", 300, () -> st(m1).alive() && st(m1).protection() == 0);
     }
 
     private void balance() throws Exception {
         float[] taken = new float[4];
+        d.note("m1 " + d.get(() -> st(m1).status() + " " + m1.player.getHealth() + " " + st(m1).protection() + ", diken dolum " + core(p(12, 0, 25)).node.charges));
         for (int i = 0; i < 3; i++) {
             int turn = i;
             d.run(() -> {
