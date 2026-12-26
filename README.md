@@ -34,7 +34,8 @@ Her şey **K** tuşundaki menüden yapılır, `/kule` komutu da aynı menüyü a
 4. Kulenizi kurun, savaşta gerekecek eşyayı sandıklara koyun. Yapımdaki envanter savaşa geçmez.
 5. İsterseniz doğma yerinizi (`/kule dogus`) ve başlangıç sandığınızı (`/kule sandik`) durduğunuz yere alın.
 6. Herkes **Hazırım** deyince (`/kule hazir`) 10 saniye sayılır, orta duvar iner, savaş başlar.
-7. Ölen, arkadaşının gözünden izler ve hak varsa menüden canlanır (`/kule canlan`).
+7. Canı biten yere düşer, arkadaşı yanında durup kaldırır. Beklemek istemeyen `/kule vazgec` der. Ölen izler ve hak varsa menüden canlanır (`/kule canlan`).
+   Sırtında esir veya sancak taşıyan bırakmak için `/kule birak`, tuzakta sıkışan `/kule cekil`, savaşı oylamayla durdurmak için `/kule durdur` ve `/kule devam` kullanır.
 8. Bir takım bitince yetkili aynı kulelerle yeni raunt açar (`/kule yeniraunt`) veya arenayı kapatır (`/kule kapat`). Kapatınca herkes eski yerine ve eşyasına döner.
 
 Yapımda 10 dakikada bir kendiliğinden yedek alınır, ayrıca **K** menüsündeki Yedekler sayfasından veya `/kule yedek al` ile elle alınır. Yedekler ve hiç silinmeyen arşiv sunucu klasöründeki `kulesavasi-yedek` içindedir.
