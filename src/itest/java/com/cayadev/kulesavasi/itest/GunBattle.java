@@ -110,6 +110,9 @@ final class GunBattle {
             d.run(() -> bot.command("kule hazir"));
         }
         d.waitFor("silahlı savaş", 700, () -> m().phase() == Phase.BATTLE);
+        for (Bot bot : List.of(k1, k2, m1, m2)) {
+            d.note("silah dağıtımı " + bot.name + ": " + d.get(() -> bot.player.getInventory().getNonEquipmentItems().stream().filter(stack -> !stack.isEmpty()).map(ItemStack::toString).toList()));
+        }
         d.check("herkese tabanca, seçtiği silah ve iki şarjör", () -> has(k1, Gun.PISTOL) && has(k1, Gun.SNIPER) && has(k2, Gun.RIFLE) && has(m1, Gun.SHOTGUN)
                 && List.of(k1, k2, m1, m2).stream().allMatch(bot -> clips(bot) == 2));
         d.run(() -> {
@@ -219,6 +222,7 @@ final class GunBattle {
         d.ticks(12);
         d.check("boş silah hemen dolmaz", () -> GunItem.loaded(k1.player.getMainHandItem()) == 0);
         d.ticks(18);
+        d.note("dolum: " + before + " -> " + d.get(() -> clips(k1) + ", " + GunItem.loaded(k1.player.getMainHandItem())));
         d.check("boş silah bir şarjörle dolar", () -> GunItem.loaded(k1.player.getMainHandItem()) == 12 && clips(k1) == before - 1);
     }
 
@@ -238,6 +242,7 @@ final class GunBattle {
         d.run(() -> ready(k1, Gun.PISTOL, 3, 20));
         d.waitFor("kırmızının kalkanı", 500, () -> shield(k1) == 100);
         int ticks = breakShield(m1, k1, 140);
+        d.note("pompalı " + ticks + " tickte kırdı");
         d.check("pompalı yakında üç isabette kırar", ticks >= 78 && ticks <= 84);
         d.run(() -> {
             ready(k1, Gun.SNIPER, 20, 20);

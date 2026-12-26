@@ -110,7 +110,7 @@ final class LongBattle {
                 }
             }
         });
-        d.check("gömülü zindan kontrolde bulunur", () -> com.cayadev.kulesavasi.game.Scan.team(a(), m(), TeamColor.RED).size() == 1);
+        d.check("gömülü zindan kontrolde bulunur", () -> com.cayadev.kulesavasi.game.Scan.team(a(), m(), TeamColor.RED).stream().anyMatch(found -> found.toString().contains("dungeon_marker")));
         d.run(() -> {
             put(other.getX() + 2, other.getY(), other.getZ(), Blocks.OAK_FENCE_GATE);
             put(other.getX() + 2, other.getY() + 1, other.getZ(), Blocks.AIR);
