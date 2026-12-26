@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.itest;
 
+import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.clone.CloneEntity;
 import com.cayadev.kulesavasi.clone.Clones;
@@ -418,10 +419,13 @@ final class WarBattle {
             CloneEntity clone = clone(k1);
             clone.setHealth(20);
             m1.player.hurtServer(a(), a().damageSources().mobAttack(clone), 0);
+            StringBuilder text = new StringBuilder("klona vuruş: vuran " + st(m2).status() + ", ");
             for (int i = 0; i < 3; i++) {
                 clone.setInvulnerableTime(0);
-                clone.hurtServer(a(), a().damageSources().playerAttack(m2.player), 7);
+                text.append(clone.hurtServer(a(), a().damageSources().playerAttack(m2.player), 7)).append(' ').append(clone.getHealth()).append(", ");
             }
+            KuleSavasi.LOGGER.info("DENEME ölçüm: {}klon {}, hak {} -> {}, öldürme {} -> {}, puan {} -> {}", text, clones(k1).size(), lives, m().team(TeamColor.RED).lives(),
+                    kills, st(m2).stat(Stat.KILLS), points, points(TeamColor.BLUE));
         });
         d.check("üç kılıç vuruşuyla ölür; hak, puan ve öldürme yazılmaz", () -> clones(k1).isEmpty() && st(k1).alive() && m().team(TeamColor.RED).lives() == lives
                 && st(m2).stat(Stat.KILLS) == kills && points(TeamColor.BLUE) <= points + 1);
@@ -430,6 +434,7 @@ final class WarBattle {
 
     private void control() throws Exception {
         d.run(() -> {
+            game().clones().removeAll(Bot.id(k1.name));
             st(k1).cloned(0);
             at(k1, 0, 1, 20);
             at(k2, 6, 1, 6);

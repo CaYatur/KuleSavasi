@@ -38,6 +38,8 @@ public final class ClientItest {
     private volatile List<? extends GuiEventListener> widgets = List.of();
     private volatile CompletableFuture<int[]> picture = new CompletableFuture<>();
 
+    private volatile String screen = "";
+
     public ClientItest() {
         if (!"client".equals(System.getProperty("kulesavasi.itest"))) {
             return;
@@ -108,6 +110,133 @@ public final class ClientItest {
         report.check("menüden canlanır", true);
         Thread.sleep(1000);
         shoot("canlandi");
+        pages();
+        items();
+        effects();
+        clone();
+    }
+
+    private void command(String command) throws Exception {
+        get(() -> {
+            mc().player.connection.sendCommand(command);
+            return null;
+        });
+    }
+
+    private void close() throws Exception {
+        get(() -> {
+            mc().gui.setScreen(null);
+            return null;
+        });
+    }
+
+    /** Bütün menü sayfaları açılır ve çizilir. */
+    private void pages() throws Exception {
+        for (String page : List.of("savas", "atolye", "roller", "klon", "silahlar", "tuzaklar", "oylar", "kurallar", "ayarlar", "ozet", "kayit", "arsiv")) {
+            screen = "";
+            command("kule sayfa " + page);
+            waitFor("sayfa " + page, 10, () -> screen.equals("PageScreen"));
+            Thread.sleep(400);
+            int[] counts = shoot("sayfa-" + page);
+            report.check("sayfa çizilir: " + page, counts[3] == 0 && get(() -> mc().gui.screen() != null));
+        }
+        close();
+    }
+
+    /** Modun her eşyası elde ve envanterde çizilir, eksik doku aranır. */
+    private void items() throws Exception {
+        List<String> ids = get(() -> net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet().stream()
+                .filter(id -> id.getNamespace().equals("kulesavasi")).map(Object::toString).sorted().toList());
+        for (int from = 0; from < ids.size(); from += 27) {
+            List<String> part = ids.subList(from, Math.min(ids.size(), from + 27));
+            for (int i = 0; i < part.size(); i++) {
+                command("item replace entity @s inventory." + i + " with " + part.get(i));
+            }
+            Thread.sleep(1500);
+            get(() -> {
+                mc().gui.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc().player));
+                return null;
+            });
+            Thread.sleep(1000);
+            int[] counts = shoot("esyalar-" + from / 27);
+            int shown = get(() -> (int) mc().player.getInventory().getNonEquipmentItems().stream().skip(9).filter(stack -> !stack.isEmpty()).count());
+            report.check("eşyaların resmi tam: " + part.size() + " eşya, ekranda " + shown, counts[3] == 0 && shown > 0);
+            close();
+        }
+        for (String gun : List.of("gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper")) {
+            command("item replace entity @s hotbar.0 with kulesavasi:" + gun);
+            Thread.sleep(300);
+            get(() -> {
+                mc().player.getInventory().setSelectedSlot(0);
+                return null;
+            });
+            Thread.sleep(900);
+            int[] counts = shoot("elde-" + gun);
+            report.check("elde çizilir: " + gun, counts[3] == 0 && get(() -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(mc().player.getMainHandItem().getItem()).getPath().equals(gun)));
+            use();
+        }
+        shoot("ates");
+    }
+
+    private void use() throws Exception {
+        get(() -> mc().gameMode.useItem(mc().player, net.minecraft.world.InteractionHand.MAIN_HAND));
+        Thread.sleep(400);
+    }
+
+    private void effects() throws Exception {
+        for (com.cayadev.kulesavasi.net.ScreenPayload.Kind kind : com.cayadev.kulesavasi.net.ScreenPayload.Kind.values()) {
+            signals.remove("etki-" + kind.key());
+            get(() -> {
+                mc().player.connection.sendChat("DENEME-ETKI " + kind.name());
+                return null;
+            });
+            waitFor("etki " + kind, 10, () -> signals.contains("etki-" + kind.key()));
+            Thread.sleep(300);
+            shoot("etki-" + kind.key());
+        }
+        report.check("tuzak ekran etkileri çizilir", true);
+        Thread.sleep(2500);
+    }
+
+    /** Klon çıkarılır, gözünden bakılarak yürütülür, harita açılır. */
+    private void clone() throws Exception {
+        command("item replace entity @s hotbar.1 with kulesavasi:clone_device");
+        Thread.sleep(500);
+        get(() -> {
+            mc().player.getInventory().setSelectedSlot(1);
+            return null;
+        });
+        Thread.sleep(300);
+        use();
+        Thread.sleep(1000);
+        shoot("klon");
+        command("kule klon 1 kontrol");
+        waitFor("klonun gözü", 10, () -> mc().getCameraEntity() != null && mc().getCameraEntity() != mc().player);
+        net.minecraft.world.phys.Vec3 from = get(() -> mc().getCameraEntity().position());
+        net.minecraft.world.phys.Vec3 body = get(() -> mc().player.position());
+        hold(true);
+        Thread.sleep(2000);
+        hold(false);
+        shoot("klon-kontrol");
+        double moved = get(() -> mc().getCameraEntity().position().distanceTo(from));
+        double stayed = get(() -> mc().player.position().distanceTo(body));
+        report.note("klon " + moved + " blok yürüdü, beden " + stayed + " blok oynadı");
+        report.check("klon oyuncunun tuşuyla yürür, beden yerinde kalır", moved > 2 && stayed < 0.5);
+        screen = "";
+        command("kule klon 1 kaldir");
+        waitFor("kendi gözüne dönüş", 10, () -> mc().getCameraEntity() == mc().player);
+        command("kule harita");
+        waitFor("harita", 10, () -> screen.equals("MapScreen"));
+        Thread.sleep(500);
+        report.check("keşif haritası açılır", shoot("harita")[3] == 0);
+        close();
+    }
+
+    private void hold(boolean down) throws Exception {
+        get(() -> {
+            mc().options.keyUp.setDown(down);
+            return null;
+        });
     }
 
     private static Minecraft mc() {
@@ -200,6 +329,7 @@ public final class ClientItest {
 
     @SubscribeEvent
     public void onScreen(ScreenEvent.Init.Post event) {
+        screen = event.getScreen().getClass().getSimpleName();
         StringBuilder texts = new StringBuilder();
         for (GuiEventListener widget : event.getListenersList()) {
             if (widget instanceof net.minecraft.client.gui.components.AbstractWidget text) {

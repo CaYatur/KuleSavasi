@@ -64,6 +64,29 @@ jobs:
           grep -q 'Done (' gunluk.log && test -s world/kulesavasi/durum.json && ! grep -q 'Mixin apply.*failed' gunluk.log
 
   # Derlenmeyen kod için ikinci makine açılmasın diye sıradan sonra çalışır.
+  savas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Silahlar, atölye, klon, sekiz takım ve arşiv
+        run: |
+          mkdir -p run/itest
+          echo 'eula=true' > run/itest/eula.txt
+          cp src/itest/server.properties run/itest/
+          timeout 900 ./gradlew runItestServer -Pitest=savas --console=plain > run/savas.log 2>&1 || true
+          grep -E 'KALDI|ölçüm|sonucu' run/savas.log || true
+          grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' run/savas.log | head -160 || true
+          tail -5 run/itest/sonuc.txt || { tail -80 run/savas.log; exit 1; }
+          grep -q '^TAMAM' run/itest/sonuc.txt
+
   istemci:
     needs: derle
     runs-on: ubuntu-latest

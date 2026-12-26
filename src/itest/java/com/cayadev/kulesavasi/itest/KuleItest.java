@@ -48,7 +48,7 @@ public final class KuleItest {
 
     public KuleItest() {
         String part = System.getProperty("kulesavasi.itest", "");
-        if (Set.of("mac", "devam", "istemci").contains(part)) {
+        if (Set.of("mac", "devam", "savas", "istemci").contains(part)) {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
                 d = new Driver(event.getServer());
                 NeoForge.EVENT_BUS.register(d);
@@ -59,6 +59,7 @@ public final class KuleItest {
                 d.start(switch (part) {
                     case "mac" -> driver -> match();
                     case "devam" -> driver -> resume();
+                    case "savas" -> driver -> battles();
                     default -> driver -> client();
                 });
             });
@@ -767,6 +768,18 @@ public final class KuleItest {
         fourTeams();
         new LongBattle(d, k1, k2, m1, m2).run();
         new TrapBattle(d, k1, k2, m1, m2).run();
+    }
+
+    /** Silahlar, atölye ve klon, sekiz takım ve arşiv; kendi dünyasında. */
+    private void battles() throws Exception {
+        d.run(() -> {
+            List.of(k1, k2, m1, m2).forEach(Bot::join);
+            k1.command("kule takim katil kirmizi");
+            k2.command("kule takim katil kirmizi");
+            m1.command("kule takim katil mavi");
+            m2.command("kule takim katil mavi");
+        });
+        d.ticks(5);
         new GunBattle(d, k1, k2, m1, m2).run();
         new WarBattle(d, k1, k2, m1, m2).run();
         new ManyBattle(d, k1, k2, m1, m2).run();
@@ -887,7 +900,14 @@ public final class KuleItest {
             k2.at(guest().getX() + 12, guest().getY(), guest().getZ());
             m1.at(guest().getX() + 0.5, guest().getY(), guest().getZ() - 0.5);
         });
-        d.waitFor("istemci çıksın", 2400, () -> guest() == null);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) -> {
+            if (event.getRawText().startsWith("DENEME-ETKI ")) {
+                com.cayadev.kulesavasi.net.ScreenPayload.Kind kind = com.cayadev.kulesavasi.net.ScreenPayload.Kind.valueOf(event.getRawText().substring(12));
+                com.cayadev.kulesavasi.net.ScreenPayload.send(event.getPlayer(), kind, 30);
+                event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
+            }
+        });
+        d.waitFor("istemci çıksın", 6000, () -> guest() == null);
         d.check("istemci sonuna kadar oynadı", true);
     }
 }
