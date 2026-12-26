@@ -4,20 +4,22 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-1. adım (temel oyun) bitti ve `main` dalında. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+1. adım (temel oyun) ve 2. adım (güvenli yapım) bitti ve `main` dalında, sürüm 0.2.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
-| Kurallar, geometri, maç aşamaları, kayıt dosyası | `core` | Bitti, 37 birim testi geçiyor |
-| Blok kapısı, olaylar | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
-| Arena kurma, oyuncu akışı, sandık, izleme | `game` | Bitti, sahte oyuncularla denendi |
-| Komutlar | `command` | Bitti, sahte oyuncularla denendi |
-| Ekran bilgisi, menü, isimlikler | `client`, `net` | Bitti, gerçek istemciyle denendi |
-| Denemeler | `src/itest` | Sunucuda 79 denetim ve ardından `devam`, istemcide 12 denetim |
+| Kurallar, geometri, maç aşamaları, yasak listesi, oylama, kayıt dosyası | `core` | Bitti, 42 birim testi geçiyor |
+| Blok kapısı, olaylar, yasaklar (`Bans`), hile engeli (`FairPlay`) | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
+| Gizleme (`Veil`): yapımda rakip parçası hiç gitmez, savaşta kapalı bloklar taş gider | `game`, `mixin` | Bitti, sahte oyuncuya giden paketlerle denendi |
+| Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
+| Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
+| Denemeler | `src/itest` | Sunucuda 104 denetim ve ardından `devam` 21, istemcide 12 denetim |
 
-Sonraki iş: `docs/PLAN.md` 27. bölümdeki 2. adım (güvenli yapım). Kendi dalında başlayın.
+Sonraki iş: 3. adım (uzun savaş), `adim-3` dalında sürüyor. Çekirdeği bitti, oyun tarafı yazılıyor.
 
-Bilinen hata yok. Ölçüm: orta arena 3-4 saniyede kuruluyor. 200 TNT aynı anda patlayınca bir kez 0,9 saniyelik takılma oluyor (GitHub makinesinde), sonra düzeliyor.
+Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca bir kez 1 saniyelik takılma oluyor.
+
+Yedeklerin yeri: sunucu klasöründe `kulesavasi-yedek/<dünya>/yedekler` (en çok 100, eskisi silinir) ve `arsiv` (hiç silinmez). İçerik `parcalar` altında ortaktır, aynı parça bir kez saklanır. Biçim sürümlüdür (`Snapshots.Index.version`). 0.1.0'da kalan arenalar ilk açılışta `eski-arena-N` adıyla arşivlenir.
 
 Yalnız gerçek oyuncularla görülebilecekler:
 
@@ -31,6 +33,7 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - `core` Minecraft bilmez. Bütün izin kararları `RuleEngine` içindedir, NeoForge tarafı yalnız sorar.
 - Dünyayı değiştiren her yol sonunda `Level.setBlock` ve `destroyBlock` kapısından geçer (`LevelMixin`, `WorldGuard`). Kapı, işi kimin yaptığını `Context` yığınından öğrenir. Yeni bir eşya veya patlayıcı eklerken sahibini `Context` ile bildirmek yeter.
 - Maçın durumu `GameState` olarak dünya klasöründeki `durum.json` dosyasına yazılır, eskisi `.eski` adıyla durur.
+- `Veil.filter` oyuncuya giden her paketi görür. Rakibin yerini ele veren yeni bir paket eklenirse oraya da yazılır.
 - Oyuncunun maç öncesi eşyası ve yeri `ModAttachments.OUTSIDE` içinde saklanır, maç kapanınca geri verilir.
 - Arena ayrı bir boyuttadır (`kulesavasi:arena`). Her yeni arena bir öncekinin 1024 blok yanına kurulur.
 
@@ -57,6 +60,8 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - Sahte oyuncu (`Bot`) her tick `markClientLoaded` demeli ve ışınlanma paketini yanıtlamalıdır. Yoksa oyun onu hâlâ yüklenen oyuncu sayar ve hiç hasar vermez. Yanıtı paket gönderilirken değil sonraki tick'te verin.
 - Alan sahibinin döktüğü su kendi tamponunda 7 blok yayılır. Sıvı denemelerini birbirinden uzak kurun, yoksa biri ötekini yanıltır.
 - Deneme dünyasını elle değiştirmek için `KuleItest.put` kullanın, doğrudan `setBlock` kapıya takılır.
+- Sahte oyuncunun görüş uzaklığı varsayılan olarak 2 parçadır, `Bot.join` 8 yapar.
+- Tek eşyanın NBT kaydında `count` yazılmaz.
 - `mac` denemesi sunucuyu bilerek `halt` ile öldürür. `devam` ancak ondan sonra çalışır.
 - Oyun penceresi sanal ekranda OpenGL yerine Vulkan ile açılır. Günlükteki GLX, ses ve anlatıcı hataları zararsızdır.
 
