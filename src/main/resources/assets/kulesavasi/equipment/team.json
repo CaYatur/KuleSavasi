@@ -1,0 +1,12 @@
+{
+  "layers": {
+    "humanoid": [
+      { "texture": "kulesavasi:team", "dyeable": { "color_when_undyed": 11908533 } },
+      { "texture": "kulesavasi:team_trim" }
+    ],
+    "humanoid_leggings": [
+      { "texture": "kulesavasi:team", "dyeable": { "color_when_undyed": 11908533 } },
+      { "texture": "kulesavasi:team_trim" }
+    ]
+  }
+}

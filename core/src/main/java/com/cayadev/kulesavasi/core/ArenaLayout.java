@@ -52,27 +52,27 @@ public final class ArenaLayout {
         int minZ;
         int maxZ;
         if (slotCount(s.teams()) == 2) {
-            minZ = -(s.width() / 2);
-            maxZ = minZ + s.width() - 1;
+            minZ = 0;
+            maxZ = s.width() - 1;
         } else {
             int reachZ = s.strip() + s.width();
             minZ = WALL_MIN - reachZ;
             maxZ = WALL_MAX + reachZ;
         }
-        return new Box(WALL_MIN - reachX, s.groundY() - s.underground() + 1, minZ,
+        return new Box(WALL_MIN - reachX, s.groundY() - s.underground(), minZ,
                 WALL_MAX + reachX, s.groundY() + s.outerWall(), maxZ).move(ox, oz);
     }
 
     private static Box[] computeAreas(ArenaSettings s, int ox, int oz) {
-        int bottom = s.groundY() - s.underground() + 1;
+        int bottom = s.groundY() - s.underground();
         int top = s.groundY() + s.outerWall();
         int posX1 = WALL_MAX + s.strip() + 1;
         int posX2 = WALL_MAX + s.strip() + s.length();
         int negX1 = WALL_MIN - s.strip() - s.length();
         int negX2 = WALL_MIN - s.strip() - 1;
         if (slotCount(s.teams()) == 2) {
-            int z1 = -(s.width() / 2);
-            int z2 = z1 + s.width() - 1;
+            int z1 = 0;
+            int z2 = s.width() - 1;
             return new Box[] {
                     new Box(posX1, bottom, z1, posX2, top, z2).move(ox, oz),
                     new Box(negX1, bottom, z1, negX2, top, z2).move(ox, oz),

@@ -1,0 +1,159 @@
+package com.cayadev.kulesavasi.rules;
+
+import com.cayadev.kulesavasi.KuleConfig;
+import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.core.ActionType;
+import com.cayadev.kulesavasi.core.Actor;
+import com.cayadev.kulesavasi.core.Match;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.PlayerState;
+import com.cayadev.kulesavasi.core.Reason;
+import com.cayadev.kulesavasi.core.RuleEngine;
+import com.cayadev.kulesavasi.core.Team;
+import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.Zone;
+import com.cayadev.kulesavasi.core.ZoneType;
+import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.ModAttachments;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Oyundaki yerleri ve kişileri çekirdek kurallara çevirir. Kuralı kendisi yazmaz. */
+public final class WorldGuard {
+    private WorldGuard() {
+    }
+
+    public static boolean isArena(Level level) {
+        return level.dimension() == KuleSavasi.ARENA;
+    }
+
+    /** Bu dünyada denetlenecek bir şey var mı. */
+    public static boolean guarded(Level level) {
+        GameService game = GameService.get();
+        return game != null && level instanceof ServerLevel && (isArena(level) || !game.state().regions().regions().isEmpty());
+    }
+
+    public static Zone zoneAt(Level level, BlockPos pos) {
+        GameService game = GameService.get();
+        if (isArena(level)) {
+            Match match = game.match();
+            return match == null ? Zone.OUTSIDE : match.zoneAt(pos.getX(), pos.getY(), pos.getZ());
+        }
+        return game.state().regions().zoneAt(level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ(), KuleConfig.BUFFER.get());
+    }
+
+    public static Reason check(Level level, BlockPos pos, Actor actor, ActionType action) {
+        Zone zone = zoneAt(level, pos);
+        if (!isArena(level)) {
+            return RuleEngine.checkRegion(actor, action, zone);
+        }
+        Match match = GameService.get().match();
+        Phase phase = match == null ? Phase.LOBBY : match.phase();
+        Reason reason = RuleEngine.checkArena(phase, actor, action, zone);
+        if (reason.allowed() && phase.confined() && actor.kind() != Actor.Kind.SYSTEM && action != ActionType.INTERACT && isKitChest(match, pos)) {
+            return Reason.KIT_CHEST;
+        }
+        return reason;
+    }
+
+    private static boolean isKitChest(Match match, BlockPos pos) {
+        for (PlayerState player : match.players()) {
+            int[] chest = player.kitChest();
+            if (chest != null && chest[0] == pos.getX() && chest[1] == pos.getY() && chest[2] == pos.getZ()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static Actor actorOf(ServerPlayer player) {
+        GameService game = GameService.get();
+        if (isArena(player.level())) {
+            Match match = game.match();
+            PlayerState state = match == null ? null : match.player(player.getUUID());
+            if ((match == null || !match.phase().running()) && player.isCreative() && GameService.isOrganizer(player)) {
+                return Actor.arenaEditor();
+            }
+            return state == null ? Actor.player(null, true) : Actor.player(state.team(), state.alive());
+        }
+        Team team = game.state().roster().teamOf(player.getUUID());
+        return Actor.player(team == null ? null : team.color(), true);
+    }
+
+    /** Varlığın kendi işini yaparken kim sayılacağı. */
+    public static Actor actorOf(Entity entity) {
+        if (entity instanceof ServerPlayer player) {
+            return actorOf(player);
+        }
+        TeamColor team = teamOf(entity);
+        return entity instanceof Projectile ? Actor.projectile(team) : Actor.machine(team);
+    }
+
+    /** Sahibi bilinmiyorsa bulunduğu yerin sahibine bakılır. */
+    public static TeamColor teamOf(Entity entity) {
+        if (entity.hasData(ModAttachments.ORIGIN)) {
+            return entity.getData(ModAttachments.ORIGIN).teamOrNull();
+        }
+        return zoneAt(entity.level(), entity.blockPosition()).owner();
+    }
+
+    public static Actor machineAt(Level level, BlockPos pos) {
+        return Actor.machine(zoneAt(level, pos).owner());
+    }
+
+    /**
+     * Her blok değişikliğinin geçtiği son kapı.
+     *
+     * @return değişiklik yapılabilir mi
+     */
+    public static boolean allowChange(Level level, BlockPos pos, BlockState newState) {
+        if (level.restoringBlockSnapshots || !guarded(level) || !((ServerLevel) level).getServer().isSameThread()) {
+            return true;
+        }
+        Actor actor = Context.current();
+        if (actor.kind() == Actor.Kind.SYSTEM) {
+            return true;
+        }
+        BlockState old = level.getBlockState(pos);
+        // Aynı bloğun açılması, kapanması, güç alması blok koymak sayılmaz.
+        if (old.getBlock() == newState.getBlock() && old.getFluidState().equals(newState.getFluidState())) {
+            return true;
+        }
+        return check(level, pos, actor, actionFor(actor, old, newState)).allowed();
+    }
+
+    private static ActionType actionFor(Actor actor, BlockState old, BlockState next) {
+        if (actor.kind() != Actor.Kind.PLAYER) {
+            return ActionType.CHANGE;
+        }
+        if (old.getBlock() == next.getBlock()) {
+            return next.getFluidState().isEmpty() ? ActionType.FLUID_TAKE : ActionType.FLUID_PLACE;
+        }
+        if (next.isAir()) {
+            return old.getBlock() instanceof LiquidBlock ? ActionType.FLUID_TAKE : ActionType.BREAK;
+        }
+        if (next.getBlock() instanceof LiquidBlock) {
+            return ActionType.FLUID_PLACE;
+        }
+        return next.getBlock() instanceof BaseFireBlock ? ActionType.IGNITE : ActionType.PLACE;
+    }
+
+    /** Oyuncuya engellenen işlemin nedenini gösterir ve kayda yazar. */
+    public static void deny(ServerPlayer player, Reason reason, BlockPos pos) {
+        player.sendOverlayMessage(Component.translatable(reason.key()).withStyle(ChatFormatting.RED));
+        GameService.get().logViolation(player, reason, pos);
+    }
+
+    public static boolean isEnemyGround(Zone zone, TeamColor team) {
+        return (zone.type() == ZoneType.TEAM_AREA || zone.type() == ZoneType.BUFFER) && !zone.ownedBy(team);
+    }
+}

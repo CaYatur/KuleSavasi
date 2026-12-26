@@ -1,0 +1,39 @@
+package com.cayadev.kulesavasi;
+
+import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.ModAttachments;
+import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.net.ModPayloads;
+import com.cayadev.kulesavasi.rules.RuleEvents;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import org.slf4j.Logger;
+
+@Mod(KuleSavasi.ID)
+public final class KuleSavasi {
+    public static final String ID = "kulesavasi";
+    public static final Logger LOGGER = LogUtils.getLogger();
+    /** Arenaların kurulduğu ayrı dünya. */
+    public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, id("arena"));
+
+    public KuleSavasi(IEventBus modBus, ModContainer container) {
+        ModItems.ITEMS.register(modBus);
+        ModAttachments.TYPES.register(modBus);
+        modBus.addListener(ModPayloads::register);
+        container.registerConfig(ModConfig.Type.COMMON, KuleConfig.SPEC, "kulesavasi.toml");
+        NeoForge.EVENT_BUS.register(GameService.class);
+        NeoForge.EVENT_BUS.register(RuleEvents.class);
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(ID, path);
+    }
+}

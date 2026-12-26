@@ -29,7 +29,7 @@ public record Actor(Kind kind, TeamColor team, boolean alive, boolean editor) {
         return new Actor(Kind.PLAYER, team, alive, false);
     }
 
-    public static Actor editor() {
+    public static Actor arenaEditor() {
         return new Actor(Kind.PLAYER, null, true, true);
     }
 

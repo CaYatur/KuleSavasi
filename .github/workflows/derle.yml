@@ -1,0 +1,48 @@
+name: Derle ve dene
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: derle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - name: Kural testleri ve derleme
+        run: ./gradlew :core:test build itestClasses --console=plain --continue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KuleSavasi
+          path: build/libs/*.jar
+          if-no-files-found: error
+      - name: Sunucuda maç denemesi
+        run: |
+          mkdir -p run/itest
+          echo 'eula=true' > run/itest/eula.txt
+          cp src/itest/server.properties run/itest/
+          for part in mac devam; do
+            echo "== $part"
+            rm -f run/itest/sonuc.txt
+            timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true
+            grep -E 'DENEME|ERROR|FATAL|Exception|Mixin|^\s+at com.cayadev' "run/$part.log" | head -120 || true
+            tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
+            grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
+          done

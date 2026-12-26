@@ -1,0 +1,1 @@
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "kulesavasi:item/team_helmet", "layer1": "kulesavasi:item/team_helmet_trim" } }

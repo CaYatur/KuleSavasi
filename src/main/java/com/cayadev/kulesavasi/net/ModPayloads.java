@@ -1,0 +1,83 @@
+package com.cayadev.kulesavasi.net;
+
+import com.cayadev.kulesavasi.core.Match;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.PlayerState;
+import com.cayadev.kulesavasi.core.Team;
+import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.TeamState;
+import com.cayadev.kulesavasi.game.GameService;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class ModPayloads {
+    private static final Map<ServerPlayer, HudPayload> LAST = new WeakHashMap<>();
+
+    private ModPayloads() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
+        registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
+    }
+
+    /** Yalnız değişen bilgi gönderilir. */
+    public static void sendHud(GameService game) {
+        for (ServerPlayer player : game.server().getPlayerList().getPlayers()) {
+            if (!player.connection.hasChannel(HudPayload.TYPE)) {
+                continue;
+            }
+            HudPayload hud = hudFor(game, player);
+            if (!hud.equals(LAST.put(player, hud))) {
+                PacketDistributor.sendToPlayer(player, hud);
+            }
+        }
+    }
+
+    public static void openMenu(GameService game, ServerPlayer player) {
+        if (player.connection.hasChannel(OpenMenuPayload.TYPE)) {
+            sendHud(game);
+            PacketDistributor.sendToPlayer(player, OpenMenuPayload.INSTANCE);
+        }
+    }
+
+    public static HudPayload hudFor(GameService game, ServerPlayer player) {
+        Match match = game.match();
+        UUID id = player.getUUID();
+        boolean organizer = GameService.isOrganizer(player);
+        List<HudPayload.TeamLine> teams = new ArrayList<>();
+        List<UUID> mates = new ArrayList<>();
+        if (match == null || match.phase() == Phase.LOBBY) {
+            for (Team team : game.state().roster().teams()) {
+                teams.add(new HudPayload.TeamLine(team.color(), team.name(), team.members().size(), 0, 0, false, false));
+            }
+            Team own = game.state().roster().teamOf(id);
+            if (own != null) {
+                mates.addAll(own.members().keySet());
+            }
+            return new HudPayload(match != null, match != null && match.arenaReady(), game.buildPercent(), Phase.LOBBY, 1, 0,
+                    own == null ? null : own.color(), false, false, false, false, organizer, teams, mates);
+        }
+        for (TeamState team : match.teams()) {
+            teams.add(new HudPayload.TeamLine(team.color(), team.name(), match.members(team.color()).size(), match.aliveCount(team.color()),
+                    team.lives(), match.teamReady(team.color()), team.eliminated()));
+        }
+        PlayerState state = match.player(id);
+        TeamColor own = state == null ? null : state.team();
+        if (own != null) {
+            for (PlayerState mate : match.members(own)) {
+                mates.add(mate.id());
+            }
+        }
+        return new HudPayload(true, true, game.buildPercent(), match.phase(), match.round(), (match.timer() + 19) / 20, own, state != null,
+                state != null && state.alive(), state != null && state.ready(), match.canRespawn(id), organizer, teams, mates);
+    }
+}
