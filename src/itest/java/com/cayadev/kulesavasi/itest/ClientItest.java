@@ -345,6 +345,9 @@ public final class ClientItest {
                 texts.append(" | ").append(text.getMessage().getString());
             }
         }
+        if ((event.getScreen().getTitle().getString() + texts).contains("kulesavasi.")) {
+            report.check("çevirisi olmayan yazı yok: " + texts, false);
+        }
         report.note("ekran " + event.getScreen().getClass().getSimpleName() + ": " + event.getScreen().getTitle().getString() + texts);
         widgets = event.getScreen().getClass().getSimpleName().equals("KuleScreen") ? List.copyOf(event.getListenersList()) : List.of();
     }
