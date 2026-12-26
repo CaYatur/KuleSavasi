@@ -103,6 +103,15 @@ public class TrapCoreBlockEntity extends BlockEntity {
         lastItems = -1;
     }
 
+    /** Konduğu anda listeye girer; onLoad ancak bir sonraki tick'te gelir. */
+    @Override
+    public void setLevel(net.minecraft.world.level.Level next) {
+        super.setLevel(next);
+        if (next instanceof ServerLevel server && server.getServer().isSameThread()) {
+            Traps.loaded(this);
+        }
+    }
+
     @Override
     public void onLoad() {
         super.onLoad();
