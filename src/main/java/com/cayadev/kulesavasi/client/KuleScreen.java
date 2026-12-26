@@ -32,14 +32,15 @@ final class KuleScreen extends Screen {
         List<Entry[]> rows = rows(shown);
         int width = Math.min(300, this.width - 20);
         int left = (this.width - width) / 2;
-        int step = Math.min(24, Math.max(20, (this.height - 60) / Math.max(1, rows.size())));
-        int top = Math.max(40, (this.height - rows.size() * step) / 2);
+        // Kalabalık menü küçük ekrana da sığar.
+        int step = Math.clamp((this.height - 34) / Math.max(1, rows.size()), 15, 24);
+        int top = Math.max(30, (this.height - rows.size() * step) / 2);
         heading = top - 26;
         for (Entry[] row : rows) {
             int each = (width - (row.length - 1) * 4) / row.length;
             for (int i = 0; i < row.length; i++) {
                 Entry entry = row[i];
-                Button button = Button.builder(entry.label(), ignored -> entry.action().run()).bounds(left + i * (each + 4), top, each, 20).build();
+                Button button = Button.builder(entry.label(), ignored -> entry.action().run()).bounds(left + i * (each + 4), top, each, Math.min(20, step - 1)).build();
                 button.active = entry.enabled();
                 addRenderableWidget(button);
             }
@@ -105,9 +106,14 @@ final class KuleScreen extends Screen {
     }
 
     private void lobby(HudPayload hud, List<Entry[]> rows) {
+        List<Entry> joins = new ArrayList<>();
         for (HudPayload.TeamLine team : hud.teams()) {
             Component label = Component.translatable("kulesavasi.menu.join", Component.literal(team.name()).withColor(team.color().rgb()), team.members());
-            rows.add(row(new Entry(label, () -> command("takim katil " + team.color().key()), team.color() != hud.own())));
+            joins.add(new Entry(label, () -> command("takim katil " + team.color().key()), team.color() != hud.own()));
+        }
+        int side = joins.size() > 4 ? 2 : 1;
+        for (int i = 0; i < joins.size(); i += side) {
+            rows.add(joins.subList(i, Math.min(joins.size(), i + side)).toArray(Entry[]::new));
         }
         if (hud.own() != null) {
             rows.add(row(send("kulesavasi.menu.leave", "takim ayril", false)));
