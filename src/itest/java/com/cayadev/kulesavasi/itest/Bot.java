@@ -1,0 +1,144 @@
+package com.cayadev.kulesavasi.itest;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.nio.charset.StandardCharsets;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import org.jspecify.annotations.Nullable;
+
+/** Ağın öbür ucunda kimse olmayan gerçek bir sunucu oyuncusu. */
+final class Bot {
+    final String name;
+    final GameProfile profile;
+    private final MinecraftServer server;
+    private Connection connection;
+    ServerPlayer player;
+
+    Bot(MinecraftServer server, String name) {
+        this.server = server;
+        this.name = name;
+        this.profile = new GameProfile(id(name), name);
+    }
+
+    static UUID id(String name) {
+        return UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Oyunun giriş sırasını izler: kayıt okunur, oyuncu kaldığı dünyaya konur. */
+    void join() {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        Optional<CompoundTag> saved = server.getPlayerList().loadPlayerData(new NameAndId(profile));
+        ServerLevel level = saved.flatMap(tag -> tag.getString("Dimension"))
+                .map(text -> server.getLevel(ResourceKey.create(Registries.DIMENSION, Identifier.parse(text)))).orElse(server.overworld());
+        ServerPlayer fresh = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        if (saved.isPresent()) {
+            ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), saved.get());
+            fresh.load(input);
+        } else {
+            BlockPos spawn = level.getRespawnData().pos();
+            fresh.snapTo(Vec3.atBottomCenterOf(spawn).add(0, 1, 0), 0, 0);
+        }
+        player = fresh;
+        connection = new Connection(PacketFlow.SERVERBOUND) {
+            @Override
+            public boolean isMemoryConnection() {
+                return true;
+            }
+
+            @Override
+            public void tick() {
+                super.tick();
+                fresh.resetLastActionTime();
+            }
+
+            @Override
+            public void send(Packet<?> packet, @Nullable ChannelFutureListener listener, boolean flush) {
+                if (packet instanceof ClientboundKeepAlivePacket alive && fresh.connection != null) {
+                    fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
+                }
+            }
+        };
+        new EmbeddedChannel(connection);
+        NetworkRegistry.configureMockConnection(connection);
+        server.getPlayerList().placeNewPlayer(connection, fresh, cookie);
+        server.getConnection().getConnections().add(connection);
+        fresh.connection.markClientLoaded();
+    }
+
+    void leave() {
+        player.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(Component.literal("deneme")));
+        server.getConnection().getConnections().remove(connection);
+        player = null;
+    }
+
+    void command(String command) {
+        server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+    }
+
+    /** Oyuncuyu yürüyerek gitmiş gibi yerleştirir. */
+    void at(double x, double y, double z) {
+        player.setPos(x + 0.5, y, z + 0.5);
+        player.setDeltaMovement(Vec3.ZERO);
+    }
+
+    void hold(Item item) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+    }
+
+    boolean breaks(BlockPos pos) {
+        var before = player.level().getBlockState(pos);
+        player.gameMode.destroyBlock(pos);
+        return player.level().getBlockState(pos) != before;
+    }
+
+    /** Eldekini verilen bloğun yüzüne kullanır. */
+    InteractionResult use(BlockPos pos, Direction face) {
+        ItemStack stack = player.getMainHandItem();
+        Vec3 hit = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getUnitVec3i()).scale(0.5));
+        return player.gameMode.useItemOn(player, player.level(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, pos, false));
+    }
+
+    /** Altındaki bloğun üstüne koymayı dener; blok gerçekten oluştuysa true. */
+    boolean places(Item item, BlockPos target) {
+        hold(item);
+        var before = player.level().getBlockState(target);
+        use(target.below(), Direction.UP);
+        return player.level().getBlockState(target) != before;
+    }
+
+    /** Baktığı yere eşya kullanır (kova gibi). */
+    void useLooking(Item item, BlockPos target) {
+        hold(item);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(target));
+        player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+}

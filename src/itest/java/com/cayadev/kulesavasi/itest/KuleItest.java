@@ -1,0 +1,582 @@
+package com.cayadev.kulesavasi.itest;
+
+import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.core.Match;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.game.ModAttachments;
+import com.cayadev.kulesavasi.item.ModItems;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.Team;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+/** Sahte oyuncularla baştan sona maç: "mac" yarıda çöker, "devam" kaldığı yerden sürdürür. */
+@Mod("kulesavasi_itest")
+public final class KuleItest {
+    private static final int G = 40;
+
+    private Driver d;
+    private Bot k1;
+    private Bot k2;
+    private Bot m1;
+    private Bot m2;
+
+    public KuleItest() {
+        String part = System.getProperty("kulesavasi.itest", "");
+        if (part.equals("mac") || part.equals("devam")) {
+            NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+                d = new Driver(event.getServer());
+                NeoForge.EVENT_BUS.register(d);
+                k1 = new Bot(event.getServer(), "kirmizi1");
+                k2 = new Bot(event.getServer(), "kirmizi2");
+                m1 = new Bot(event.getServer(), "mavi1");
+                m2 = new Bot(event.getServer(), "mavi2");
+                d.start(part.equals("mac") ? driver -> match() : driver -> resume());
+            });
+        }
+    }
+
+    private Match m() {
+        return GameService.get().match();
+    }
+
+    private ServerLevel a() {
+        return GameService.get().arena();
+    }
+
+    private Block block(int x, int y, int z) {
+        return a().getBlockState(new BlockPos(x, y, z)).getBlock();
+    }
+
+    /** Kurallara takılmadan blok koyar. */
+    private void put(int x, int y, int z, BlockState state) {
+        com.cayadev.kulesavasi.rules.Context.asSystem(() -> a().setBlockAndUpdate(new BlockPos(x, y, z), state));
+    }
+
+    private static BlockPos p(int x, int y, int z) {
+        return new BlockPos(x, y, z);
+    }
+
+    private void match() throws Exception {
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(Bot::join));
+        d.ticks(5);
+        d.run(() -> {
+            k1.player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 7));
+            k1.command("kule arena kur 2");
+        });
+        d.check("yetkisiz oyuncu arena kuramaz", () -> m() == null);
+        d.run(() -> {
+            k1.command("kule takim katil kirmizi");
+            k2.command("kule takim katil red");
+            m1.command("kule takim katil mavi");
+            m2.command("kule takim katil mavi");
+        });
+        d.check("takımlar dolu", () -> GameService.get().state().roster().find("mavi").members().size() == 2);
+
+        d.slowest = 0;
+        long started = System.nanoTime();
+        d.console("kule arena kur 2 orta");
+        d.waitFor("arena", 2400, () -> m() != null && m().arenaReady());
+        d.note("arena " + (System.nanoTime() - started) / 1_000_000 + " ms'de kuruldu, en uzun tick " + d.slowest / 1_000_000 + " ms");
+        d.check("arena geometrisi", () -> block(67, 104, 40) == Blocks.BEDROCK && block(-68, -60, -1) == Blocks.BEDROCK && block(30, 104, 83) == Blocks.BEDROCK
+                && block(0, 136, 82) == Blocks.REINFORCED_DEEPSLATE && block(-1, 41, 0) == Blocks.REINFORCED_DEEPSLATE && block(1, 41, 10) == Blocks.AIR
+                && block(30, G, 30) == Blocks.GRASS_BLOCK && block(30, -60, 30) == Blocks.STONE && block(30, -61, 30) == Blocks.BEDROCK
+                && block(16, G, 40) == Blocks.CONCRETE.red() && block(-17, G, 40) == Blocks.CONCRETE.blue());
+
+        d.run(() -> k1.command("kule basla"));
+        d.check("yetkisiz oyuncu başlatamaz", () -> m().phase() == Phase.LOBBY);
+        d.console("kule basla");
+        d.ticks(3);
+        d.check("yapım başladı", () -> m().phase() == Phase.BUILD);
+        d.check("oyuncular kendi alanında, yaratıcı modda, eşyasız", () -> k1.player.level() == a() && k1.player.isCreative() && k1.player.getX() > 16
+                && m1.player.getX() < -17 && k1.player.getInventory().isEmpty() && k1.player.hasData(ModAttachments.OUTSIDE));
+        buildRules();
+        toBattle();
+        battleRules();
+        fight();
+        secondRound();
+        explosions();
+
+        // Çökmeden önceki durum
+        d.run(() -> {
+            k1.at(30, G + 1, 30);
+            k1.player.getInventory().setItem(5, new ItemStack(Items.EMERALD, 11));
+            k1.player.setHealth(13);
+            m1.player.hurtServer(a(), a().damageSources().playerAttack(k1.player), 1000);
+        });
+        d.ticks(3);
+        d.check("çökmeden önce mavi1 ölü", () -> !m().player(Bot.id("mavi1")).alive());
+        d.run(() -> d.server.saveEverything(true, true, true));
+        d.finish(true);
+    }
+
+    private void buildRules() throws Exception {
+        d.run(() -> {
+            k1.at(20, G + 1, 40);
+            m1.at(-20, G + 1, 40);
+        });
+        d.check("kendi alanına koyar", () -> k1.places(Items.STONE, p(18, G + 1, 40)));
+        d.check("kendi alanında kırar", () -> k1.breaks(p(18, G + 1, 40)));
+        d.check("yapımda şeride koyamaz", () -> !k1.places(Items.STONE, p(15, G + 1, 40)));
+        d.check("yapımda şeridi kazamaz", () -> !k1.breaks(p(15, G, 40)));
+        d.check("orta duvarı kıramaz", () -> !k1.breaks(p(0, G + 1, 40)));
+        d.check("dış duvarı kıramaz", () -> !k1.breaks(p(67, G + 1, 40)));
+        d.check("tabanı kıramaz", () -> !k1.breaks(p(30, -61, 40)));
+        d.check("en üst sıraya koyar, üstüne koyamaz", () -> {
+            put(20, 103, 40, Blocks.STONE.defaultBlockState());
+            return k1.places(Items.STONE, p(20, 104, 40)) && !k1.places(Items.STONE, p(20, 105, 40));
+        });
+        d.check("başlangıç sandığı yapımda kırılmaz", () -> {
+            int[] c = m().player(k1.player.getUUID()).kitChest();
+            return block(c[0], c[1], c[2]) == Blocks.CHEST && !k1.breaks(p(c[0], c[1], c[2])) && block(c[0], c[1], c[2]) == Blocks.CHEST;
+        });
+        for (int[] spot : new int[][] {{-30, G + 1, 40}, {10, G + 1, 40}, {10, 0, 40}, {30, 132, 40}, {30, G + 1, -5}}) {
+            d.run(() -> k1.at(20, G + 1, 40));
+            d.ticks(2);
+            d.run(() -> k1.at(spot[0], spot[1], spot[2]));
+            d.ticks(2);
+            d.check("yapımda sınırı geçen geri alınır " + spot[0] + "," + spot[1] + "," + spot[2],
+                    () -> Math.abs(k1.player.getX() - 20.5) < 1 && Math.abs(k1.player.getZ() - 40.5) < 1);
+        }
+        // Su kendi alanından çıkmaz
+        d.run(() -> put(17, G + 1, 60, Blocks.WATER.defaultBlockState()));
+        // Piston şeride itemez
+        d.run(() -> {
+            put(17, G + 1, 50, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
+            put(16, G + 1, 50, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(18, G + 1, 50, Blocks.REDSTONE_BLOCK.defaultBlockState());
+        });
+        // TNT yalnız kendi alanını kırar
+        d.run(() -> tnt(k1, 16.5, G + 1, 70.5, 10));
+        d.ticks(60);
+        d.check("yapımda su şeride akmaz", () -> block(16, G + 1, 60) == Blocks.WATER && block(15, G + 1, 60) == Blocks.AIR);
+        d.check("yapımda piston şeride itmez", () -> block(16, G + 1, 50) == Blocks.GOLD_BLOCK && block(15, G + 1, 50) == Blocks.AIR);
+        d.check("yapımda TNT yalnız kendi alanını kırar", () -> block(17, G, 70) == Blocks.AIR && block(15, G, 70) == Blocks.GRASS_BLOCK && block(14, G, 70) == Blocks.GRASS_BLOCK);
+        d.run(() -> {
+            k1.at(40, G + 1, 20);
+            k1.command("kule sandik");
+            k1.command("kule dogus");
+        });
+        d.check("sandık taşınır, eskisi kalkar", () -> block(40, G + 1, 20) == Blocks.CHEST);
+        d.check("doğma yeri seçilir", () -> m().team(TeamColor.RED).spawn()[0] == 40);
+    }
+
+    private void toBattle() throws Exception {
+        d.run(() -> List.of(k1, k2, m1).forEach(bot -> bot.command("kule hazir")));
+        d.check("bir kişi eksikken başlamaz", () -> m().phase() == Phase.BUILD);
+        d.run(() -> m2.command("kule hazir"));
+        d.check("herkes hazır, geri sayım", () -> m().phase() == Phase.COUNTDOWN);
+        d.ticks(20);
+        d.run(() -> m2.command("kule hazir iptal"));
+        d.check("vazgeçince yapım sürer", () -> m().phase() == Phase.BUILD);
+        d.run(() -> {
+            k1.hold(Items.NETHERITE_SWORD);
+            m2.command("kule hazir");
+        });
+        d.waitFor("savaş", 500, () -> m().phase() == Phase.BATTLE);
+        d.check("orta duvar tamamen indi", () -> {
+            for (int y = 41; y <= 136; y++) {
+                for (int z = 0; z <= 82; z++) {
+                    if (block(0, y, z) != Blocks.AIR || block(-1, y, z) != Blocks.AIR) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        });
+    }
+
+    private void battleRules() throws Exception {
+        d.check("savaşta hayatta kalma modu ve boş envanter", () -> k1.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && k1.player.getInventory().isEmpty());
+        d.check("seçilen yerde, sandığın üstünde doğar", () -> k1.player.distanceToSqr(40.5, G + 2, 20.5) < 4);
+        d.check("sandık dolu", () -> {
+            int[] c = m().player(k1.player.getUUID()).kitChest();
+            if (!(a().getBlockEntity(p(c[0], c[1], c[2])) instanceof ChestBlockEntity chest)) {
+                return false;
+            }
+            int apples = 0;
+            int helmets = 0;
+            for (int i = 0; i < 27; i++) {
+                ItemStack stack = chest.getItem(i);
+                if (stack.isEmpty()) {
+                    return false;
+                }
+                apples += stack.is(Items.GOLDEN_APPLE) ? stack.getCount() : 0;
+                helmets += stack.is(ModItems.HELMET.get()) && stack.get(DataComponents.DYED_COLOR).rgb() == TeamColor.RED.rgb() ? 1 : 0;
+            }
+            return apples == 192 && helmets == 2;
+        });
+        d.check("takım seti elmasla aynı dayanıklılıkta", () -> new ItemStack(ModItems.CHESTPLATE.get()).getMaxDamage() == new ItemStack(Items.DIAMOND_CHESTPLATE).getMaxDamage());
+        d.run(() -> {
+            ItemStack stolen = new ItemStack(ModItems.CHESTPLATE.get());
+            ModItems.paint(stolen, TeamColor.BLUE);
+            k1.player.setItemSlot(EquipmentSlot.CHEST, stolen);
+        });
+        d.ticks(2);
+        d.check("rakip seti giyince kendi rengine döner", () -> k1.player.getItemBySlot(EquipmentSlot.CHEST).get(DataComponents.DYED_COLOR).rgb() == TeamColor.RED.rgb());
+        d.check("isimler yalnız kendi takımına görünür", () -> k1.player.getTeam() != null && k1.player.getTeam().getNameTagVisibility() == Team.Visibility.HIDE_FOR_OTHER_TEAMS
+                && k1.player.getTeam() == k2.player.getTeam() && k1.player.getTeam() != m1.player.getTeam());
+
+        d.run(() -> {
+            put(-17, G + 1, 40, Blocks.STONE.defaultBlockState());
+            put(-18, G + 1, 42, Blocks.CHEST.defaultBlockState());
+            put(-18, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            put(-18, G + 1, 46, Blocks.TNT.defaultBlockState());
+            put(-18, G + 1, 47, Blocks.LAVA.defaultBlockState());
+            k1.at(-13, G + 1, 44);
+            k1.player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        });
+        d.check("dördüncü bloğa köprü kurar", () -> k1.places(Items.STONE, p(-13, G + 1, 41)));
+        d.check("tampona koyamaz", () -> !k1.places(Items.STONE, p(-14, G + 1, 41)) && !k1.places(Items.STONE, p(-16, G + 1, 41)));
+        d.check("tamponu kazamaz", () -> !k1.breaks(p(-14, G, 41)));
+        d.check("rakip alana koyamaz", () -> !k1.places(Items.STONE, p(-17, G + 1, 41)));
+        d.check("rakip bloğu kıramaz", () -> !k1.breaks(p(-17, G + 1, 40)));
+        d.check("şeritte kazar", () -> k1.breaks(p(-13, G, 43)));
+        d.check("kendi tamponuna sahibi koyar", () -> {
+            m1.at(-18, G + 1, 41);
+            return m1.places(Items.STONE, p(-15, G + 1, 41)) && m1.breaks(p(-15, G + 1, 41));
+        });
+        d.check("rakip sandığı açar", () -> {
+            k1.at(-16, G + 1, 42);
+            k1.hold(Items.STONE);
+            k1.use(p(-18, G + 1, 42), Direction.UP);
+            boolean open = k1.player.containerMenu instanceof ChestMenu;
+            k1.player.closeContainer();
+            return open && block(-18, G + 2, 42) == Blocks.AIR;
+        });
+        d.check("rakip şalteri çevirir", () -> {
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            k1.use(p(-18, G + 1, 44), Direction.UP);
+            return a().getBlockState(p(-18, G + 1, 44)).getValue(LeverBlock.POWERED);
+        });
+        d.check("rakip alanda çakmak TNT yakmaz", () -> {
+            k1.hold(Items.FLINT_AND_STEEL);
+            k1.use(p(-18, G + 1, 46), Direction.UP);
+            return block(-18, G + 1, 46) == Blocks.TNT && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-18, G, 46)).inflate(5)).isEmpty();
+        });
+        d.check("rakip alanda çakmak ateş yakmaz", () -> {
+            k1.use(p(-17, G, 39), Direction.UP);
+            return block(-17, G + 1, 39) == Blocks.AIR;
+        });
+        d.check("rakip alana su dökülmez", () -> {
+            k1.at(-15, G + 1, 38);
+            k1.useLooking(Items.WATER_BUCKET, p(-17, G, 38));
+            return block(-17, G + 1, 38) == Blocks.AIR && k1.player.getMainHandItem().is(Items.WATER_BUCKET);
+        });
+        d.check("rakip alandan boş kovayla lav alınır", () -> {
+            k1.at(-16, G + 1, 47);
+            k1.useLooking(Items.BUCKET, p(-18, G + 1, 47));
+            return block(-18, G + 1, 47) == Blocks.AIR && k1.player.getMainHandItem().is(Items.LAVA_BUCKET);
+        });
+        // Düzenekler
+        d.run(() -> {
+            put(-13, G + 1, 10, Blocks.WATER.defaultBlockState());
+            put(-14, G + 1, 10, Blocks.AIR.defaultBlockState());
+            put(-14, G + 1, 11, Blocks.TORCH.defaultBlockState());
+            put(-12, G + 1, 20, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
+            put(-13, G + 1, 20, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(-11, G + 1, 20, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            put(-17, G + 1, 25, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+            put(-16, G + 1, 25, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(-18, G + 1, 25, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            for (int[] spot : new int[][] {{-13, 30}, {-17, 33}}) {
+                put(spot[0], G + 1, spot[1], Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, spot[0] == -13 ? Direction.WEST : Direction.EAST));
+                ((DispenserBlockEntity) a().getBlockEntity(p(spot[0], G + 1, spot[1]))).setItem(0, new ItemStack(Items.WATER_BUCKET));
+                put(spot[0], G + 2, spot[1], Blocks.REDSTONE_BLOCK.defaultBlockState());
+            }
+        });
+        d.ticks(60);
+        d.check("şeritteki su tampona akmaz", () -> block(-12, G + 1, 10) == Blocks.WATER && block(-14, G + 1, 10) == Blocks.AIR && block(-14, G + 1, 11) == Blocks.TORCH);
+        d.check("şeritteki piston tampona itmez", () -> block(-13, G + 1, 20) == Blocks.GOLD_BLOCK && block(-14, G + 1, 20) == Blocks.AIR);
+        d.check("sahibin pistonu kendi tamponuna iter", () -> block(-15, G + 1, 25) == Blocks.GOLD_BLOCK);
+        d.check("şeritteki fırlatıcı tampona su dökmez", () -> block(-14, G + 1, 30) == Blocks.AIR);
+        d.check("sahibin fırlatıcısı kendi tamponuna döker", () -> block(-16, G + 1, 33) == Blocks.WATER);
+        // Rakibin çevirdiği şalter, alan sahibinin redstone'unu çalıştırır ve TNT çoğalmaz
+        d.run(() -> {
+            put(-19, G + 1, 44, Blocks.TNT.defaultBlockState());
+            put(-18, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            k1.at(-16, G + 1, 44);
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            k1.use(p(-18, G + 1, 44), Direction.UP);
+        });
+        d.check("şalterle yanan TNT bir tane ve blok kalkar", () -> block(-19, G + 1, 44) == Blocks.AIR
+                && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-19, G, 44)).inflate(6)).size() == 1);
+        d.run(() -> {
+            a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-19, G, 44)).inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+            k1.at(20, G + 1, 20);
+            // Uzaktan etki
+            for (int y = 1; y <= 3; y++) {
+                for (int z = 58; z <= 62; z++) {
+                    put(-20, G + y, z, Blocks.STONE_BRICKS.defaultBlockState());
+                    put(-22, G + y, z, Blocks.OBSIDIAN.defaultBlockState());
+                }
+            }
+            tnt(k1, -18.5, G + 1, 60.5, 20);
+        });
+        d.ticks(30);
+        d.check("dışarıdan atılan TNT rakip kuleyi kırar, obsidyeni kırmaz", () -> block(-20, G + 1, 60) == Blocks.AIR && block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.run(() -> k1.at(68, G + 70, 40));
+        d.ticks(2);
+        d.check("dış duvarın üstüne çıkan geri alınır", () -> k1.player.getX() < 67);
+    }
+
+    private void tnt(Bot owner, double x, double y, double z, int fuse) {
+        PrimedTnt tnt = new PrimedTnt(a(), x, y, z, owner.player);
+        tnt.setDeltaMovement(Vec3.ZERO);
+        tnt.setFuse(fuse);
+        a().addFreshEntity(tnt);
+    }
+
+    private void hit(Bot attacker, Bot victim, float amount) {
+        victim.player.invulnerableTime = 0;
+        victim.player.hurtServer(a(), a().damageSources().playerAttack(attacker.player), amount);
+    }
+
+    private void fight() throws Exception {
+        d.run(() -> {
+            k1.at(5, G + 1, 60);
+            k2.at(6, G + 1, 60);
+            m1.at(4, G + 1, 60);
+            m2.at(3, G + 1, 60);
+        });
+        d.ticks(2);
+        d.check("takım arkadaşına hasar geçmez", () -> {
+            float before = k1.player.getHealth();
+            hit(k2, k1, 4);
+            return k1.player.getHealth() == before;
+        });
+        d.check("rakibe hasar geçer", () -> {
+            float before = m1.player.getHealth();
+            hit(k1, m1, 4);
+            return m1.player.getHealth() < before;
+        });
+        int lives = d.get(() -> m().team(TeamColor.BLUE).lives());
+        d.check("hak sayısı kalabalık takımın üç katı", lives == 6);
+        d.run(() -> {
+            m1.player.getInventory().setItem(4, new ItemStack(Items.GOLD_INGOT, 5));
+            m1.player.getInventory().setItem(EquipmentSlot.HEAD.getIndex(36), new ItemStack(Items.LEATHER_HELMET));
+            hit(k1, m1, 1000);
+        });
+        d.ticks(3);
+        d.check("ölen izleyici olur, eşyası üstünde kalır, öldürme yazılır", () -> !m().player(m1.player.getUUID()).alive() && m1.player.isSpectator()
+                && m1.player.getInventory().getItem(4).is(Items.GOLD_INGOT) && m().player(k1.player.getUUID()).kills() == 1);
+        d.check("arkadaşının gözünden bakar", () -> m1.player.getCamera() == m2.player);
+        d.run(() -> m1.player.setCamera(k1.player));
+        d.ticks(2);
+        d.check("rakibi izleyemez", () -> m1.player.getCamera() == m2.player);
+        d.run(() -> {
+            m1.player.setCamera(m1.player);
+            m1.at(40, G + 5, 40);
+        });
+        d.ticks(3);
+        d.check("serbest kamera yok", () -> m1.player.getCamera() == m2.player && m1.player.distanceTo(m2.player) < 3);
+        d.check("ölü blok koyamaz", () -> !m1.places(Items.STONE, p(5, G + 1, 65)));
+        d.run(() -> m1.command("kule canlan"));
+        d.ticks(2);
+        d.check("canlanınca kendi alanında, eşyasıyla, bir hak azalır", () -> m1.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && m1.player.getX() < -17
+                && m1.player.getInventory().getItem(4).is(Items.GOLD_INGOT) && m().team(TeamColor.BLUE).lives() == lives - 1 && m1.player.getCamera() == m1.player);
+        d.check("canlanan korunur", () -> {
+            float before = m1.player.getHealth();
+            hit(k1, m1, 6);
+            return m1.player.getHealth() == before;
+        });
+        // Çıkma ve dönme
+        d.run(() -> {
+            k2.at(8, G + 1, 65);
+            k2.player.getInventory().setItem(7, new ItemStack(Items.APPLE, 9));
+            k2.player.setHealth(11);
+        });
+        d.ticks(2);
+        d.run(k2::leave);
+        d.ticks(5);
+        d.run(k2::join);
+        d.ticks(2);
+        d.check("dönen aynı yerde, aynı can ve eşyayla", () -> k2.player.level() == a() && k2.player.distanceToSqr(8.5, G + 1, 65.5) < 1
+                && Math.abs(k2.player.getHealth() - 11) < 1.5 && k2.player.getInventory().getItem(7).getCount() == 9
+                && k2.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL);
+        d.run(() -> {
+            k2.leave();
+            put(8, G + 1, 65, Blocks.STONE.defaultBlockState());
+            put(8, G + 2, 65, Blocks.STONE.defaultBlockState());
+            k2.join();
+        });
+        d.ticks(2);
+        d.check("yeri doluysa kendi üssünde başlar", () -> k2.player.getX() > 16);
+        // Hakları bitir
+        d.run(m2::leave);
+        for (int i = 0; i < 20 && d.get(() -> m().team(TeamColor.BLUE).lives()) > 0; i++) {
+            d.waitFor("koruma bitsin", 200, () -> m().player(m1.player.getUUID()).protection() == 0);
+            d.run(() -> {
+                hit(k1, m1, 1000);
+                m1.command("kule canlan");
+            });
+        }
+        d.waitFor("koruma bitsin", 200, () -> m().player(m1.player.getUUID()).protection() == 0);
+        d.run(() -> hit(k1, m1, 1000));
+        d.ticks(3);
+        d.check("hak bitince canlanılamaz", () -> {
+            m1.command("kule canlan");
+            return !m().player(m1.player.getUUID()).alive();
+        });
+        d.check("arkadaşı yokken kendi üssünde sabit", () -> m1.player.getCamera() == m1.player && m1.player.getX() < -17);
+        d.run(() -> m1.at(40, G + 5, 40));
+        d.ticks(2);
+        d.check("üsten uzaklaşamaz", () -> m1.player.getX() < -17);
+        d.check("son yaşayanı çevrimdışı takım elenmez", () -> m().phase() == Phase.BATTLE);
+        d.run(m2::join);
+        d.ticks(70);
+        d.run(() -> hit(k1, m2, 1000));
+        d.ticks(3);
+        d.check("maç biter, kırmızı kazanır", () -> m().phase() == Phase.ENDED && m().winner() == TeamColor.RED);
+        d.check("maç bitince kimse izleyici kalmaz", () -> !m1.player.isSpectator() && !m2.player.isSpectator());
+    }
+
+    private void secondRound() throws Exception {
+        d.run(() -> k1.player.getInventory().setItem(8, new ItemStack(Items.IRON_INGOT, 3)));
+        d.console("kule yeniraunt");
+        d.waitFor("duvar geri", 1200, () -> !m().wallDown());
+        d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, 100, 40) == Blocks.REINFORCED_DEEPSLATE
+                && k1.player.isCreative() && k1.player.getInventory().isEmpty() && k1.player.getX() > 16);
+        d.check("kule yerinde kalır", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
+        d.waitFor("ikinci savaş", 500, () -> m().phase() == Phase.BATTLE);
+        d.check("savaş eşyası geri gelir", () -> k1.player.getInventory().getItem(8).is(Items.IRON_INGOT));
+    }
+
+    private void explosions() throws Exception {
+        d.run(() -> {
+            for (int x = -40; x < -30; x++) {
+                for (int z = 5; z < 15; z++) {
+                    for (int y = 1; y <= 20; y++) {
+                        put(x, G + y, z, Blocks.STONE_BRICKS.defaultBlockState());
+                    }
+                }
+            }
+            for (Bot bot : List.of(k1, k2, m1, m2)) {
+                bot.at(bot == k1 || bot == k2 ? 60 : -60, G + 1, 75);
+            }
+        });
+        d.ticks(40);
+        d.slowest = 0;
+        d.spent = 0;
+        d.run(() -> {
+            for (int i = 0; i < 200; i++) {
+                tnt(k1, -40.5 + i % 10, G + 21 + i / 100, 5.5 + i / 10 % 10, 20);
+            }
+        });
+        d.ticks(60);
+        d.note("200 TNT aynı anda: en uzun tick " + d.slowest / 1_000_000 + " ms, 60 tick ortalaması " + d.spent / 60 / 1_000_000 + " ms");
+        d.check("200 TNT'den sonra sunucu ayakta", () -> m().phase() == Phase.BATTLE);
+    }
+
+    // --- Çökmeden sonra
+
+    private void resume() throws Exception {
+        d.ticks(5);
+        d.check("maç çökmeden sonra kaldığı yerde", () -> m() != null && m().phase() == Phase.BATTLE && m().round() == 2 && !m().player(Bot.id("mavi1")).alive());
+        d.check("orta duvar inik kaldı", () -> block(0, 60, 40) == Blocks.AIR);
+        d.check("kule çökmeden sonra yerinde", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(Bot::join));
+        d.ticks(3);
+        d.check("oyuncu aynı yerde, aynı can ve eşyayla", () -> k1.player.level() == a() && k1.player.distanceToSqr(30.5, G + 1, 30.5) < 2
+                && Math.abs(k1.player.getHealth() - 13) < 1.5 && k1.player.getInventory().getItem(5).getCount() == 11);
+        d.check("ölü oyuncu izlemeye döner", () -> m1.player.isSpectator() && m1.player.getCamera() == m2.player);
+        d.run(() -> k1.command("kule bitir"));
+        d.check("yetkisiz oyuncu maçı bitiremez", () -> m().phase() == Phase.BATTLE);
+        d.console("kule bitir");
+        d.console("kule kapat");
+        d.ticks(3);
+        d.check("maç kapanınca herkes eski yerinde ve eski eşyasıyla", () -> m() == null && k1.player.level() == d.server.overworld()
+                && k1.player.getInventory().getItem(3).is(Items.DIAMOND) && k1.player.getInventory().getItem(3).getCount() == 7
+                && k1.player.getInventory().getItem(5).isEmpty() && k1.player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && !m1.player.isSpectator());
+        regions();
+        d.console("kule yedek al");
+        d.check("elle yedek arenayı ve durumu içerir", () -> {
+            try (var files = java.nio.file.Files.walk(com.cayadev.kulesavasi.game.Backup.folder(d.server))) {
+                List<String> names = files.map(path -> path.getFileName().toString()).toList();
+                return names.contains("durum.json") && names.stream().anyMatch(name -> name.endsWith(".mca")) && names.contains(Bot.id("kirmizi1") + ".dat");
+            } catch (java.io.IOException e) {
+                return false;
+            }
+        });
+        fourTeams();
+    }
+
+    /** Eski eklentinin işi: iki köşeyle bölge. */
+    private void regions() throws Exception {
+        ServerLevel world = d.server.overworld();
+        int y = d.get(() -> k1.player.blockPosition().getY());
+        d.run(() -> {
+            for (int x = 190; x < 230; x++) {
+                for (int z = 190; z < 230; z++) {
+                    world.setBlockAndUpdate(p(x, y - 1, z), Blocks.STONE.defaultBlockState());
+                }
+            }
+            d.server.getPlayerList().op(new net.minecraft.server.players.NameAndId(k2.profile));
+            k2.at(200, y, 200);
+            k2.command("kule bolge sec 1");
+            k2.at(210, y + 5, 210);
+            k2.command("kule bolge sec 2");
+            k2.command("kule bolge kur us mavi");
+            k1.command("kule bolge kur kacak kirmizi");
+        });
+        d.check("yetkili bölge kurar, yetkisiz kuramaz", () -> GameService.get().state().regions().regions().size() == 1);
+        d.check("bölgede sahibi koyar", () -> {
+            m1.at(205, y, 203);
+            return m1.places(Items.STONE, p(205, y, 205));
+        });
+        d.check("bölgede ve tamponunda rakip koyamaz ve kıramaz", () -> {
+            k1.at(203, y, 198);
+            return !k1.places(Items.STONE, p(203, y, 201)) && !k1.places(Items.STONE, p(203, y, 197)) && !k1.breaks(p(205, y, 205)) && !k1.breaks(p(203, y - 1, 197));
+        });
+        d.check("tamponun dışında serbest", () -> k1.places(Items.STONE, p(203, y, 196)) && k1.breaks(p(203, y, 196)));
+        d.run(() -> k2.command("kule bolge devret us kirmizi"));
+        d.check("devredilen bölgede yeni sahibi koyar", () -> k1.places(Items.STONE, p(203, y, 201)));
+        d.run(() -> k2.command("kule bolge sil us"));
+        d.check("silinen bölge korunmaz", () -> m1.breaks(p(203, y, 201)));
+    }
+
+    private void fourTeams() throws Exception {
+        d.console("kule takim kur Yesil yesil");
+        d.run(() -> k2.command("kule takim katil yesil"));
+        d.console("kule arena kur 4 orta");
+        d.waitFor("dört takımlı arena", 2400, () -> m() != null && m().arenaReady());
+        d.console("kule basla");
+        d.ticks(3);
+        int ox = d.get(() -> m().originX());
+        d.check("yeni arena eskisinin üstüne kurulmaz", ox > 0);
+        d.check("üç takım ayrı bölmelerde", () -> m().phase() == Phase.BUILD && m().teams().size() == 3
+                && k1.player.getX() > ox && k1.player.getZ() > 0 && m1.player.getX() < ox && m1.player.getZ() < 0 && k2.player.getX() < ox && k2.player.getZ() > 0);
+        d.check("artı duvar", () -> block(ox + 40, 100, 0) == Blocks.REINFORCED_DEEPSLATE && block(ox, 100, -50) == Blocks.REINFORCED_DEEPSLATE);
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
+        d.waitFor("üç takımlı savaş", 600, () -> m().phase() == Phase.BATTLE);
+        d.check("artı duvar indi", () -> block(ox + 40, 100, 0) == Blocks.AIR && block(ox, 41, -50) == Blocks.AIR);
+        d.console("kule bitir");
+        d.console("kule kapat");
+    }
+}
