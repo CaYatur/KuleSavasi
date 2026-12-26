@@ -121,7 +121,6 @@ final class TrapBattle {
         d.waitFor("tuzaklı savaş", 700, () -> m().phase() == Phase.BATTLE);
         d.run(() -> {
             m().rules().trapRecharge = 20;
-            m().rules().generatorBreak = 20;
             m().rules().generatorFix = 20;
             m().rules().downed = false;
             m().rules().dogTags = false;
@@ -232,8 +231,8 @@ final class TrapBattle {
         }
         // Denge ve kaplama
         core(p(12, 0, 25), Part.PROXIMITY, 2, Part.SPIKES, 2);
-        core(p(12, 1, 48), Part.FALSE_WALL);
-        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + 12) + " " + (G + 1) + " 48"));
+        core(p(12, 1, 44), Part.FALSE_WALL);
+        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + 12) + " " + (G + 1) + " 44"));
         k1.command("kule tuzak tak kaplama false_wall");
         // Yük: mavinin alanında 256 çekirdek
         for (int i = 0; i < 256; i++) {
@@ -263,9 +262,9 @@ final class TrapBattle {
             }
             return true;
         });
-        d.note("sahte duvar: rakip " + m1.sees(ox + 12, G + 1, 48) + ", sunucu " + d.get(() -> a().getBlockState(p(12, 1, 48)) + " " + core(p(12, 1, 48)).cover));
-        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 12, G + 1, 48).is(ModBlocks.FALSE_BLOCK.get())
-                && a().getBlockState(p(12, 1, 48)).getCollisionShape(a(), p(12, 1, 48)).isEmpty());
+        d.note("sahte duvar: rakip " + m1.sees(ox + 12, G + 1, 44) + ", sunucu " + d.get(() -> a().getBlockState(p(12, 1, 44)) + " " + core(p(12, 1, 44)).cover));
+        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 12, G + 1, 44).is(ModBlocks.FALSE_BLOCK.get())
+                && a().getBlockState(p(12, 1, 44)).getCollisionShape(a(), p(12, 1, 44)).isEmpty());
     }
 
     private void examples() throws Exception {
@@ -417,6 +416,7 @@ final class TrapBattle {
     }
 
     private void generator() throws Exception {
+        d.run(() -> m().rules().generatorBreak = 20);
         BlockPos generator = d.get(() -> Posts.pos(m().team(TeamColor.RED), PostKind.GENERATOR));
         d.run(() -> m1.at(generator.getX() + 1, generator.getY(), generator.getZ()));
         d.ticks(26);

@@ -36,12 +36,15 @@ public final class TempBlocks {
     }
 
     private static String write(BlockState state) {
-        return BlockState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow().toString();
+        // Özelliği olmayan blok tek yazı olarak kodlanır; kayıt hep aynı biçimde kalsın diye sarılır.
+        CompoundTag tag = new CompoundTag();
+        tag.put("blok", BlockState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow());
+        return tag.toString();
     }
 
     private static BlockState read(String text) {
         try {
-            CompoundTag tag = TagParser.parseCompoundFully(text);
+            net.minecraft.nbt.Tag tag = TagParser.parseCompoundFully(text).get("blok");
             return BlockState.CODEC.parse(NbtOps.INSTANCE, tag).result().orElse(Blocks.AIR.defaultBlockState());
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
             return Blocks.AIR.defaultBlockState();

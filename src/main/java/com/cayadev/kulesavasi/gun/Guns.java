@@ -357,7 +357,8 @@ public final class Guns {
         }
         Hand hand = hand(player.getUUID());
         long clock = match.clock();
-        if (hand.reloading != null || clock < hand.nextShot - 2) {
+        // Basılı tutulan tuş dört tickte bir gelir; seri silahta iki tick erken atış sonrakinden düşülür, ortalama hız aynı kalır.
+        if (hand.reloading != null || clock < hand.nextShot - (gun.interval() < 20 ? 2 : 0)) {
             return;
         }
         int left = GunItem.loaded(stack);
@@ -367,7 +368,6 @@ public final class Guns {
             reload(player);
             return;
         }
-        // Basılı tutulan tuş dört tickte bir gelir; iki tick erken atış sonrakinden düşülür, ortalama hız aynı kalır.
         int interval = gun == Gun.RIFLE && clock < hand.rapidUntil ? gun.interval() / 2 : gun.interval();
         hand.nextShot = Math.max(clock, hand.nextShot) + interval;
         stack.set(ModComponents.LOADED.get(), left - 1);
