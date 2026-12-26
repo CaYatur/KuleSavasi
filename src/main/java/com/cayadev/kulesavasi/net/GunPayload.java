@@ -11,15 +11,15 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param down   kırık kalkanın dolmasına kalan saniye
  * @param loaded silahtaki mermi, elde silah yoksa -1
  * @param reload doldurma yüzdesi, doldurmuyorsa -1
- * @param wait   özel atışa kalan saniye
+ * @param rest   özel atışa kalan saniye
  * @param hits   isabet sayacı; artınca nişan işareti yanar
  */
-public record GunPayload(boolean on, int shield, int down, int loaded, int clip, int clips, int reload, int wait, int hits) implements CustomPacketPayload {
+public record GunPayload(boolean on, int shield, int down, int loaded, int clip, int clips, int reload, int rest, int hits) implements CustomPacketPayload {
     public static final GunPayload OFF = new GunPayload(false, 0, 0, -1, 0, 0, -1, 0, 0);
     public static final Type<GunPayload> TYPE = new Type<>(KuleSavasi.id("gun"));
     public static final StreamCodec<FriendlyByteBuf, GunPayload> CODEC = StreamCodec.ofMember((payload, buffer) -> {
         buffer.writeBoolean(payload.on);
-        for (int value : new int[] {payload.shield, payload.down, payload.loaded, payload.clip, payload.clips, payload.reload, payload.wait, payload.hits}) {
+        for (int value : new int[] {payload.shield, payload.down, payload.loaded, payload.clip, payload.clips, payload.reload, payload.rest, payload.hits}) {
             buffer.writeVarInt(value + 1);
         }
     }, buffer -> new GunPayload(buffer.readBoolean(), read(buffer), read(buffer), read(buffer), read(buffer), read(buffer), read(buffer), read(buffer), read(buffer)));

@@ -75,8 +75,8 @@ public final class GunHud {
         if (state.loaded() >= 0) {
             Component ammo = Component.literal(state.loaded() + "/" + state.clip() + "  +" + state.clips());
             graphics.text(game.font, ammo, middle + 100, bottom - 18, state.loaded() == 0 ? 0xFFFF6060 : 0xFFFFFFFF, true);
-            Component special = state.wait() > 0 ? Component.literal(state.wait() + " s") : Component.translatable("kulesavasi.gun.ready", KuleClient.SPECIAL.getTranslatedKeyMessage());
-            graphics.text(game.font, special, middle + 100, bottom - 30, state.wait() > 0 ? 0xFF909090 : 0xFF70E0A0, true);
+            Component special = state.rest() > 0 ? Component.literal(state.rest() + " s") : Component.translatable("kulesavasi.gun.ready", KuleClient.SPECIAL.getTranslatedKeyMessage());
+            graphics.text(game.font, special, middle + 100, bottom - 30, state.rest() > 0 ? 0xFF909090 : 0xFF70E0A0, true);
         }
         int centre = graphics.guiHeight() / 2;
         if (state.reload() >= 0) {
