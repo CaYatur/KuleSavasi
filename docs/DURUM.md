@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-İlk dört adım (temel oyun, güvenli yapım, uzun savaş, tuzaklar) bitti ve `main` dalında, sürüm 0.4.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+İlk beş adım (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar) bitti ve `main` dalında, sürüm 0.5.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -14,10 +14,11 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 | Yedek ve arşiv (`Snapshots`, `Backups`) | `game` | Bitti: 10 dakikada bir, raunt başı ve sonu, takım veya bütün arena geri yükleme |
 | Uzun savaş: canlanma havuzu, yere düşme, esir, künye, sancak, durdurma, raunt (`BattleField`, `Posts`, `Hands`) | `game`, `rules`, `core` | Bitti, `LongBattle` ile denendi |
 | Tuzaklar: çekirdek (`TrapCoreBlock`, `TrapCoreBlockEntity`), 80 parça (`core/trap/Part`), etkiler (`TrapEffects`), geçici bloklar (`TempBlocks`), deneme (`Trial`), patlayıcılar (`Blasts`), jeneratör | `trap`, `core/trap` | Bitti, `TrapBattle` ile denendi |
+| Silahlar ve mermi kalkanı (`Guns`, `core/gun/BulletShield`), göstergesi `GunHud`, mermi rafı | `gun`, `core/gun`, `client` | Bitti, `GunBattle` ile denendi |
 | Kontrol taraması (`Scan`), maç kaydı (`MatchLog`), menü sayfaları (`Pages`) | `game` | Bitti |
 | Denemeler | `src/itest` | Sunucuda 105 denetim ve ardından `devam` 96, istemcide 12 denetim |
 
-Sonraki iş: 5. adım (silahlar) `adim-5`, 6. adım (atölye ve ötekiler) `adim-6`, 7. adım (5-8 takım, arşiv gezisi) `adim-7` dalında sürüyor. Üçünün de kodu yazıldı, denemeleri (`GunBattle`, `WarBattle`, `ManyBattle`) geçirilecek.
+Sonraki iş: 6. adım (atölye ve ötekiler) `adim-6`, 7. adım (5-8 takım, arşiv gezisi) `adim-7` dalında sürüyor. İkisinin de kodu yazıldı, denemeleri (`WarBattle`, `ManyBattle`) geçirilecek.
 
 Bilinen hata yok. Ölçüm (GitHub makinesinde): orta arena 3-4 saniyede kuruluyor. Yedek alınırken en uzun tick 9 ms. Rakip parçasını hazırlamak parça başına 2 ms. 200 TNT aynı anda patlayınca en uzun tick 0,45 saniye. 256 tuzak çekirdeği ortalama 2 ms.
 
