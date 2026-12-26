@@ -2,9 +2,13 @@ package com.cayadev.kulesavasi.item;
 
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.gun.GunItem;
 import com.cayadev.kulesavasi.trap.LinkerItem;
 import com.cayadev.kulesavasi.trap.RemoteItem;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
@@ -36,7 +40,23 @@ public final class ModItems {
     public static final DeferredItem<LinkerItem> LINKER = ITEMS.registerItem("trap_linker", properties -> new LinkerItem(properties.stacksTo(1)));
     public static final DeferredItem<RemoteItem> REMOTE = ITEMS.registerItem("trap_remote", properties -> new RemoteItem(properties.stacksTo(1)));
 
+    private static final Map<Gun, DeferredItem<GunItem>> GUNS = guns();
+    /** Her silaha uyan şarjör. */
+    public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
+
     private ModItems() {
+    }
+
+    private static Map<Gun, DeferredItem<GunItem>> guns() {
+        Map<Gun, DeferredItem<GunItem>> guns = new EnumMap<>(Gun.class);
+        for (Gun gun : Gun.values()) {
+            guns.put(gun, ITEMS.registerItem("gun_" + gun.key(), properties -> new GunItem(gun, properties.stacksTo(1))));
+        }
+        return guns;
+    }
+
+    public static Item gun(Gun gun) {
+        return GUNS.get(gun).get();
     }
 
     private static ArmorMaterial material() {
@@ -52,7 +72,7 @@ public final class ModItems {
 
     /** Sahte silah sesi de gerçek silahla aynı sesi çalar. */
     public static net.minecraft.sounds.SoundEvent gunSound() {
-        return net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST;
+        return ModSounds.RIFLE.get();
     }
 
     public static boolean isTeamArmor(ItemStack stack) {

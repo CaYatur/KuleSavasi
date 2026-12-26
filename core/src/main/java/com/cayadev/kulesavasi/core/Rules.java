@@ -60,6 +60,13 @@ public final class Rules {
     public int fireBlasts = 8;
     public boolean breacher = false;
 
+    public boolean guns = true;
+    public int clipsStart = 2;
+    /** Mermi rafı kişi başına bu aralıkla bir şarjör üretir, en çok bu kadar biriktirir. */
+    public int clipEvery = 6000;
+    public int clipMax = 3;
+    public int clipsPerKill = 1;
+
     public int resumeCountdown = 100;
     /** Hapis tuzağında kalan bu süreden sonra hak harcayarak çıkabilir. */
     public int stuckTime = 2400;

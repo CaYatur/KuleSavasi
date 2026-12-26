@@ -1,0 +1,50 @@
+{
+  "gun.pistol": {
+    "subtitle": "subtitles.kulesavasi.gun.pistol",
+    "sounds": [
+      "kulesavasi:gun/pistol"
+    ]
+  },
+  "gun.rifle": {
+    "subtitle": "subtitles.kulesavasi.gun.rifle",
+    "sounds": [
+      "kulesavasi:gun/rifle"
+    ]
+  },
+  "gun.shotgun": {
+    "subtitle": "subtitles.kulesavasi.gun.shotgun",
+    "sounds": [
+      "kulesavasi:gun/shotgun"
+    ]
+  },
+  "gun.sniper": {
+    "subtitle": "subtitles.kulesavasi.gun.sniper",
+    "sounds": [
+      "kulesavasi:gun/sniper"
+    ]
+  },
+  "gun.reload": {
+    "subtitle": "subtitles.kulesavasi.gun.reload",
+    "sounds": [
+      "kulesavasi:gun/reload"
+    ]
+  },
+  "gun.empty": {
+    "subtitle": "subtitles.kulesavasi.gun.empty",
+    "sounds": [
+      "kulesavasi:gun/empty"
+    ]
+  },
+  "shield.hit": {
+    "subtitle": "subtitles.kulesavasi.shield.hit",
+    "sounds": [
+      "kulesavasi:shield/hit"
+    ]
+  },
+  "shield.break": {
+    "subtitle": "subtitles.kulesavasi.shield.break",
+    "sounds": [
+      "kulesavasi:shield/break"
+    ]
+  }
+}

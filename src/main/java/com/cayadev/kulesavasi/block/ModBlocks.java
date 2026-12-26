@@ -28,6 +28,7 @@ public final class ModBlocks {
     public static final DeferredBlock<PostBlock> DUNGEON = post("dungeon_marker", properties -> new PostBlock(PostKind.DUNGEON, properties));
     public static final DeferredBlock<BannerStandBlock> BANNER = post("banner_stand", properties -> new BannerStandBlock(properties.noOcclusion()));
 
+    public static final DeferredBlock<AmmoRackBlock> AMMO = post("ammo_rack", AmmoRackBlock::new);
     public static final DeferredBlock<PostBlock> GENERATOR = post("generator", properties -> new PostBlock(PostKind.GENERATOR, properties.lightLevel(state -> 7)));
 
     public static final DeferredBlock<TrapCoreBlock> TRAP_CORE = plain("trap_core", TrapCoreBlock::new, true);
@@ -79,6 +80,7 @@ public final class ModBlocks {
             case DUNGEON -> DUNGEON.get();
             case BANNER -> BANNER.get();
             case GENERATOR -> GENERATOR.get();
+            case AMMO -> AMMO.get();
         };
     }
 }

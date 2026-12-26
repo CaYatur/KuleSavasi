@@ -28,12 +28,15 @@ public final class ModPayloads {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("3");
+        PayloadRegistrar registrar = event.registrar("5");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
         registrar.playToClient(LinesPayload.TYPE, LinesPayload.CODEC);
         registrar.playToClient(ScreenPayload.TYPE, ScreenPayload.CODEC);
+        registrar.playToClient(GunPayload.TYPE, GunPayload.CODEC);
+        registrar.playToClient(GlowPayload.TYPE, GlowPayload.CODEC);
+        registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ActionPayload::handle);
     }
 
     /** Yalnız değişen bilgi gönderilir. */

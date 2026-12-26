@@ -1,0 +1,34 @@
+package com.cayadev.kulesavasi.net;
+
+import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.game.GameService;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/** Tuşla yapılan iş. Bütün denetim sunucudadır, paket yalnız tuşun basıldığını söyler. */
+public record ActionPayload(int action) implements CustomPacketPayload {
+    public static final int RELOAD = 0;
+    public static final int SPECIAL = 1;
+    public static final Type<ActionPayload> TYPE = new Type<>(KuleSavasi.id("action"));
+    public static final StreamCodec<ByteBuf, ActionPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ActionPayload::action, ActionPayload::new);
+
+    @Override
+    public Type<ActionPayload> type() {
+        return TYPE;
+    }
+
+    static void handle(ActionPayload payload, IPayloadContext context) {
+        if (GameService.get() != null && context.player() instanceof ServerPlayer player) {
+            switch (payload.action()) {
+                case RELOAD -> GameService.get().guns().reload(player);
+                case SPECIAL -> GameService.get().guns().special(player);
+                default -> {
+                }
+            }
+        }
+    }
+}

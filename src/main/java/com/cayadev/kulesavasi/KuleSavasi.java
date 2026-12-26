@@ -3,7 +3,9 @@ package com.cayadev.kulesavasi;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import com.cayadev.kulesavasi.block.ModBlocks;
+import com.cayadev.kulesavasi.item.ModComponents;
 import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.item.ModSounds;
 import com.cayadev.kulesavasi.item.ModTabs;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.FairPlay;
@@ -33,6 +35,8 @@ public final class KuleSavasi {
         ModBlocks.BLOCKS.register(modBus);
         ModBlocks.ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModComponents.TYPES.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
         ModTabs.TABS.register(modBus);
         ModAttachments.TYPES.register(modBus);
         modBus.addListener(ModPayloads::register);

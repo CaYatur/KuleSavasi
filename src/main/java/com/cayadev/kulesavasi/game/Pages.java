@@ -42,6 +42,7 @@ public final class Pages {
         PAGES.put("savas", Pages::battle);
         PAGES.put("ozet", Pages::summary);
         PAGES.put("ayarlar", Pages::settings);
+        PAGES.put("silahlar", com.cayadev.kulesavasi.gun.Guns::page);
         PAGES.put("tuzak", com.cayadev.kulesavasi.trap.TrapPages::core);
         PAGES.put("tuzaklar", com.cayadev.kulesavasi.trap.TrapPages::list);
     }
@@ -218,6 +219,12 @@ public final class Pages {
         PRESETS.put("objects.banners", List.of("true", "false"));
         PRESETS.put("fight.last_stand", List.of("true", "false"));
         PRESETS.put("reward.idle_after", List.of("600", "1200", "0", "300"));
+        PRESETS.put("guns.guns", List.of("true", "false"));
+        PRESETS.put("guns.rack_every", List.of("300", "120", "600"));
+        PRESETS.put("traps.need_generator", List.of("true", "false"));
+        PRESETS.put("traps.charges", List.of("3", "5", "1"));
+        PRESETS.put("explosives.big_per_round", List.of("4", "8", "0", "2"));
+        PRESETS.put("explosives.breacher", List.of("false", "true"));
         PRESETS.put("match.friendly_fire", List.of("false", "true"));
         PRESETS.put("vote.ask_pause_on_disconnect", List.of("true", "false"));
     }

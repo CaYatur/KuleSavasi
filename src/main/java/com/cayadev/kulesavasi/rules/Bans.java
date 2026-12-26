@@ -131,6 +131,10 @@ public final class Bans {
         if (undealt(match) && ModItems.isTeamArmor(stack)) {
             return true;
         }
+        // Silah ve mermi yalnız savaşta, herkese eşit verilir.
+        if (building(match) && com.cayadev.kulesavasi.gun.Guns.isGear(stack)) {
+            return true;
+        }
         if (stack.has(DataComponents.ENCHANTMENTS) || stack.has(DataComponents.STORED_ENCHANTMENTS) || stack.has(DataComponents.CONTAINER)
                 || stack.has(DataComponents.BUNDLE_CONTENTS) || stack.has(DataComponents.UNBREAKABLE)) {
             return problem(match, level.registryAccess(), tag(level.registryAccess(), stack)) != null;
@@ -141,6 +145,10 @@ public final class Bans {
     /** Takım seti henüz hiç dağıtılmadı mı: ilk rauntun yapımı ve geri sayımı. */
     private static boolean undealt(Match match) {
         return match.round() == 1 && (match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN);
+    }
+
+    private static boolean building(Match match) {
+        return match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN;
     }
 
     private static Tag tag(RegistryAccess registries, ItemStack stack) {
@@ -170,7 +178,7 @@ public final class Bans {
         }
         String id = compound.getString("id").orElse("");
         // Tek eşyanın sayısı yazılmaz; bu yüzden kimlik taşıyan her kayıt eşya sayılır.
-        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_"))) {
+        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && id.startsWith("kulesavasi:gun_"))) {
             return id;
         }
         for (String key : compound.keySet()) {

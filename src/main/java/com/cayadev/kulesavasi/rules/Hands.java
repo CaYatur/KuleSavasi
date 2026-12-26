@@ -37,6 +37,11 @@ public final class Hands {
                 : game.traps().effects().locked(entity.getUUID()) ? Reason.ITEM_LOCKED : Reason.ALLOWED;
     }
 
+    /** Kırık kalkanla yenemeyen elmalar. */
+    public static boolean goldenApple(net.minecraft.world.item.ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.GOLDEN_APPLE) || stack.is(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE);
+    }
+
     private static boolean stop(Entity entity) {
         Reason reason = tied(entity);
         if (reason.allowed()) {
@@ -63,6 +68,12 @@ public final class Hands {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onStartUsing(LivingEntityUseItemEvent.Start event) {
+        if (goldenApple(event.getItem()) && event.getEntity() instanceof ServerPlayer player && GameService.get() != null
+                && GameService.get().guns().stunned(GameService.get().match(), player.getUUID())) {
+            event.setCanceled(true);
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.gun.no_apple"));
+            return;
+        }
         event.setCanceled(event.isCanceled() || stop(event.getEntity()));
     }
 

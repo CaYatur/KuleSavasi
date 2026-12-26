@@ -11,7 +11,9 @@ public enum PostKind {
     /** Sancak yeri. */
     BANNER,
     /** Kule jeneratörü; tuzak parçalarını besler. */
-    GENERATOR;
+    GENERATOR,
+    /** Mermi rafı. */
+    AMMO;
 
     public String key() {
         return name().toLowerCase(Locale.ROOT);

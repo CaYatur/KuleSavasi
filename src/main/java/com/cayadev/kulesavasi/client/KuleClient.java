@@ -1,6 +1,9 @@
 package com.cayadev.kulesavasi.client;
 
 import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.net.ActionPayload;
+import com.cayadev.kulesavasi.net.GlowPayload;
+import com.cayadev.kulesavasi.net.GunPayload;
 import com.cayadev.kulesavasi.net.HudPayload;
 import com.cayadev.kulesavasi.net.LinesPayload;
 import com.cayadev.kulesavasi.net.OpenMenuPayload;
@@ -22,6 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.util.TriState;
@@ -31,6 +35,8 @@ import net.minecraft.util.TriState;
 public final class KuleClient {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(KuleSavasi.id("main"));
     private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
+    private static final KeyMapping RELOAD = new KeyMapping("key.kulesavasi.reload", InputConstants.KEY_R, CATEGORY);
+    static final KeyMapping SPECIAL = new KeyMapping("key.kulesavasi.special", InputConstants.KEY_V, CATEGORY);
     private static HudPayload hud = HudPayload.EMPTY;
     private static List<Component> lines = List.of();
 
@@ -40,6 +46,7 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerPayloads);
         NeoForge.EVENT_BUS.register(KuleClient.class);
         NeoForge.EVENT_BUS.register(ScreenEffects.class);
+        NeoForge.EVENT_BUS.register(GunHud.class);
     }
 
     public static HudPayload hud() {
@@ -62,17 +69,22 @@ public final class KuleClient {
     private static void registerKeys(RegisterKeyMappingsEvent event) {
         event.registerCategory(CATEGORY);
         event.register(MENU);
+        event.register(RELOAD);
+        event.register(SPECIAL);
     }
 
     private static void registerLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(KuleSavasi.id("screen"), ScreenEffects::render);
         event.registerAboveAll(KuleSavasi.id("match"), HudLayer::render);
+        event.registerAboveAll(KuleSavasi.id("gun"), GunHud::render);
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
         event.register(ScreenPayload.TYPE, (payload, context) -> ScreenEffects.start(payload));
+        event.register(GunPayload.TYPE, (payload, context) -> GunHud.update(payload));
+        event.register(GlowPayload.TYPE, (payload, context) -> GunHud.glow(payload.ids()));
         event.register(PagePayload.TYPE, (payload, context) -> show(payload));
         event.register(LinesPayload.TYPE, (payload, context) -> {
             lines = payload.lines();
@@ -88,6 +100,16 @@ public final class KuleClient {
         while (MENU.consumeClick()) {
             Minecraft.getInstance().gui.setScreen(new KuleScreen());
         }
+        act(RELOAD, ActionPayload.RELOAD);
+        act(SPECIAL, ActionPayload.SPECIAL);
+    }
+
+    private static void act(KeyMapping key, int action) {
+        while (key.consumeClick()) {
+            if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.connection.hasChannel(ActionPayload.TYPE)) {
+                ClientPacketDistributor.sendToServer(new ActionPayload(action));
+            }
+        }
     }
 
     @SubscribeEvent
@@ -95,6 +117,7 @@ public final class KuleClient {
         hud = HudPayload.EMPTY;
         lines = List.of();
         ScreenEffects.clear();
+        GunHud.clear();
     }
 
     /** Maç sürerken arkadaşın ismi her yerden görünür, rakibinki hiç görünmez. */

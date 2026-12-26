@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.core;
 
+import com.cayadev.kulesavasi.core.gun.Gun;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -50,6 +51,7 @@ public final class Match {
     /** Rakiplerin kabul ettiği yasak eşyalar; yalnız bu maçta geçerlidir. */
     private Set<String> askedItems = new TreeSet<>();
     /** Tuzak başarıları: "kuran: parçalar" ve sayısı. */
+    private int rackTimer;
     private Map<String, Integer> trapScores = new java.util.TreeMap<>();
     /** Takımların hazır dediği andaki tuzak çekirdekleri; tamirde tek düğmeyle yeniden kurulur. */
     private Map<TeamColor, List<String>> trapPlans = new java.util.EnumMap<>(TeamColor.class);
@@ -81,6 +83,19 @@ public final class Match {
 
     public Set<String> askedItems() {
         return askedItems;
+    }
+
+    /** Uzun silah seçimi. Takımda bir nişancı olur; yer doluysa false. */
+    public boolean chooseGun(UUID id, Gun gun) {
+        PlayerState player = players.get(id);
+        if (player == null || !gun.primary() || phase != Phase.BUILD && phase != Phase.COUNTDOWN && phase != Phase.LOBBY) {
+            return false;
+        }
+        if (gun == Gun.SNIPER && members(player.team()).stream().anyMatch(mate -> mate != player && mate.gun() == Gun.SNIPER)) {
+            return false;
+        }
+        player.choose(gun);
+        return true;
     }
 
     public Map<String, Integer> trapScores() {
@@ -628,6 +643,10 @@ public final class Match {
                 }
             }
         }
+        if (rules.guns && ++rackTimer >= rules.clipEvery) {
+            rackTimer = 0;
+            players.values().forEach(player -> player.supply(rules.clipMax));
+        }
         for (TeamState team : teams) {
             team.generatorSafe = Math.max(0, team.generatorSafe - 1);
             if (team.generatorDown > 0 && --team.generatorDown == 0) {
@@ -817,6 +836,7 @@ public final class Match {
         if (by != null) {
             by.kills++;
             by.count(Stat.KILLS, 1);
+            by.addClips(rules.clipsPerKill);
         }
         events().add(new MatchEvent.PlayerDied(player.id(), killer, credit));
         if (credit != null && !team(credit).eliminated && clock - player.rewardedAt >= rules.repeatKill) {
@@ -1056,6 +1076,7 @@ public final class Match {
             lastHurt = clock;
             events().add(new MatchEvent.IdleObjective(false));
             gain(only, rules.idleReward, MatchEvent.Gain.IDLE);
+            members(only).forEach(player -> player.addClips(1));
         }
     }
 

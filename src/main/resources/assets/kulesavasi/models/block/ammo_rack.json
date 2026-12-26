@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"top": "kulesavasi:block/ammo_rack_top", "side": "kulesavasi:block/ammo_rack_side", "bottom": "kulesavasi:block/ammo_rack_top"}}

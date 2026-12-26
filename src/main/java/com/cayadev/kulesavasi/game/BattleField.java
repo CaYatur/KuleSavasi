@@ -282,7 +282,7 @@ public final class BattleField {
     // --- Yavaşlama ve durma
 
     private void limit(Match match, PlayerState state, ServerPlayer player) {
-        double speed = state.alive() ? game.traps().effects().slow(state.id()) : 0;
+        double speed = state.alive() ? Math.min(game.traps().effects().slow(state.id()), game.guns().slow(match, state.id())) : 0;
         double jump = state.alive() && game.traps().effects().grounded(state.id()) ? -1 : 0;
         if (state.status() == PlayerState.Status.DOWNED || state.status() == PlayerState.Status.CARRIED) {
             speed = -1;

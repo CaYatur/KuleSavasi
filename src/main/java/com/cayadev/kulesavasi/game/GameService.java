@@ -18,6 +18,7 @@ import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.Context;
+import com.cayadev.kulesavasi.gun.Guns;
 import com.cayadev.kulesavasi.rules.WorldGuard;
 import com.cayadev.kulesavasi.trap.TrapPlan;
 import com.cayadev.kulesavasi.trap.Traps;
@@ -70,6 +71,7 @@ public final class GameService {
     private final MatchLog log;
     private final BattleField field;
     private final Traps traps;
+    private final Guns guns;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -85,6 +87,7 @@ public final class GameService {
         this.boundaries = new Boundaries(this);
         this.field = new BattleField(this);
         this.traps = new Traps(this);
+        this.guns = new Guns(this);
     }
 
     /** Sunucu çalışmıyorsa null. */
@@ -114,6 +117,16 @@ public final class GameService {
 
     public Backups backups() {
         return backups;
+    }
+
+    public Guns guns() {
+        return guns;
+    }
+
+    /** Mermi isabeti de son vuran sayılır; ölüm ona yazılır. */
+    public void struck(UUID victim, UUID attacker) {
+        players.rememberHit(victim, attacker);
+        match().noteDamage();
     }
 
     public Traps traps() {
@@ -350,6 +363,7 @@ public final class GameService {
             match.tick();
             field.tick(match);
             traps.tick(match);
+            guns.tick(match);
             handleEvents(match);
             if (match.phase().running() && server.getTickCount() % 20 == 0) {
                 for (TeamState team : match.teams()) {
@@ -739,6 +753,7 @@ public final class GameService {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (instance != null && event.getEntity() instanceof ServerPlayer player) {
             instance.players.logout(player);
+            instance.guns.forget(player.getUUID());
             instance.boundaries.hide(player.getUUID());
         }
     }

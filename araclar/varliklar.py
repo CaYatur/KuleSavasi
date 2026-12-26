@@ -239,6 +239,57 @@ def kutu(a, b, doku, yonler=HEPSI):
     return {'from': a, 'to': b, 'faces': yuz(doku, *yonler)}
 
 
+def parca(a, b, doku):
+    """Silah parçası: her yüz dokunun tamamını kullanır, 0-16 dışına taşabilir."""
+    return {'from': a, 'to': b, 'faces': {yon: {'texture': doku, 'uv': [0, 0, 16, 16]} for yon in HEPSI}}
+
+
+# Namlu kuzeye (-z) bakar.
+SILAHLAR = {
+    'pistol': [([7, 7, 2], [9, 9.4, 11], '#metal'), ([7.4, 7.6, 1], [8.6, 8.8, 2], '#koyu'), ([7, 2.5, 8.4], [9, 7, 11], '#ahsap'),
+               ([7.6, 5.4, 6], [8.4, 6, 8.4], '#koyu'), ([7.6, 9.4, 2.6], [8.4, 10, 3.2], '#vurgu')],
+    'rifle': [([7, 6.6, 0], [9, 9.4, 12], '#metal'), ([7.4, 7.4, -9], [8.6, 8.6, 0], '#koyu'), ([6.8, 6.2, -5], [9.2, 8, 0], '#ahsap'),
+              ([7, 5.4, 12], [9, 8.8, 21], '#ahsap'), ([7, 2.6, 9.4], [9, 6.6, 11.4], '#ahsap'), ([7.1, 1.6, 3], [8.9, 6.6, 6], '#koyu'),
+              ([7.6, 9.4, 1], [8.4, 10.6, 3], '#koyu'), ([7.6, 8.6, -8.6], [8.4, 10, -7.8], '#vurgu')],
+    'shotgun': [([7, 6.4, 2], [9, 9.4, 11], '#koyu'), ([7.2, 8, -9], [8.8, 9.4, 2], '#metal'), ([7.4, 6.6, -7], [8.6, 7.8, 2], '#metal'),
+                ([6.7, 6.1, -4.5], [9.3, 8, 0], '#ahsap'), ([7, 4.6, 11], [9, 8.4, 20], '#ahsap'), ([7.1, 3.4, 9], [8.9, 6.4, 11], '#ahsap'),
+                ([9, 7.4, 4], [9.3, 8.6, 7], '#vurgu')],
+    'sniper': [([7, 6.6, 1], [9, 9, 12], '#koyu'), ([7.5, 7.3, -15], [8.5, 8.3, 1], '#metal'), ([7.2, 7, -16], [8.8, 8.6, -14.4], '#koyu'),
+               ([6.9, 5.8, -4], [9.1, 7.4, 1], '#ahsap'), ([7, 5, 12], [9, 8.8, 22], '#ahsap'), ([7, 2.8, 9.6], [9, 6.6, 11.6], '#ahsap'),
+               ([7.2, 4.6, 4], [8.8, 6.6, 6.6], '#metal'), ([7.1, 10, 1.4], [8.9, 11.8, 9], '#koyu'), ([7.3, 10.2, 0.8], [8.7, 11.6, 1.4], '#cam'),
+               ([7.3, 10.2, 9], [8.7, 11.6, 9.4], '#cam'), ([7.6, 9, 3], [8.4, 10, 4], '#metal'), ([7.6, 9, 7], [8.4, 10, 8], '#metal')]}
+
+
+def silahlar():
+    for ad, renk in (('gun_metal', (128, 136, 146)), ('gun_dark', (46, 50, 56)), ('gun_wood', (112, 74, 42)), ('gun_accent', (214, 92, 50)), ('gun_glass', (110, 196, 220))):
+        kaydet('block/' + ad, cerceve(dolgu(renk, ad, 0.06), renk))
+    dokular = {'metal': 'kulesavasi:block/gun_metal', 'koyu': 'kulesavasi:block/gun_dark', 'ahsap': 'kulesavasi:block/gun_wood',
+               'vurgu': 'kulesavasi:block/gun_accent', 'cam': 'kulesavasi:block/gun_glass', 'particle': 'kulesavasi:block/gun_metal'}
+    for ad, parcalar in SILAHLAR.items():
+        uzun = ad != 'pistol'
+        birinci = {'rotation': [0, 0, 0], 'translation': [0.5, 2.5, -1 if uzun else -2], 'scale': [0.72] * 3}
+        ucuncu = {'rotation': [90, 0, 0], 'translation': [0, 1.5 if uzun else 1, 1.5], 'scale': [0.62] * 3}
+        yaz(f'models/item/gun_{ad}.json', {'textures': dokular, 'gui_light': 'front', 'elements': [parca(*p) for p in parcalar], 'display': {
+            'firstperson_righthand': birinci, 'firstperson_lefthand': birinci, 'thirdperson_righthand': ucuncu, 'thirdperson_lefthand': ucuncu,
+            'gui': {'rotation': [15, -75, 0], 'translation': [0, 0, 0] if uzun else [0, 1.5, 0], 'scale': [0.44 if ad == 'sniper' else 0.52 if uzun else 1.0] * 3},
+            'ground': {'translation': [0, 2, 0], 'scale': [0.45] * 3}, 'fixed': {'rotation': [0, 90, 0], 'scale': [0.6] * 3}}})
+        yaz(f'items/gun_{ad}.json', {'model': {'type': 'minecraft:model', 'model': f'kulesavasi:item/gun_{ad}'}})
+    sarjor = Image.new('RGBA', (16, 16))
+    desen(sarjor, ['.yy.yy.yy', 'yYyyYyyYy', 'kkkkkkkkk', 'kKKKKKKKk', 'kKkkkkkKk', 'kKKKKKKKk', 'kKkkkkkKk', 'kKKKKKKKk', 'kKkkkkkKk', 'kKKKKKKKk', 'kkkkkkkkk'],
+          {'y': (214, 164, 60), 'Y': (246, 214, 120), 'k': (40, 44, 50), 'K': (92, 100, 110)}, 3, 2)
+    kaydet('item/gun_clip', sarjor)
+    esya('gun_clip')
+    yan = cerceve(dolgu((86, 96, 70), 60), (86, 96, 70))
+    c = ImageDraw.Draw(yan)
+    for y in (3, 8):
+        c.rectangle([2, y, 13, y + 4], fill=ton(KOYU, 0.8))
+        for x in range(3, 13, 3):
+            c.rectangle([x, y + 1, x + 1, y + 3], fill=ton((226, 178, 72), 1))
+    kaydet('block/ammo_rack_side', yan)
+    kaydet('block/ammo_rack_top', cerceve(dolgu((86, 96, 70), 61), (86, 96, 70), 2))
+    blok('ammo_rack', kup('ammo_rack_top', 'ammo_rack_side'))
+
+
 def sancak(no):
     parcalar = [kutu([4, 0, 4], [12, 2, 12], '#taban'), kutu([7, 2, 7], [9, 16, 9], '#direk')]
     dokular = {'taban': 'minecraft:block/smooth_stone', 'direk': 'kulesavasi:block/banner_pole', 'particle': 'minecraft:block/smooth_stone'}
@@ -252,3 +303,4 @@ def sancak(no):
 if __name__ == '__main__':
     gorev_bloklari()
     tuzaklar()
+    silahlar()

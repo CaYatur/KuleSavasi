@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.core;
 
+import com.cayadev.kulesavasi.core.gun.Gun;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
@@ -48,6 +49,13 @@ public final class PlayerState {
     /** Başlangıç sandığının yeri; yoksa null. */
     int[] kitChest;
     boolean kitGiven;
+    /** Seçtiği uzun silah; seçmediyse tüfek. */
+    private Gun gun;
+    /** Silahları hangi rauntta aldı. */
+    private int gunRound;
+    /** Rafta bekleyen ve ödül olarak verilecek şarjörler. */
+    private int rack;
+    private int bonusClips;
     private int buildRound;
     private int battleRound;
 
@@ -124,6 +132,49 @@ public final class PlayerState {
     /** Son direnişin kalan süresi. */
     public int lastStand() {
         return lastStand;
+    }
+
+    public Gun gun() {
+        return gun == null ? Gun.RIFLE : gun;
+    }
+
+    /** Raunt başına bir kez true: silahlar o an verilir. */
+    public boolean dealGuns(int round) {
+        if (gunRound == round) {
+            return false;
+        }
+        gunRound = round;
+        rack = 0;
+        bonusClips = 0;
+        return true;
+    }
+
+    void choose(Gun choice) {
+        gun = choice;
+    }
+
+    void supply(int max) {
+        rack = Math.min(max, rack + 1);
+    }
+
+    public int rack() {
+        return rack;
+    }
+
+    public int takeRack() {
+        int taken = rack;
+        rack = 0;
+        return taken;
+    }
+
+    public void addClips(int count) {
+        bonusClips += count;
+    }
+
+    public int takeBonusClips() {
+        int taken = bonusClips;
+        bonusClips = 0;
+        return taken;
     }
 
     public int stat(Stat stat) {

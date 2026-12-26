@@ -131,6 +131,12 @@ public final class KuleConfig {
         time("generator_fix", "Sahibinin onarma süresi", 20, 1, 300, (rules, value) -> rules.generatorFix = value);
         time("generator_down", "Bozulan jeneratörün kapalı kaldığı süre", 180, 5, 1800, (rules, value) -> rules.generatorDown = value);
         time("generator_safe", "Bozulduktan sonra yeniden bozulamadığı süre", 600, 0, 3600, (rules, value) -> rules.generatorSafe = value);
+        B.pop().push("guns");
+        flag("guns", "Tabanca, tüfek, pompalı, nişancı ve mermi kalkanı", true, (rules, value) -> rules.guns = value);
+        count("start_clips", "Raunt başında kişi başı şarjör", 2, 0, 64, (rules, value) -> rules.clipsStart = value);
+        time("rack_every", "Mermi rafının kişi başı şarjör üretme aralığı", 300, 10, 3600, (rules, value) -> rules.clipEvery = value);
+        count("rack_max", "Rafta kişi başı birikecek en çok şarjör", 3, 1, 64, (rules, value) -> rules.clipMax = value);
+        count("clips_per_kill", "Rakip öldürene şarjör", 1, 0, 16, (rules, value) -> rules.clipsPerKill = value);
         B.pop().push("explosives");
         count("big_per_round", "Takım başına rauntta büyük TNT", 4, 0, 200, (rules, value) -> rules.bigBlasts = value);
         count("fire_per_round", "Takım başına rauntta ateş TNT'si", 8, 0, 200, (rules, value) -> rules.fireBlasts = value);

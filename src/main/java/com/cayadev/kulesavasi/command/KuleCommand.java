@@ -159,6 +159,16 @@ public final class KuleCommand {
                 .then(literal("kontrol").executes(run(KuleCommand::control)))
                 .then(bans())
                 .then(com.cayadev.kulesavasi.trap.TrapCommand.build())
+                .then(literal("silah").then(Commands.argument("tur", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("rifle", "shotgun", "sniper"), builder))
+                        .executes(run((context, game) -> {
+                            com.cayadev.kulesavasi.core.gun.Gun gun = com.cayadev.kulesavasi.core.gun.Gun.parse(text(context, "tur"));
+                            PlayerState state = self(context, game);
+                            if (state == null || gun == null || !game.match().chooseGun(state.id(), gun)) {
+                                return fail(context, "kulesavasi.gun.cannot_choose");
+                            }
+                            return page(context, game, "silahlar", false);
+                        }))))
                 .then(settings())
                 .then(profiles()));
     }

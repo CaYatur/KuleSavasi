@@ -13,6 +13,9 @@
     "ServerExplosionMixin",
     "ServerPlayerGameModeMixin"
   ],
+  "client": [
+    "MinecraftMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
