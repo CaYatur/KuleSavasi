@@ -31,7 +31,7 @@ public final class KuleConfig {
     private static final ModConfigSpec.IntValue UNDERGROUND;
     public static final ModConfigSpec.IntValue BUFFER;
     public static final ModConfigSpec.IntValue BUILD_MILLIS;
-    private static final ModConfigSpec.IntValue LIVES_PER_PLAYER;
+    public static final ModConfigSpec.IntValue LIVES_PER_PLAYER;
     private static final ModConfigSpec.IntValue SPAWN_PROTECTION;
     private static final ModConfigSpec.IntValue RETURN_PROTECTION;
     private static final ModConfigSpec.IntValue AUTO_RESPAWN;
