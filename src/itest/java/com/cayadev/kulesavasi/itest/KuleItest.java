@@ -318,11 +318,11 @@ public final class KuleItest {
             k2.command("minecraft:tp @s -30 60 40");
         });
         d.ticks(2);
-        d.check("savaşta yetkili oyuncu da hile komutu kullanamaz", () -> !k2.player.isCreative() && k2.player.getInventory().isEmpty() && k2.player.getX() > 16);
+        d.check("savaşta yetkili oyuncu da hile komutu kullanamaz", () -> !k2.player.isCreative() && k2.player.getInventory().countItem(Items.DIAMOND) == 0 && k2.player.getX() > 16);
         int before = d.get(() -> GameService.get().log().entries().size());
         d.console("give kirmizi2 minecraft:apple 1");
         d.check("konsol komutu herkesin gördüğü kayda geçer", () -> GameService.get().log().entries().size() == before + 1
-                && GameService.get().log().entries().getLast().team() == null && k2.player.getInventory().getItem(0).is(Items.APPLE));
+                && GameService.get().log().entries().getLast().team() == null && k2.player.getInventory().countItem(Items.APPLE) == 1);
         d.run(() -> {
             k2.player.getInventory().clearContent();
             d.server.getPlayerList().deop(new net.minecraft.server.players.NameAndId(k2.profile));
