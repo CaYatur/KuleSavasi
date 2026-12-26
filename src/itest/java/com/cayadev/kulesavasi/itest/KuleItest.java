@@ -48,7 +48,7 @@ public final class KuleItest {
 
     public KuleItest() {
         String part = System.getProperty("kulesavasi.itest", "");
-        if (Set.of("mac", "devam", "savas", "istemci").contains(part)) {
+        if (Set.of("mac", "devam", "savas", "cok", "istemci").contains(part)) {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
                 d = new Driver(event.getServer());
                 NeoForge.EVENT_BUS.register(d);
@@ -59,7 +59,8 @@ public final class KuleItest {
                 d.start(switch (part) {
                     case "mac" -> driver -> match();
                     case "devam" -> driver -> resume();
-                    case "savas" -> driver -> battles();
+                    case "savas" -> driver -> battles(true);
+                    case "cok" -> driver -> battles(false);
                     default -> driver -> client();
                 });
             });
@@ -771,7 +772,7 @@ public final class KuleItest {
     }
 
     /** Silahlar, atölye ve klon, sekiz takım ve arşiv; kendi dünyasında. */
-    private void battles() throws Exception {
+    private void battles(boolean all) throws Exception {
         d.run(() -> {
             List.of(k1, k2, m1, m2).forEach(Bot::join);
             k1.command("kule takim katil kirmizi");
@@ -780,8 +781,10 @@ public final class KuleItest {
             m2.command("kule takim katil mavi");
         });
         d.ticks(5);
-        new GunBattle(d, k1, k2, m1, m2).run();
-        new WarBattle(d, k1, k2, m1, m2).run();
+        if (all) {
+            new GunBattle(d, k1, k2, m1, m2).run();
+            new WarBattle(d, k1, k2, m1, m2).run();
+        }
         new ManyBattle(d, k1, k2, m1, m2).run();
     }
 

@@ -91,7 +91,8 @@ jobs:
           cp src/itest/server.properties run/itest/
           # Deneme uzarsa sunucunun o an ne yaptığı yazılır.
           (sleep 480; for p in $(pgrep java); do jstack $p 2>/dev/null | grep -A25 -E '"(Server thread|deneme|Kule Savaşı yedek)"' ; done > run/yigin.txt) &
-          timeout 660 ./gradlew runItestServer -Pitest=savas --console=plain > run/savas.log 2>&1 || true
+          timeout 660 ./gradlew runItestServer -Pitest=savas --console=plain 2>&1 | head -c 40000000 > run/savas.log || true
+          du -sh run/itest run/itest/* run/savas.log | sort -h | tail -12; tail -c 20000000 run/savas.log | cut -c12-160 | sort | uniq -c | sort -rn | head -12
           cat run/yigin.txt 2>/dev/null | head -90 || true
           grep -E 'KALDI|ölçüm|sonucu|Arşiv|misafir' run/savas.log || true
           grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|TRANSFORMER/kule)' run/savas.log | head -160 || true
