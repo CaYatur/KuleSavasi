@@ -28,7 +28,7 @@ public final class KuleSavasi {
         ModItems.ITEMS.register(modBus);
         ModAttachments.TYPES.register(modBus);
         modBus.addListener(ModPayloads::register);
-        container.registerConfig(ModConfig.Type.COMMON, KuleConfig.SPEC, "kulesavasi.toml");
+        container.registerConfig(ModConfig.Type.LOCAL, KuleConfig.SPEC, "kulesavasi.toml");
         NeoForge.EVENT_BUS.register(GameService.class);
         NeoForge.EVENT_BUS.register(RuleEvents.class);
     }

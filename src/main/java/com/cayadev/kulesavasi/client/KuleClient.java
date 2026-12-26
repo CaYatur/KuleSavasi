@@ -18,14 +18,13 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.TriState;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.TriState;
 
 /** İstemci tarafı: ekran bilgisi, menü, isimlikler. Karar vermez, sunucunun gönderdiğini gösterir. */
 @Mod(value = KuleSavasi.ID, dist = Dist.CLIENT)
 public final class KuleClient {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(KuleSavasi.id("main"));
-    private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
     private static HudPayload hud = HudPayload.EMPTY;
 
     public KuleClient(IEventBus modBus) {
