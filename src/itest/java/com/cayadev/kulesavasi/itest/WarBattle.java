@@ -226,6 +226,9 @@ final class WarBattle {
                 }
             }
         });
+        d.note("mallar: kit " + d.get(() -> count(k1, ModItems.REPAIR_KIT.get()) + ", siper " + count(k1, ModItems.COVER.get()) + ", klon " + count(k1, ModItems.CLONE.get()) + ", büyük TNT "
+                + count(k1, ModBlocks.BIG_TNT.get().asItem()) + ", yavaş ok " + count(k1, Items.TIPPED_ARROW) + ", yedek " + m().team(TeamColor.RED).spares() + ", kaldırma " + st(k1).quickRevives()
+                + ", puan " + points(TeamColor.RED)));
         d.check("bütün mallar verilir", () -> count(k1, ModItems.REPAIR_KIT.get()) >= 1 && count(k1, ModItems.COVER.get()) >= 1 && count(k1, ModItems.CLONE.get()) == 2
                 && count(k1, ModBlocks.BIG_TNT.get().asItem()) == 1 && count(k1, Items.TIPPED_ARROW) == 8 && m().team(TeamColor.RED).spares() == 1 && st(k1).quickRevives() == 1);
         d.check("rakiplerin yeri kısa süre görünür", () -> game().guns().marked(TeamColor.RED, Bot.id(m1.name)));
@@ -421,7 +424,7 @@ final class WarBattle {
             m1.player.hurtServer(a(), a().damageSources().mobAttack(clone), 0);
             StringBuilder text = new StringBuilder("klona vuruş: vuran " + st(m2).status() + ", ");
             for (int i = 0; i < 3; i++) {
-                clone.setInvulnerableTime(0);
+                clone.damageCooldownTime = 0;
                 text.append(clone.hurtServer(a(), a().damageSources().playerAttack(m2.player), 7)).append(' ').append(clone.getHealth()).append(", ");
             }
             KuleSavasi.LOGGER.info("DENEME ölçüm: {}klon {}, hak {} -> {}, öldürme {} -> {}, puan {} -> {}", text, clones(k1).size(), lives, m().team(TeamColor.RED).lives(),
@@ -471,7 +474,7 @@ final class WarBattle {
             at(k1, 25, 1, 20);
             ready(m1);
         });
-        for (int i = 0; i < 90 && d.get(() -> !clones(k1).isEmpty()); i++) {
+        for (int i = 0; i < 160 && d.get(() -> !clones(k1).isEmpty()); i++) {
             d.run(() -> {
                 m1.player.lookAt(EntityAnchorArgument.Anchor.EYES, clone(k1).getBoundingBox().getCenter());
                 m1.player.getMainHandItem().getItem().use(a(), m1.player, InteractionHand.MAIN_HAND);

@@ -198,6 +198,7 @@ final class Bot {
     /** Son vuruştan kalan kısa dokunulmazlığı siler. */
     void vulnerable() {
         player.setInvulnerableTime(0);
+        player.damageCooldownTime = 0;
     }
 
     void wear(Item item, net.minecraft.world.entity.EquipmentSlot slot) {

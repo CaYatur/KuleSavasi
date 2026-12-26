@@ -250,6 +250,7 @@ public final class TrapEffects {
         if (victim != null && victim.isAlive()) {
             // Arka arkaya gelen tuzak hasarı birbirini yutmasın.
             victim.setInvulnerableTime(0);
+            victim.damageCooldownTime = 0;
             victim.hurtServer(level(), source, (float) amount);
         }
     }

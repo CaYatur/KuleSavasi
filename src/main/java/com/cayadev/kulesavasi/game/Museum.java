@@ -17,6 +17,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
@@ -43,6 +45,8 @@ public final class Museum {
         final List<Visit> waiting = new ArrayList<>();
         ArrayDeque<Snapshots.Loaded> parts;
         int total = 1;
+        /** Parçaların arka planda üretilmesi için beklenen tick. */
+        int patience = 400;
 
         Job(Snapshots.Index index) {
             this.index = index;
@@ -119,6 +123,9 @@ public final class Museum {
                 job = null;
                 return;
             }
+            for (Snapshots.Loaded part : parts) {
+                level().getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(part.x(), part.z()), 0);
+            }
             next.parts = new ArrayDeque<>(parts);
             next.total = Math.max(1, parts.size());
         });
@@ -155,9 +162,18 @@ public final class Museum {
         long end = System.nanoTime() + KuleConfig.BUILD_MILLIS.get() * 1_000_000L;
         Job now = job;
         Context.asSystem(() -> {
-            while (!now.parts.isEmpty() && System.nanoTime() < end) {
-                Backups.apply(level(), opened(now.parts.poll(), now.index.groundY), now.index.box, 0, 0, (x, y, z) -> true);
+            int skipped = 0;
+            while (skipped < now.parts.size() && System.nanoTime() < end) {
+                Snapshots.Loaded part = now.parts.poll();
+                if (now.patience > 0 && level().getChunkSource().getChunkNow(part.x(), part.z()) == null) {
+                    // Dünyanın bu parçası arka planda üretiliyor, sunucu onu beklemez.
+                    now.parts.add(part);
+                    skipped++;
+                    continue;
+                }
+                Backups.apply(level(), opened(part, now.index.groundY), now.index.box, 0, 0, (x, y, z) -> true);
             }
+            now.patience--;
         });
         if (game.server().getTickCount() % 10 == 0) {
             int percent = 100 - now.parts.size() * 100 / now.total;
