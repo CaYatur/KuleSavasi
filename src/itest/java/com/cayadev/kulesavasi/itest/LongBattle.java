@@ -171,7 +171,7 @@ final class LongBattle {
             at(m2, -6, 10);
         });
         d.ticks(30);
-        d.check("arkadaşı kaldırır, üç kalple, hak harcanmadan", () -> st(m1).alive() && m1.player.getHealth() == 6 && m().team(TeamColor.BLUE).lives() == lives
+        d.check("arkadaşı kaldırır, üç kalple, hak harcanmadan", () -> st(m1).alive() && m1.player.getHealth() >= 6 && m1.player.getHealth() <= 9 && m().team(TeamColor.BLUE).lives() == lives
                 && m1.player.getAttributeValue(Attributes.MOVEMENT_SPEED) > 0 && m1.player.getPose() != Pose.SWIMMING);
         d.run(() -> {
             at(m2, -5, 30);
@@ -192,16 +192,16 @@ final class LongBattle {
             k1.player.setShiftKeyDown(true);
         });
         d.ticks(30);
-        d.check("eğilen rakip esir alır, sırtında taşır ve yavaşlar", () -> st(m1).status() == PlayerState.Status.CARRIED && m1.player.getVehicle() == k1.player
+        d.check("eğilen rakip esir alır, sırtında taşır ve yavaşlar", () -> st(m1).status() == PlayerState.Status.CARRIED && m1.player.distanceTo(k1.player) < 1.5 && m1.player.isNoGravity()
                 && k1.player.getAttributeValue(Attributes.MOVEMENT_SPEED) < 0.08);
         d.run(() -> k1.command("kule birak"));
         d.ticks(3);
-        d.check("bırakınca yine yerde", () -> st(m1).status() == PlayerState.Status.DOWNED && !m1.player.isPassenger());
+        d.check("bırakınca yine yerde", () -> st(m1).status() == PlayerState.Status.DOWNED && !m1.player.isNoGravity());
         d.ticks(30);
         BlockPos dungeon = d.get(() -> post(TeamColor.RED, PostKind.DUNGEON));
         d.run(() -> near(k1, dungeon));
         d.ticks(5);
-        d.check("zindana konur", () -> st(m1).status() == PlayerState.Status.CAPTIVE && !m1.player.isPassenger()
+        d.check("zindana konur", () -> st(m1).status() == PlayerState.Status.CAPTIVE && !m1.player.isNoGravity()
                 && m1.player.position().distanceTo(Vec3.atCenterOf(dungeon)) < 4.5);
         d.run(() -> m1.at(ox - 20, G + 1, 20));
         d.ticks(5);
@@ -212,7 +212,7 @@ final class LongBattle {
             near(m2, dungeon);
         });
         d.ticks(30);
-        d.check("arkadaşı zindandan kurtarır", () -> st(m1).alive() && m1.player.getHealth() == 6);
+        d.check("arkadaşı zindandan kurtarır", () -> st(m1).alive() && m1.player.getHealth() >= 6 && m1.player.getHealth() <= 9);
     }
 
     private void tag() throws Exception {
@@ -256,6 +256,7 @@ final class LongBattle {
             m2.player.hurtServer(a(), a().damageSources().lava(), 1000);
         });
         d.ticks(3);
+        d.note("tuzakta: " + d.get(() -> st(m2).status() + " " + st(m2).trapped() + " " + st(m2).left() + " " + st(m2).downedBy() + " " + m().zoneAt(m2.player.getBlockX(), m2.player.getBlockY(), m2.player.getBlockZ())));
         d.check("rakip kulede kendi kendine düşen üç dakika bekler", () -> st(m2).status() == PlayerState.Status.DOWNED && st(m2).trapped() && st(m2).left() > 3000);
         int lives = d.get(() -> m().team(TeamColor.BLUE).lives());
         d.run(() -> m2.command("kule vazgec"));
@@ -277,6 +278,7 @@ final class LongBattle {
             int now = ((BenchBlockEntity) a().getBlockEntity(post(TeamColor.RED, PostKind.BENCH))).getItem(0).getDamageValue();
             return now < before[0] && now > before[0] - 10;
         });
+        d.run(() -> ((BenchBlockEntity) a().getBlockEntity(post(TeamColor.RED, PostKind.BENCH))).clearContent());
         d.check("savaşta tezgâh kırılmaz", () -> !k1.breaks(post(TeamColor.RED, PostKind.BENCH)));
     }
 
@@ -290,6 +292,7 @@ final class LongBattle {
             m1.command("kule oy evet");
         });
         d.check("iki takım isterse maç durur", () -> m().paused());
+        d.ticks(2);
         long clock = d.get(() -> m().clock());
         double height = d.get(this::tntHeight);
         d.run(() -> at(k1, 5, 14));

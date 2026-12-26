@@ -24,7 +24,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +32,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -169,9 +169,6 @@ public final class BattleField {
     // --- Yerdeki ve esir oyuncu
 
     private void downed(Match match, PlayerState state, ServerPlayer player, List<PlayerState> here, Map<UUID, ServerPlayer> players) {
-        if (player.isPassenger()) {
-            player.stopRiding();
-        }
         lie(player);
         PlayerState friend = nearest(state, player, here, players, true);
         PlayerState enemy = nearest(state, player, here, players, false);
@@ -223,11 +220,11 @@ public final class BattleField {
         }
         lie(player);
         pose(player, null);
-        if (player.getVehicle() != carrier) {
-            player.stopRiding();
-            player.startRiding(carrier, true, false);
-            carrier.connection.send(new ClientboundSetPassengersPacket(carrier));
-        }
+        // Oyun oyuncuya binmeye izin vermez; esir her tick taşıyanın sırtına alınır, bakışı serbest kalır.
+        Vec3 back = Vec3.directionFromRotation(0, carrier.getYRot()).scale(-0.6);
+        player.setNoGravity(true);
+        player.teleportTo(game.arena(), carrier.getX() + back.x, carrier.getY() + 0.4, carrier.getZ() + back.z, Set.of(Relative.X_ROT, Relative.Y_ROT), 0, 0, false);
+        player.setDeltaMovement(Vec3.ZERO);
         TeamState team = match.team(match.player(carrier.getUUID()).team());
         BlockPos dungeon = Posts.pos(team, PostKind.DUNGEON);
         if (dungeon != null && carrier.position().distanceToSqr(Vec3.atCenterOf(dungeon)) <= PRISON_DOOR * PRISON_DOOR) {
@@ -235,19 +232,13 @@ public final class BattleField {
         }
     }
 
-    /** Yüklenmiş taşıyıcının ekranı da güncellenir. */
+    /** Sırttan yere iner. */
     void unload(ServerPlayer player) {
-        if (player.getVehicle() instanceof ServerPlayer carrier) {
-            player.stopRiding();
-            carrier.connection.send(new ClientboundSetPassengersPacket(carrier));
-            player.teleportTo(game.arena(), carrier.getX(), carrier.getY(), carrier.getZ(), Set.of(), player.getYRot(), player.getXRot(), true);
-        }
+        player.setNoGravity(false);
+        player.resetFallDistance();
     }
 
     private void captive(Match match, PlayerState state, ServerPlayer player, List<PlayerState> here, Map<UUID, ServerPlayer> players) {
-        if (player.isPassenger()) {
-            player.stopRiding();
-        }
         pose(player, null);
         player.clearFire();
         player.setAirSupply(player.getMaxAirSupply());
@@ -306,17 +297,15 @@ public final class BattleField {
         modify(player, Attributes.MOVEMENT_SPEED, 0);
         modify(player, Attributes.JUMP_STRENGTH, 0);
         pose(player, null);
-        if (player.getVehicle() instanceof ServerPlayer) {
-            player.stopRiding();
-        }
-        if (frozen.remove(player.getUUID()) != null) {
+        frozen.remove(player.getUUID());
+        if (player.isNoGravity()) {
             player.setNoGravity(false);
         }
     }
 
     // --- Durdurma
 
-    private void freezeWorld(boolean freeze) {
+    void freezeWorld(boolean freeze) {
         if (worldFrozen != freeze) {
             worldFrozen = freeze;
             game.server().tickRateManager().setFrozen(freeze);

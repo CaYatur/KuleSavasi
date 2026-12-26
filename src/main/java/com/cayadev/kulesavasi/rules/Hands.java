@@ -14,9 +14,9 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -74,15 +74,10 @@ public final class Hands {
         }
     }
 
-    /** Sırttaki esir eğilerek inemez. */
-    @SubscribeEvent
-    public static void onDismount(EntityMountEvent event) {
-        if (!event.isDismounting() || !(event.getEntityMounting() instanceof ServerPlayer player) || !(event.getEntityBeingMounted() instanceof ServerPlayer carrier)) {
-            return;
-        }
-        Match match = GameService.get() == null ? null : GameService.get().match();
-        PlayerState state = match == null ? null : match.player(player.getUUID());
-        if (state != null && state.status() == PlayerState.Status.CARRIED && carrier.getUUID().equals(state.carrier()) && !carrier.hasDisconnected()) {
+    /** Yerdeyken, esirken ve durdurmada can kendiliğinden dolmaz. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHeal(LivingHealEvent event) {
+        if (!tied(event.getEntity()).allowed()) {
             event.setCanceled(true);
         }
     }

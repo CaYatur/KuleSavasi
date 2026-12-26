@@ -463,6 +463,7 @@ public final class GameService {
                 }
                 case MatchEvent.RelicChanged(Relic relic, Relic.State from, UUID by) -> onRelic(match, relic, from, by);
                 case MatchEvent.Paused() -> {
+                    field.freezeWorld(true);
                     announce(Component.translatable("kulesavasi.paused").withStyle(ChatFormatting.AQUA), Component.translatable("kulesavasi.paused.hint"));
                     broadcast(Component.translatable("kulesavasi.paused.hint").withStyle(ChatFormatting.AQUA));
                 }
