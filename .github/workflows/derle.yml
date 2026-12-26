@@ -62,8 +62,16 @@ jobs:
           grep -vE 'Ambiguity|Loading|DEBUG' gunluk.log | tail -40
           ls mods config
           grep -q 'Done (' gunluk.log && test -s world/kulesavasi/durum.json && ! grep -q 'Mixin apply.*failed' gunluk.log
+          # Arşiv dünyasını bilmeyen eski bir sürümün dünyası yeni dosyayla açılır mı
+          rm -rf world gunluk.log; cp mods/*.jar ../yeni.jar
+          zip -qd mods/*.jar data/kulesavasi/dimension/archive.json
+          calistir() { (for i in $(seq 60); do grep -q 'Done (' "$1" 2>/dev/null && break; sleep 2; done; shift; for k in "$@"; do echo "$k"; sleep 2; done; echo stop); }
+          calistir eski.log 'kule durum' | timeout 200 bash run.sh nogui > eski.log 2>&1 || true
+          cp ../yeni.jar mods/$(ls mods)
+          calistir yeni.log 'execute in kulesavasi:archive run setblock 0 100 0 minecraft:stone' 'execute in kulesavasi:archive run forceload add 0 0' 'execute in kulesavasi:archive run seed' | timeout 200 bash run.sh nogui > yeni.log 2>&1 || true
+          tail -6 yeni.log
+          grep -q 'Done (' eski.log && grep -q 'Seed' yeni.log
 
-  # Derlenmeyen kod için ikinci makine açılmasın diye sıradan sonra çalışır.
   savas:
     runs-on: ubuntu-latest
     timeout-minutes: 20
