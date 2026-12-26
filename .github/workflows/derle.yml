@@ -47,6 +47,20 @@ jobs:
             tail -5 run/itest/sonuc.txt || { tail -80 "run/$part.log"; exit 1; }
             grep -q '^TAMAM' run/itest/sonuc.txt || exit 1
           done
+      - name: Mod dosyası gerçek sunucuda
+        run: |
+          surum=$(sed -n 's/^neo_version=//p' gradle.properties)
+          mkdir -p run/gercek/mods
+          cp build/libs/*.jar run/gercek/mods/
+          cd run/gercek
+          curl -fsSLo kurucu.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$surum/neoforge-$surum-installer.jar"
+          java -jar kurucu.jar --install-server . > kurulum.log 2>&1 || { tail -40 kurulum.log; exit 1; }
+          echo 'eula=true' > eula.txt
+          (for i in $(seq 60); do grep -q 'Done (' gunluk.log 2>/dev/null && break; sleep 2; done
+           echo 'kule arena kur 2 kucuk'; sleep 15; echo 'kule durum'; sleep 2; echo stop) | timeout 240 bash run.sh nogui > gunluk.log 2>&1 || true
+          grep -vE 'Ambiguity|Loading|DEBUG' gunluk.log | tail -40
+          ls mods config
+          grep -q 'Done (' gunluk.log && test -s world/kulesavasi/durum.json && ! grep -q 'Mixin apply.*failed' gunluk.log
 
   istemci:
     runs-on: ubuntu-latest

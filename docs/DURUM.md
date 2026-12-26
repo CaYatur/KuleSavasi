@@ -4,18 +4,27 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-1. adım (temel oyun) yazıldı, `adim-1` dalında deneniyor.
+1. adım (temel oyun) bitti ve `main` dalında. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
 | Kurallar, geometri, maç aşamaları, kayıt dosyası | `core` | Bitti, 37 birim testi geçiyor |
-| Blok kapısı, olaylar | `rules`, `mixin` | Yazıldı, oyunda deneniyor |
-| Arena kurma, oyuncu akışı, sandık, izleme | `game` | Yazıldı, oyunda deneniyor |
-| Komutlar | `command` | Yazıldı, oyunda deneniyor |
-| Ekran bilgisi, menü, isimlikler | `client`, `net` | Yazıldı, gerçek istemciyle deneniyor |
-| Denemeler | `src/itest` | Yazıldı |
+| Blok kapısı, olaylar | `rules`, `mixin` | Bitti, sahte oyuncularla denendi |
+| Arena kurma, oyuncu akışı, sandık, izleme | `game` | Bitti, sahte oyuncularla denendi |
+| Komutlar | `command` | Bitti, sahte oyuncularla denendi |
+| Ekran bilgisi, menü, isimlikler | `client`, `net` | Bitti, gerçek istemciyle denendi |
+| Denemeler | `src/itest` | Sunucuda 79 denetim ve ardından `devam`, istemcide 12 denetim |
 
-Sonraki iş: denemelerde çıkan hataları düzeltmek, `main` dalına almak, sürüm taslağı.
+Sonraki iş: `docs/PLAN.md` 27. bölümdeki 2. adım (güvenli yapım). Kendi dalında başlayın.
+
+Bilinen hata yok. Ölçüm: orta arena 3-4 saniyede kuruluyor. 200 TNT aynı anda patlayınca bir kez 0,9 saniyelik takılma oluyor (GitHub makinesinde), sonra düzeliyor.
+
+Yalnız gerçek oyuncularla görülebilecekler:
+
+- Gerçek internet gecikmesiyle sınırdan geri alınma ve köprü kurma hissi.
+- Arkadaşın isminin duvar arkasından ve eğilirken okunması. Rakibin gizlenmesi açıkta denendi.
+- Görünüş: set, menü ve pano çiziliyor ve eksik doku yok, ama resimlere insan gözüyle bakılmadı.
+- 4 GB bellekle saatler süren maç.
 
 ## Kodun mantığı
 
@@ -32,6 +41,24 @@ Sonraki iş: denemelerde çıkan hataları düzeltmek, `main` dalına almak, sü
 - `./gradlew runItestServer -Pitest=istemci` ve ayrı pencerede `./gradlew runItestClient` gerçek oyun penceresiyle menüyü, panoyu, isimlikleri ve set renklerini dener. Resimler `run/itest-client/resimler/screenshots` içine düşer.
 - Sonuç, çalışma klasöründeki `sonuc.txt` dosyasında `TAMAM` veya `HATA` ile başlar.
 - Java 25 gerekir. NeoForge, Mojang ve Maven adreslerine erişim yoksa derleme ve denemeler GitHub Actions'ta yapılır ("Derle ve dene"). Mod dosyası ve resimler orada çalışmanın sayfasından indirilir.
+
+## GitHub Actions'ta çalışmak
+
+- `derle.yml` her göndermede iki işi yan yana yürütür. `derle`: birim testleri, mod dosyası, sahte oyuncularla `mac` ve `devam`. `istemci`: sanal ekranda gerçek oyun penceresi. `main` dalına gönderme çalıştırmaz, iş kendi dalında yeşil olunca `main` ileri alınır.
+- Yalnız `.md` değişen gönderme çalıştırma başlatmaz. Aynı dala yeni gönderme, süren çalışmayı iptal eder, sonucu gerekiyorsa bekleyin.
+- `taslak.yml` elle başlatılır, sürüm taslağını hazırlar. Yayımlamak Çağan'ın işidir.
+- Sonuç, iş günlüğünde `DENEME` ile başlayan satırlardadır: `geçti`, `KALDI`, `ölçüm`. Günlük `gh api repos/CaYatur/KuleSavasi/actions/jobs/<iş>/logs` ile okunur.
+- Çekme isteği açmayın, dala gönderin.
+
+## Öğrenilenler ve tuzaklar
+
+- 26.3 adları eskilerden farklıdır: `Identifier`, `EntityTypes`, `net.minecraft.util.TriState`, `ModConfig.Type.LOCAL`, `InputConstants.KEY_K`, `minecraft.gui.setScreen`, `extractRenderState`, `Blocks.CONCRETE.red()`. Bilinmeyen bir ad için en iyi kaynak NeoForge deposunun 26.3.x dalındaki yamalar ve testlerdir.
+- Yeni sunucunun beyaz listesi varsayılan olarak açıktır. Deneme sunucusunda `src/itest/server.properties` kapatır.
+- Sahte oyuncu (`Bot`) her tick `markClientLoaded` demeli ve ışınlanma paketini yanıtlamalıdır. Yoksa oyun onu hâlâ yüklenen oyuncu sayar ve hiç hasar vermez. Yanıtı paket gönderilirken değil sonraki tick'te verin.
+- Alan sahibinin döktüğü su kendi tamponunda 7 blok yayılır. Sıvı denemelerini birbirinden uzak kurun, yoksa biri ötekini yanıltır.
+- Deneme dünyasını elle değiştirmek için `KuleItest.put` kullanın, doğrudan `setBlock` kapıya takılır.
+- `mac` denemesi sunucuyu bilerek `halt` ile öldürür. `devam` ancak ondan sonra çalışır.
+- Oyun penceresi sanal ekranda OpenGL yerine Vulkan ile açılır. Günlükteki GLX, ses ve anlatıcı hataları zararsızdır.
 
 ## Çalışma kuralı
 
