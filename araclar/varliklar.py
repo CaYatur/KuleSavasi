@@ -290,6 +290,67 @@ def silahlar():
     blok('ammo_rack', kup('ammo_rack_top', 'ammo_rack_side'))
 
 
+def savas_esyalari():
+    ust = cerceve(dolgu(AHSAP, 70), AHSAP)
+    c = ImageDraw.Draw(ust)
+    c.rectangle([2, 2, 13, 13], outline=ton(KOYU, 1))
+    desen(ust, ['..yy....', '.y..y...', 'y....yyy', '.y..y.y.', '..yy..y.'], {'y': SARI}, 4, 5)
+    kaydet('block/workshop_top', ust)
+    yan = cerceve(dolgu(AHSAP, 71), AHSAP)
+    c = ImageDraw.Draw(yan)
+    c.rectangle([0, 0, 15, 2], fill=ton(KOYU, 1))
+    c.rectangle([3, 5, 12, 12], fill=ton(KOYU, 1.1))
+    for i, renk in enumerate([SARI, KIRMIZI, (80, 160, 220)]):
+        c.rectangle([4 + i * 3, 7, 5 + i * 3, 10], fill=ton(renk, 1))
+    kaydet('block/workshop_side', yan)
+    blok('workshop', kup('workshop_top', 'workshop_side'))
+
+    yesil = (74, 98, 62)
+    yan = cerceve(dolgu(yesil, 72), yesil, 2)
+    c = ImageDraw.Draw(yan)
+    c.rectangle([5, 5, 10, 10], fill=ton((232, 232, 222), 1))
+    c.rectangle([7, 5, 8, 10], fill=ton(KIRMIZI, 1))
+    c.rectangle([5, 7, 10, 8], fill=ton(KIRMIZI, 1))
+    kaydet('block/supply_crate_side', yan)
+    kaydet('block/supply_crate_top', cerceve(dolgu(yesil, 73), yesil, 3))
+    yaz('models/block/supply_crate.json', kup('supply_crate_top', 'supply_crate_side'))
+    yaz('blockstates/supply_crate.json', {'variants': {'': {'model': 'kulesavasi:block/supply_crate'}}})
+
+    kum = (168, 146, 104)
+    siper = dolgu(kum, 74)
+    c = ImageDraw.Draw(siper)
+    for sira in range(4):
+        for x in range(-4 if sira % 2 else 0, 16, 8):
+            c.rectangle([x, sira * 4, x + 7, sira * 4 + 3], outline=ton(kum, 0.7))
+    kaydet('block/pop_cover', siper)
+    yaz('models/block/pop_cover_block.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': 'kulesavasi:block/pop_cover'}})
+    yaz('blockstates/pop_cover_block.json', {'variants': {'': {'model': 'kulesavasi:block/pop_cover_block'}}})
+
+    # Top: namlu kuzeye bakar.
+    dokular = {'metal': 'kulesavasi:block/gun_metal', 'koyu': 'kulesavasi:block/gun_dark', 'ahsap': 'kulesavasi:block/gun_wood', 'particle': 'kulesavasi:block/gun_dark'}
+    yaz('models/block/siege_cannon.json', {'parent': 'minecraft:block/block', 'textures': dokular, 'elements': [
+        parca([2, 0, 3], [14, 4, 14], '#ahsap'), parca([2, 4, 5], [4, 10, 12], '#ahsap'), parca([12, 4, 5], [14, 10, 12], '#ahsap'),
+        parca([0.5, 0, 9], [2, 6, 15], '#koyu'), parca([14, 0, 9], [15.5, 6, 15], '#koyu'),
+        parca([4.5, 6, 0], [11.5, 13, 14], '#koyu'), parca([5.5, 7, -6], [10.5, 12, 0], '#metal'), parca([4.8, 6.4, -7.5], [11.2, 12.6, -5.5], '#koyu')]})
+    yaz('blockstates/siege_cannon.json', {'variants': {f'facing={yon}': dict({'model': 'kulesavasi:block/siege_cannon'}, **({'y': aci} if aci else {}))
+                                                       for yon, aci in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+    yaz('items/siege_cannon.json', {'model': {'type': 'minecraft:model', 'model': 'kulesavasi:block/siege_cannon'}})
+
+    renkler = {'k': (40, 44, 50), 'K': (92, 100, 110), 'w': (232, 232, 222), 'r': KIRMIZI, 'y': SARI, 'o': AHSAP, 'O': (160, 120, 78), 'b': (96, 200, 230), 'B': (190, 240, 250), 's': kum, 'S': (200, 180, 140)}
+    cizimler = {
+        'repair_kit': ['...kkkk...', '..k....k..', 'rrrrrrrrrr', 'rrrwwwwrrr', 'rrrrwwrrrr', 'rwwwwwwwwr', 'rwwwwwwwwr', 'rrrrwwrrrr', 'rrrwwwwrrr', 'rrrrrrrrrr'],
+        'pop_cover': ['ssssSssss', 'sSSSsSSSs', 'ssssSssss', 'SSsSSSsSS', 'ssssSssss', 'sSSSsSSSs', 'ssssSssss', 'SSsSSSsSS', 'k...k...k', 'k...k...k'],
+        'siege_shell': ['...rr...', '..rrrr..', '..yyyy..', '.kKKKKk.', '.kKKKKk.', '.kKKKKk.', '.kKKKKk.', '.kKKKKk.', '.yyyyyy.', '.kkkkkk.'],
+        'grapple': ['K.K.K......', '.KKK.......', '..KKo......', '....oo.....', '.....kkkkk.', '.....kKKKk.', '......kkkk.', '........oo.', '........Oo.', '.........oo'],
+        'clone_device': ['kkkkkkkkk', 'kbbbbbbbk', 'kb.BBB.bk', 'kb.BBB.bk', 'kb..B..bk', 'kb.BBB.bk', 'kbBBBBBbk', 'kbbbbbbbk', 'kkkKKKkkk', '...yyy...'],
+    }
+    for ad, satirlar in cizimler.items():
+        resim = Image.new('RGBA', (16, 16))
+        desen(resim, satirlar, renkler, (16 - len(satirlar[0])) // 2, (16 - len(satirlar)) // 2)
+        kaydet('item/' + ad, resim)
+        esya(ad)
+
+
 def sancak(no):
     parcalar = [kutu([4, 0, 4], [12, 2, 12], '#taban'), kutu([7, 2, 7], [9, 16, 9], '#direk')]
     dokular = {'taban': 'minecraft:block/smooth_stone', 'direk': 'kulesavasi:block/banner_pole', 'particle': 'minecraft:block/smooth_stone'}
@@ -304,3 +365,4 @@ if __name__ == '__main__':
     gorev_bloklari()
     tuzaklar()
     silahlar()
+    savas_esyalari()

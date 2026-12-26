@@ -26,6 +26,10 @@ public enum Reason {
     ONE_PER_TEAM,
     POST_IN_BUILD,
     TOO_MANY_CORES,
+    TRUCE,
+    /** Kule koruması açık. */
+    FORTRESS,
+    OWN_AREA_ONLY,
     /** Eşya kilidi tuzağı. */
     ITEM_LOCKED,
     BANNED,

@@ -28,7 +28,7 @@ public final class ModPayloads {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("5");
+        PayloadRegistrar registrar = event.registrar("6");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
@@ -36,6 +36,9 @@ public final class ModPayloads {
         registrar.playToClient(ScreenPayload.TYPE, ScreenPayload.CODEC);
         registrar.playToClient(GunPayload.TYPE, GunPayload.CODEC);
         registrar.playToClient(GlowPayload.TYPE, GlowPayload.CODEC);
+        registrar.playToClient(ControlPayload.TYPE, ControlPayload.CODEC);
+        registrar.playToClient(MapPayload.TYPE, MapPayload.CODEC);
+        registrar.playToServer(SteerPayload.TYPE, SteerPayload.CODEC, SteerPayload::handle);
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ActionPayload::handle);
     }
 
@@ -96,6 +99,8 @@ public final class ModPayloads {
             for (PlayerState mate : match.members(own)) {
                 mates.add(mate.id());
             }
+            // Takımın kendi klonları "Klon" adıyla okunur.
+            mates.addAll(game.clones().named(own));
         }
         return new HudPayload(true, true, game.buildPercent(), match.phase(), match.round(), (match.timer() + 19) / 20, own, state != null,
                 state != null && state.alive(), state != null && state.ready(), match.canRespawn(id), organizer, teams, mates);

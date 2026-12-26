@@ -242,6 +242,35 @@ public final class Backups {
         return restore != null || loading;
     }
 
+    /** Arşivdeki bir görüntüden blok okur; dünyaya dokunmaz. Görüntü yoksa null verir. */
+    public void read(String name, Box area, Consumer<java.util.function.Function<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>> then) {
+        writer.execute(() -> {
+            java.util.Map<Long, Snapshots.Loaded> parts = new java.util.HashMap<>();
+            for (Snapshots.Index index : store.list(store.archive())) {
+                if (!index.name.equals(name)) {
+                    continue;
+                }
+                for (Snapshots.Part part : index.chunks) {
+                    if (part.x() >= area.minX() >> 4 && part.x() <= area.maxX() >> 4 && part.z() >= area.minZ() >> 4 && part.z() <= area.maxZ() >> 4) {
+                        try {
+                            parts.put(net.minecraft.world.level.ChunkPos.pack(part.x(), part.z()), store.load(part));
+                        } catch (IOException | RuntimeException e) {
+                            KuleSavasi.LOGGER.error("Arşiv parçası okunamadı: {}", name, e);
+                        }
+                    }
+                }
+            }
+            game.server().execute(() -> then.accept(parts.isEmpty() ? null : pos -> {
+                Snapshots.Loaded part = parts.get(net.minecraft.world.level.ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4));
+                int section = part == null ? -1 : (pos.getY() >> 4) - part.minSection();
+                if (section < 0 || section >= part.sections().length || part.sections()[section] == null) {
+                    return null;
+                }
+                return part.sections()[section][(pos.getY() & 15) << 8 | (pos.getZ() & 15) << 4 | pos.getX() & 15];
+            }));
+        });
+    }
+
     // --- Geri yükleme
 
     public Snapshots.Index find(String name) {

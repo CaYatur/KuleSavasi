@@ -224,7 +224,10 @@ public final class RuleEvents {
         }
         Actor actor = actorOf(event.getExplosion());
         event.getAffectedBlocks().removeIf(pos -> !allowed(event.getLevel(), pos, actor));
-        event.getAffectedEntities().removeIf(entity -> !(entity instanceof ServerPlayer) && !allowed(event.getLevel(), entity.blockPosition(), actor));
+        if (event.getLevel() instanceof ServerLevel level) {
+            com.cayadev.kulesavasi.war.CoverItem.shatter(level, event.getAffectedBlocks());
+        }
+        event.getAffectedEntities().removeIf(entity -> !(entity instanceof ServerPlayer) && !(entity instanceof com.cayadev.kulesavasi.clone.CloneEntity) && !allowed(event.getLevel(), entity.blockPosition(), actor));
     }
 
     /** Sahibi baştan yazılır: atan oyuncu, yoksa çalıştıran düzeneğin takımı. */

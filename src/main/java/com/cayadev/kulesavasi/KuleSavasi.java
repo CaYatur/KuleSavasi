@@ -3,6 +3,7 @@ package com.cayadev.kulesavasi;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import com.cayadev.kulesavasi.block.ModBlocks;
+import com.cayadev.kulesavasi.clone.ModEntities;
 import com.cayadev.kulesavasi.item.ModComponents;
 import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.item.ModSounds;
@@ -38,6 +39,8 @@ public final class KuleSavasi {
         ModComponents.TYPES.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModTabs.TABS.register(modBus);
+        ModEntities.TYPES.register(modBus);
+        modBus.addListener(ModEntities::attributes);
         ModAttachments.TYPES.register(modBus);
         modBus.addListener(ModPayloads::register);
         container.registerConfig(ModConfig.Type.LOCAL, KuleConfig.SPEC, "kulesavasi.toml");

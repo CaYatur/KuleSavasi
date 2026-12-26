@@ -42,6 +42,9 @@ public final class Pages {
         PAGES.put("savas", Pages::battle);
         PAGES.put("ozet", Pages::summary);
         PAGES.put("ayarlar", Pages::settings);
+        PAGES.put("atolye", com.cayadev.kulesavasi.war.Shop::page);
+        PAGES.put("roller", com.cayadev.kulesavasi.war.Shop::roles);
+        PAGES.put("klon", com.cayadev.kulesavasi.clone.Clones::page);
         PAGES.put("silahlar", com.cayadev.kulesavasi.gun.Guns::page);
         PAGES.put("tuzak", com.cayadev.kulesavasi.trap.TrapPages::core);
         PAGES.put("tuzaklar", com.cayadev.kulesavasi.trap.TrapPages::list);
@@ -159,6 +162,16 @@ public final class Pages {
         } else {
             buttons.add(button(text("battle.pause"), "durdur"));
         }
+        if (match.truceOf(self.team()) != null) {
+            buttons.add(button(text("battle.truce.longer"), "ateskes uzat"));
+            buttons.add(button(text("battle.truce.end"), "ateskes bitir"));
+        } else if (match.rules().truces) {
+            buttons.add(button(text("battle.truce"), "ateskes"));
+            List<TeamState> others = match.teams().stream().filter(team -> !team.eliminated() && team.color() != self.team()).toList();
+            for (TeamState team : others.size() > 1 ? others : List.<TeamState>of()) {
+                buttons.add(button(text("battle.truce.pair", GameService.teamName(team)), "ateskes " + team.color().key(), match.mayTruce(List.of(self.team(), team.color()))));
+            }
+        }
         for (TeamState team : match.teams()) {
             boolean away = team.color() != self.team() && !team.eliminated() && match.members(team.color()).stream().noneMatch(PlayerState::online);
             if (away) {
@@ -219,6 +232,10 @@ public final class Pages {
         PRESETS.put("objects.banners", List.of("true", "false"));
         PRESETS.put("fight.last_stand", List.of("true", "false"));
         PRESETS.put("reward.idle_after", List.of("600", "1200", "0", "300"));
+        PRESETS.put("shop.shop", List.of("true", "false"));
+        PRESETS.put("clones.clones", List.of("true", "false"));
+        PRESETS.put("clones.leave_body", List.of("0", "30"));
+        PRESETS.put("extras.roles", List.of("true", "false"));
         PRESETS.put("guns.guns", List.of("true", "false"));
         PRESETS.put("guns.rack_every", List.of("300", "120", "600"));
         PRESETS.put("traps.need_generator", List.of("true", "false"));

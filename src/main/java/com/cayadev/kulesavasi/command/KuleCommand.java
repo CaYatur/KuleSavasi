@@ -18,7 +18,9 @@ import com.cayadev.kulesavasi.core.Vote;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.game.ArenaBuilder;
 import com.cayadev.kulesavasi.game.Backup;
+import com.cayadev.kulesavasi.core.shop.Good;
 import com.cayadev.kulesavasi.game.GameService;
+import com.cayadev.kulesavasi.war.Shop;
 import com.cayadev.kulesavasi.game.Pages;
 import com.cayadev.kulesavasi.game.Scan;
 import com.cayadev.kulesavasi.net.ModPayloads;
@@ -159,6 +161,60 @@ public final class KuleCommand {
                 .then(literal("kontrol").executes(run(KuleCommand::control)))
                 .then(bans())
                 .then(com.cayadev.kulesavasi.trap.TrapCommand.build())
+                .then(literal("atolye").executes(run((context, game) -> page(context, game, "atolye", true)))
+                        .then(literal("raf").then(Commands.argument("raf", StringArgumentType.word()).executes(run((context, game) -> {
+                            for (Good.Shelf shelf : Good.Shelf.values()) {
+                                if (shelf.key().equals(text(context, "raf"))) {
+                                    return shop(context, game, shelf);
+                                }
+                            }
+                            return 0;
+                        }))))
+                        .then(literal("al").then(Commands.argument("urun", StringArgumentType.word())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Good.values()).map(Good::key), builder))
+                                .executes(run((context, game) -> {
+                                    Good good = Good.parse(text(context, "urun"));
+                                    boolean done = Shop.buy(game, context.getSource().getPlayerOrException(), good);
+                                    shop(context, game, good == null ? Good.Shelf.AMMO : good.shelf());
+                                    return done ? 1 : 0;
+                                }))))
+                        .then(literal("yol").then(Commands.argument("yol", StringArgumentType.word()).executes(run((context, game) -> {
+                            boolean done = Shop.upgrade(game, context.getSource().getPlayerOrException(), com.cayadev.kulesavasi.core.shop.Path.parse(text(context, "yol")));
+                            shop(context, game, Good.Shelf.AMMO);
+                            return done ? 1 : 0;
+                        })))))
+                .then(literal("rol").then(Commands.argument("rol", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("rescuer", "engineer", "archer", "yok"), builder))
+                        .executes(run((context, game) -> {
+                            PlayerState state = self(context, game);
+                            if (state == null || !game.match().chooseRole(state.id(), com.cayadev.kulesavasi.core.Role.parse(text(context, "rol")))) {
+                                return fail(context, "kulesavasi.role.cannot");
+                            }
+                            return page(context, game, "roller", false);
+                        }))))
+                .then(literal("klon").executes(run((context, game) -> page(context, game, "klon", true)))
+                        .then(number("no").then(Commands.argument("is", StringArgumentType.word())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("git", "dolas", "saldir", "don", "kontrol", "kaldir"), builder))
+                                .executes(run((context, game) -> game.clones().order(context.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(context, "no"), text(context, "is")) ? 1
+                                        : fail(context, "kulesavasi.clone.not_now"))))))
+                .then(literal("harita").executes(run((context, game) -> game.clones().map().show(context.getSource().getPlayerOrException(), null) ? 1 : 0))
+                        .then(Commands.argument("kat", IntegerArgumentType.integer(-64, 64)).executes(run((context, game) -> game.clones().map().show(context.getSource().getPlayerOrException(),
+                                IntegerArgumentType.getInteger(context, "kat")) ? 1 : 0))))
+                .then(literal("ateskes").executes(run((context, game) -> truce(context, game, null)))
+                        .then(literal("uzat").executes(run((context, game) -> {
+                            PlayerState state = self(context, game);
+                            com.cayadev.kulesavasi.core.Truce truce = state == null ? null : game.match().truceOf(state.team());
+                            return truce == null || game.openTruce(state.team(), truce.teams(), true) == null ? fail(context, "kulesavasi.truce.none") : 1;
+                        })))
+                        .then(literal("bitir").executes(run((context, game) -> {
+                            PlayerState state = self(context, game);
+                            if (state == null || !game.match().endTruce(state.team())) {
+                                return fail(context, "kulesavasi.truce.none");
+                            }
+                            game.handleEvents(game.match());
+                            return 1;
+                        })))
+                        .then(word("takim").suggests(TEAMS).executes(run((context, game) -> truce(context, game, text(context, "takim"))))))
                 .then(literal("silah").then(Commands.argument("tur", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(List.of("rifle", "shotgun", "sniper"), builder))
                         .executes(run((context, game) -> {
@@ -798,5 +854,35 @@ public final class KuleCommand {
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> word(String name) {
         return Commands.argument(name, StringArgumentType.string());
+    }
+
+    private static int shop(CommandContext<CommandSourceStack> context, GameService game, Good.Shelf shelf) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        com.cayadev.kulesavasi.net.PagePayload page = Shop.page(game, player, shelf, true);
+        if (page == null) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        com.cayadev.kulesavasi.net.ModPayloads.sendPage(player, page);
+        return 1;
+    }
+
+    /** Takım yazılmazsa sahadaki bütün takımlara sorulur. */
+    private static int truce(CommandContext<CommandSourceStack> context, GameService game, String name) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        if (state == null || !state.alive()) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        List<com.cayadev.kulesavasi.core.TeamColor> sides = new java.util.ArrayList<>();
+        for (com.cayadev.kulesavasi.core.TeamState team : game.match().teams()) {
+            if (!team.eliminated() && team.color() != state.team() && (name == null || team.name().equalsIgnoreCase(name) || team.color().key().equals(name))) {
+                sides.add(team.color());
+            }
+        }
+        List<com.cayadev.kulesavasi.core.TeamColor> all = new java.util.ArrayList<>(sides);
+        all.add(state.team());
+        if (sides.isEmpty() || !game.match().mayTruce(all)) {
+            return fail(context, "kulesavasi.truce.cannot");
+        }
+        return game.openTruce(state.team(), sides, false) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
     }
 }

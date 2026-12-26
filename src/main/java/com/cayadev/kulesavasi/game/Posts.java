@@ -110,10 +110,16 @@ public final class Posts {
         }
     }
 
+    private static TeamState zoneTeam(Match match, BlockPos pos) {
+        Zone zone = match.zoneAt(pos.getX(), pos.getY(), pos.getZ());
+        return zone.owner() == null ? null : match.team(zone.owner());
+    }
+
     /** Tezgâh yalnız savaşta ve durdurma yokken çalışır. */
     public static double benchSpeed(Level level, BlockPos pos) {
         GameService game = GameService.get();
         Match match = game == null || !WorldGuard.isArena(level) ? null : game.match();
-        return match == null || match.phase() != Phase.BATTLE || match.paused() ? 0 : 1;
+        return match == null || match.phase() != Phase.BATTLE || match.paused() ? 0
+                : zoneTeam(match, pos) != null && zoneTeam(match, pos).has(com.cayadev.kulesavasi.core.shop.Path.ENDURE, 1) ? 2 : 1;
     }
 }

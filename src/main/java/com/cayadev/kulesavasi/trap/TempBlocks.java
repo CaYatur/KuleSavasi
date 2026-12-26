@@ -56,10 +56,19 @@ public final class TempBlocks {
      * değişmez.
      */
     boolean place(BlockPos pos, BlockState next, int ticks) {
+        return put(pos, next, ticks, com.cayadev.kulesavasi.core.ZoneType.TEAM_AREA);
+    }
+
+    /** Şeride kurulan süreli blok. */
+    public boolean put(BlockPos pos, BlockState next, int ticks) {
+        return put(pos, next, ticks, com.cayadev.kulesavasi.core.ZoneType.STRIP);
+    }
+
+    private boolean put(BlockPos pos, BlockState next, int ticks, com.cayadev.kulesavasi.core.ZoneType zone) {
         ServerLevel level = game.arena();
         BlockState old = level.getBlockState(pos);
         if (old == next || old.hasBlockEntity() || old.getBlock() instanceof Disguised || old.is(Blocks.BEDROCK) || old.is(Blocks.REINFORCED_DEEPSLATE)
-                || game.match() == null || !game.match().zoneAt(pos.getX(), pos.getY(), pos.getZ()).type().equals(com.cayadev.kulesavasi.core.ZoneType.TEAM_AREA)) {
+                || game.match() == null || game.match().zoneAt(pos.getX(), pos.getY(), pos.getZ()).type() != zone) {
             return false;
         }
         if (!next.isAir() && !next.getCollisionShape(level, pos).isEmpty() && !level.getEntitiesOfClass(Player.class, new AABB(pos)).isEmpty()) {

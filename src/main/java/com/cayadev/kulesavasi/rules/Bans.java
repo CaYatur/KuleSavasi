@@ -39,6 +39,9 @@ public final class Bans {
     /** Eşya kimlikleri her tick yeniden kurulmasın diye saklanır. */
     private static final Map<Item, String> NAMES = new HashMap<>();
 
+    /** Yapımda sandıkta da saklanamayan savaş eşyaları. */
+    private static final java.util.List<String> WAR_IDS = java.util.List.of("kulesavasi:gun_", "kulesavasi:repair_kit", "kulesavasi:pop_cover", "kulesavasi:siege_", "kulesavasi:grapple", "kulesavasi:clone_device");
+
     private Bans() {
     }
 
@@ -132,7 +135,7 @@ public final class Bans {
             return true;
         }
         // Silah ve mermi yalnız savaşta, herkese eşit verilir.
-        if (building(match) && com.cayadev.kulesavasi.gun.Guns.isGear(stack)) {
+        if (building(match) && ModItems.isWarGear(stack)) {
             return true;
         }
         if (stack.has(DataComponents.ENCHANTMENTS) || stack.has(DataComponents.STORED_ENCHANTMENTS) || stack.has(DataComponents.CONTAINER)
@@ -178,7 +181,7 @@ public final class Bans {
         }
         String id = compound.getString("id").orElse("");
         // Tek eşyanın sayısı yazılmaz; bu yüzden kimlik taşıyan her kayıt eşya sayılır.
-        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && id.startsWith("kulesavasi:gun_"))) {
+        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && WAR_IDS.stream().anyMatch(id::startsWith))) {
             return id;
         }
         for (String key : compound.keySet()) {

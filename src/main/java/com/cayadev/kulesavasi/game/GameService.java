@@ -18,10 +18,12 @@ import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.net.ModPayloads;
 import com.cayadev.kulesavasi.rules.Context;
+import com.cayadev.kulesavasi.clone.Clones;
 import com.cayadev.kulesavasi.gun.Guns;
 import com.cayadev.kulesavasi.rules.WorldGuard;
 import com.cayadev.kulesavasi.trap.TrapPlan;
 import com.cayadev.kulesavasi.trap.Traps;
+import com.cayadev.kulesavasi.war.War;
 import com.cayadev.kulesavasi.core.Vote;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -72,6 +74,8 @@ public final class GameService {
     private final BattleField field;
     private final Traps traps;
     private final Guns guns;
+    private final War war;
+    private final Clones clones;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -88,6 +92,8 @@ public final class GameService {
         this.field = new BattleField(this);
         this.traps = new Traps(this);
         this.guns = new Guns(this);
+        this.war = new War(this);
+        this.clones = new Clones(this);
     }
 
     /** Sunucu çalışmıyorsa null. */
@@ -117,6 +123,28 @@ public final class GameService {
 
     public Backups backups() {
         return backups;
+    }
+
+    public War war() {
+        return war;
+    }
+
+    public Clones clones() {
+        return clones;
+    }
+
+    public Players players() {
+        return players;
+    }
+
+    /** Şeridin ortası, zemin yüksekliğinde. */
+    public static net.minecraft.world.phys.Vec3 stripCenter(Match match) {
+        return BattleField.center(match);
+    }
+
+    /** Verilen yerin altındaki zemin. */
+    public static net.minecraft.world.phys.Vec3 floor(ServerLevel level, net.minecraft.world.phys.Vec3 at) {
+        return BattleField.ground(level, at, (int) at.y - 24);
     }
 
     public Guns guns() {
@@ -229,6 +257,7 @@ public final class GameService {
     public static void onStopping(ServerStoppingEvent event) {
         if (instance != null) {
             instance.traps.trial().finish();
+            instance.clones.clear();
             instance.save();
             instance.backups.close();
         }
@@ -321,6 +350,8 @@ public final class GameService {
     public void closeMatch() {
         if (match() != null && match().phase() != Phase.LOBBY) {
             traps.reset();
+            war.clear(match());
+            clones.clear();
         }
         state.setMatch(null);
         builder = null;
@@ -364,6 +395,8 @@ public final class GameService {
             field.tick(match);
             traps.tick(match);
             guns.tick(match);
+            war.tick(match);
+            clones.tick(match);
             handleEvents(match);
             if (match.phase().running() && server.getTickCount() % 20 == 0) {
                 for (TeamState team : match.teams()) {
@@ -500,6 +533,23 @@ public final class GameService {
                         log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.generator", "", match.team(color).name(), match.player(by).name());
                     }
                 }
+                case MatchEvent.TruceChanged(List<TeamColor> teams, MatchEvent.TruceStep step) -> {
+                    MutableComponent names = Component.empty();
+                    for (TeamColor color : teams) {
+                        names.append(names.getSiblings().isEmpty() ? "" : ", ").append(teamName(match.team(color)));
+                    }
+                    int left = match.truceOf(teams.getFirst()) == null ? 0 : match.truceOf(teams.getFirst()).left();
+                    broadcast(Component.translatable("kulesavasi.truce." + step.name().toLowerCase(java.util.Locale.ROOT), names, left / 20).withStyle(ChatFormatting.AQUA));
+                    if (step == MatchEvent.TruceStep.STARTED) {
+                        war.truceStarted(match, teams);
+                        log.add(match, MatchLog.Kind.PHASE, null, "kulesavasi.log.truce", "");
+                    }
+                }
+                case MatchEvent.WatchTaken(TeamColor color) -> broadcast(Component.translatable("kulesavasi.watch.taken", teamName(match.team(color))).withStyle(ChatFormatting.AQUA));
+                case MatchEvent.WatchReveal(TeamColor color) -> {
+                    war.reveal(match, color, match.rules().watchShow);
+                    tellTeam(match, color, Component.translatable("kulesavasi.watch.show").withStyle(ChatFormatting.AQUA));
+                }
                 case MatchEvent.Paused() -> {
                     field.freezeWorld(true);
                     announce(Component.translatable("kulesavasi.paused").withStyle(ChatFormatting.AQUA), Component.translatable("kulesavasi.paused.hint"));
@@ -581,6 +631,8 @@ public final class GameService {
             case BATTLE -> announce(Component.translatable("kulesavasi.phase.battle").withStyle(ChatFormatting.RED), Component.empty());
             case ENDED -> {
                 traps.reset();
+                war.clear(match);
+                clones.clear();
                 backups.take("raunt-sonu", this::reportBackup);
             }
             default -> {
@@ -690,6 +742,14 @@ public final class GameService {
         return vote;
     }
 
+    /** Ateşkes oylaması yalnız ilgili takımlara sorulur. */
+    public Vote openTruce(TeamColor starter, List<TeamColor> others, boolean longer) {
+        Match match = match();
+        Vote vote = match.openVote(longer ? Vote.Kind.TRUCE_LONGER : Vote.Kind.TRUCE, starter, "", KuleConfig.VOTE_TIME.get() * 20, others);
+        handleEvents(match);
+        return vote;
+    }
+
     private static Component voteMessage(Match match, Vote vote, boolean asked) {
         MutableComponent message = Component.translatable("kulesavasi.vote.opened", Pages.describe(match, vote)).withStyle(ChatFormatting.AQUA);
         if (asked) {
@@ -725,6 +785,16 @@ public final class GameService {
                 match.pause();
                 handleEvents(match);
             }
+            case TRUCE -> {
+                List<TeamColor> sides = new ArrayList<>(vote.asked());
+                sides.add(vote.starter());
+                match.startTruce(sides);
+                handleEvents(match);
+            }
+            case TRUCE_LONGER -> {
+                match.prolongTruce(vote.starter());
+                handleEvents(match);
+            }
             case FORFEIT -> {
                 TeamColor gone = TeamColor.valueOf(vote.payload());
                 if (match.withdraw(gone)) {
@@ -745,6 +815,8 @@ public final class GameService {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (instance != null && event.getEntity() instanceof ServerPlayer player) {
+            instance.clones.returned(player.getUUID());
+            instance.clones.joined(player);
             instance.players.login(player);
         }
     }
@@ -752,6 +824,8 @@ public final class GameService {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (instance != null && event.getEntity() instanceof ServerPlayer player) {
+            instance.clones.leaveBody(player);
+            instance.clones.removeAll(player.getUUID());
             instance.players.logout(player);
             instance.guns.forget(player.getUUID());
             instance.boundaries.hide(player.getUUID());
@@ -779,6 +853,10 @@ public final class GameService {
             victim.clearFire();
             return;
         }
+        if (instance.war.grapples().climbing(victim.getUUID())) {
+            event.setCanceled(true);
+            return;
+        }
         if (attacker != null && !attacker.equals(victim.getUUID())) {
             instance.match().strike(attacker);
         }
@@ -787,6 +865,9 @@ public final class GameService {
         } else if (attacker != null && !attacker.equals(victim.getUUID())) {
             instance.players.rememberHit(victim.getUUID(), attacker);
             instance.match().noteDamage();
+        }
+        if (!event.isCanceled()) {
+            instance.clones.bodyHurt(victim.getUUID());
         }
     }
 

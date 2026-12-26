@@ -1,11 +1,16 @@
 package com.cayadev.kulesavasi.item;
 
 import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.block.ModBlocks;
+import com.cayadev.kulesavasi.clone.CloneItem;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.gun.GunItem;
 import com.cayadev.kulesavasi.trap.LinkerItem;
 import com.cayadev.kulesavasi.trap.RemoteItem;
+import com.cayadev.kulesavasi.war.CoverItem;
+import com.cayadev.kulesavasi.war.GrappleItem;
+import com.cayadev.kulesavasi.war.RepairKitItem;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +49,14 @@ public final class ModItems {
     /** Her silaha uyan şarjör. */
     public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
 
+    public static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", properties -> new RepairKitItem(properties.stacksTo(4)));
+    public static final DeferredItem<CoverItem> COVER = ITEMS.registerItem("pop_cover", properties -> new CoverItem(properties.stacksTo(8)));
+    public static final DeferredItem<Item> SHELL = ITEMS.registerItem("siege_shell", properties -> new Item(properties.stacksTo(8)));
+    public static final DeferredItem<GrappleItem> GRAPPLE = ITEMS.registerItem("grapple", properties -> new GrappleItem(properties.durability(3)));
+    public static final DeferredItem<CloneItem> CLONE = ITEMS.registerItem("clone_device", properties -> new CloneItem(properties.stacksTo(8)));
+    /** Yalnız savaşta dağıtılan veya atölyeden alınan eşyalar; yapımda üstte durmaz. */
+    private static final List<DeferredItem<? extends Item>> WAR = List.of(REPAIR_KIT, COVER, SHELL, GRAPPLE, CLONE);
+
     private ModItems() {
     }
 
@@ -73,6 +86,10 @@ public final class ModItems {
     /** Sahte silah sesi de gerçek silahla aynı sesi çalar. */
     public static net.minecraft.sounds.SoundEvent gunSound() {
         return ModSounds.RIFLE.get();
+    }
+
+    public static boolean isWarGear(ItemStack stack) {
+        return stack.getItem() instanceof GunItem || stack.is(CLIP.get()) || stack.is(ModBlocks.CANNON.get().asItem()) || WAR.stream().anyMatch(item -> stack.is(item.get()));
     }
 
     public static boolean isTeamArmor(ItemStack stack) {

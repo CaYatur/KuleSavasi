@@ -269,6 +269,11 @@ public final class Players {
         return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty() && level.getFluidState(pos).isEmpty();
     }
 
+    /** Ateşkeste karşı alandakini üssüne yollar. */
+    public void sendHome(ServerPlayer player, Match match, PlayerState state) {
+        toBase(player, match, state);
+    }
+
     private void toBase(ServerPlayer player, Match match, PlayerState state) {
         Vec3 base = basePoint(match, state);
         Box area = match.layout().area(match.team(state.team()).slot());

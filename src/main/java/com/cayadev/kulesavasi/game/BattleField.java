@@ -174,7 +174,7 @@ public final class BattleField {
         PlayerState friend = nearest(state, player, here, players, true);
         PlayerState enemy = nearest(state, player, here, players, false);
         boolean capture = enemy != null && players.get(enemy.id()).isShiftKeyDown();
-        match.attend(state.id(), friend == null ? null : friend.id(), match.rules().reviveTime, enemy == null ? null : enemy.id(), capture);
+        match.attend(state.id(), friend == null ? null : friend.id(), match.helpTime(friend == null ? null : friend.id(), false), enemy == null ? null : enemy.id(), capture);
         if (game.server().getTickCount() % 10 == 0 && (friend != null || enemy != null)) {
             player.level().sendParticles(friend != null ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.SMOKE, player.getX(), player.getY() + 0.6, player.getZ(), 4, 0.4, 0.2, 0.4, 0);
         }
@@ -253,7 +253,7 @@ public final class BattleField {
             }
         }
         PlayerState friend = nearest(state, player, here, players, true);
-        match.attend(state.id(), friend == null ? null : friend.id(), match.rules().rescueTime, null, false);
+        match.attend(state.id(), friend == null ? null : friend.id(), match.helpTime(friend == null ? null : friend.id(), true), null, false);
     }
 
     // --- Jeneratör
@@ -275,7 +275,7 @@ public final class BattleField {
                     }
                 }
             }
-            match.tendGenerator(team.color(), enemy, friend, match.rules().generatorFix);
+            match.tendGenerator(team.color(), enemy, friend, match.fixTime(friend));
         }
     }
 
@@ -284,7 +284,8 @@ public final class BattleField {
     private void limit(Match match, PlayerState state, ServerPlayer player) {
         double speed = state.alive() ? Math.min(game.traps().effects().slow(state.id()), game.guns().slow(match, state.id())) : 0;
         double jump = state.alive() && game.traps().effects().grounded(state.id()) ? -1 : 0;
-        if (state.status() == PlayerState.Status.DOWNED || state.status() == PlayerState.Status.CARRIED) {
+        if (state.status() == PlayerState.Status.DOWNED || state.status() == PlayerState.Status.CARRIED || game.clones().controlling(state.id())) {
+            // Klonunu yöneten oyuncunun bedeni olduğu yerde savunmasız durur.
             speed = -1;
             jump = -1;
         } else if (state.alive()) {

@@ -125,6 +125,23 @@ public final class Lines {
                 lines.add(text("banner.stolen").withStyle(ChatFormatting.RED));
             }
         }
+        com.cayadev.kulesavasi.core.Truce truce = match.truceOf(self.team());
+        if (truce != null) {
+            lines.add(text("truce", clock(truce.left())).withStyle(ChatFormatting.AQUA));
+        }
+        if (match.rules().shop) {
+            lines.add(text("points", match.team(self.team()).points()).withStyle(ChatFormatting.GRAY));
+        }
+        for (com.cayadev.kulesavasi.core.Crate crate : match.crates()) {
+            lines.add((crate.left > 0 ? text("crate.falling", crate.x, crate.z, clock(crate.left)) : text("crate", crate.x, crate.y, crate.z)).withStyle(ChatFormatting.AQUA));
+        }
+        if (match.watchWorker() == self.team()) {
+            lines.add(text("watch.taking", percent(match.watchWork(), match.rules().watchHold)).withStyle(ChatFormatting.GOLD));
+        }
+        if (match.team(self.team()).fortress() > 0) {
+            lines.add(text("fortress", clock(match.team(self.team()).fortress())).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        lines.addAll(game.clones().lines(self.id()));
         for (TeamState team : match.teams()) {
             BlockPos generator = Posts.pos(team, PostKind.GENERATOR);
             boolean close = generator != null && self.alive() && player.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(generator)) < 9;

@@ -1,0 +1,1 @@
+{"variants": {"facing=north": {"model": "kulesavasi:block/siege_cannon"}, "facing=east": {"model": "kulesavasi:block/siege_cannon", "y": 90}, "facing=south": {"model": "kulesavasi:block/siege_cannon", "y": 180}, "facing=west": {"model": "kulesavasi:block/siege_cannon", "y": 270}}}

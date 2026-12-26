@@ -55,7 +55,7 @@ public final class Scan {
                 containers(level, level.getChunk(cx, cz), match, area, found);
             }
         }
-        for (PostKind kind : List.of(PostKind.DUNGEON, PostKind.BANNER, PostKind.GENERATOR, PostKind.AMMO)) {
+        for (PostKind kind : List.of(PostKind.DUNGEON, PostKind.BANNER, PostKind.GENERATOR, PostKind.AMMO, PostKind.SHOP)) {
             BlockPos post = Posts.pos(team, kind);
             if (post != null && !reachable(level, area, post)) {
                 found.add(new Finding(BuiltInRegistries.BLOCK.getKey(ModBlocks.of(kind)) + CLOSED_IN, post));

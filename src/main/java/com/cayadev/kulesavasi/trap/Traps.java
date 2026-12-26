@@ -52,6 +52,9 @@ public final class Traps implements Circuit.World {
     private static final int SUCCESS = 300;
 
     private static final Map<Long, TrapCoreBlockEntity> CORES = new LinkedHashMap<>();
+    /** Savaşta konabilecek çekirdek sayısı ve yeni konanların ayarlanabileceği son an. */
+    private final Map<TeamColor, Integer> allowed = new java.util.EnumMap<>(TeamColor.class);
+    private final Map<Long, Long> fresh = new HashMap<>();
 
     /** Oyuncunun tetikler için izlenen hareketi. */
     private static final class Walker {
@@ -223,7 +226,7 @@ public final class Traps implements Circuit.World {
     }
 
     /** Bu çekirdek bu oyuncuda çalışır mı: rakip, ayakta ve korunmuyor. */
-    boolean prey(TrapCoreBlockEntity core, ServerPlayer player, PlayerState state) {
+    boolean prey(TrapCoreBlockEntity core, LivingEntity player, PlayerState state) {
         return state.alive() && state.protection() == 0 && WorldGuard.isArena(player.level()) && owner(core) != null && owner(core) != state.team()
                 && !game.match().truceBetween(owner(core), state.team());
     }
@@ -287,6 +290,16 @@ public final class Traps implements Circuit.World {
                     }
                 }
             }
+            for (com.cayadev.kulesavasi.clone.Clones.Clone clone : game.clones().all()) {
+                com.cayadev.kulesavasi.clone.CloneEntity body = clone.entity();
+                PlayerState state = match.player(body.owner());
+                Walker walker = watch(body);
+                for (TrapCoreBlockEntity core : cores) {
+                    if (core.node.trigger != null && near(core, body) && prey(core, body, state) && powered(match, owner(core))) {
+                        look(match, core, body, state, walker);
+                    }
+                }
+            }
         }
         noises.clear();
         List<Circuit.Node> nodes = new ArrayList<>(CORES.size());
@@ -295,7 +308,7 @@ public final class Traps implements Circuit.World {
     }
 
     /** Uzaktaki çekirdeklere hiç bakılmaz; uzağa giden oyuncu içeride sayılmaz. */
-    private static boolean near(TrapCoreBlockEntity core, ServerPlayer player) {
+    private static boolean near(TrapCoreBlockEntity core, LivingEntity player) {
         boolean near = player.distanceToSqr(Vec3.atCenterOf(core.getBlockPos())) < 32 * 32;
         if (!near && core.inside.remove(player.getUUID())) {
             core.progress.remove(player.getUUID());
@@ -303,7 +316,7 @@ public final class Traps implements Circuit.World {
         return near;
     }
 
-    private Walker watch(ServerPlayer player) {
+    private Walker watch(LivingEntity player) {
         Walker walker = walkers.computeIfAbsent(player.getUUID(), id -> new Walker());
         Vec3 now = player.position();
         walker.still = now.distanceToSqr(walker.pos) < 0.0025 ? walker.still + 1 : 0;
@@ -316,7 +329,7 @@ public final class Traps implements Circuit.World {
     }
 
     /** Oyuncu tetiğin koşuluna yeni girdiyse çekirdeğe işaret gider; içinde kaldıkça yinelenmez. */
-    private void look(Match match, TrapCoreBlockEntity core, ServerPlayer player, PlayerState state, Walker walker) {
+    private void look(Match match, TrapCoreBlockEntity core, LivingEntity player, PlayerState state, Walker walker) {
         UUID id = player.getUUID();
         boolean met = met(match, core, player, state, walker);
         if (!met) {
@@ -324,12 +337,13 @@ public final class Traps implements Circuit.World {
             return;
         }
         if (core.inside.add(id) && passes(match, core, player)) {
-            circuit.signal(core.getBlockPos().asLong(), Circuit.Source.OWN, id, 0, false);
+            // Klonun tetiklediği tuzağın dolumu eksilmez.
+            circuit.signal(core.getBlockPos().asLong(), Circuit.Source.OWN, id, 0, !(player instanceof ServerPlayer));
         }
     }
 
     /** Birinciyi geçiren ve geri döneni bekleyen tetiklerin ek koşulu. */
-    private boolean passes(Match match, TrapCoreBlockEntity core, ServerPlayer player) {
+    private boolean passes(Match match, TrapCoreBlockEntity core, LivingEntity player) {
         UUID id = player.getUUID();
         if (core.node.trigger == Part.SECOND) {
             boolean second = core.firstPasser != null && !core.firstPasser.equals(id) && match.clock() - core.firstAt <= 600;
@@ -350,7 +364,7 @@ public final class Traps implements Circuit.World {
         return true;
     }
 
-    private boolean met(Match match, TrapCoreBlockEntity core, ServerPlayer player, PlayerState state, Walker walker) {
+    private boolean met(Match match, TrapCoreBlockEntity core, LivingEntity player, PlayerState state, Walker walker) {
         BlockPos pos = core.getBlockPos();
         Vec3 center = Vec3.atCenterOf(pos);
         AABB body = player.getBoundingBox();
@@ -361,7 +375,7 @@ public final class Traps implements Circuit.World {
                     && body.minY >= pos.getY() - 0.1 && body.minY <= pos.getY() + 1.1 && (player.onGround() || core.form() == Form.OPEN);
             case LASER -> core.target != null && body.clip(center, Vec3.atCenterOf(core.target)).isPresent();
             case PROXIMITY, SECOND, RETURNING, BANNER -> distance <= (core.node.trigger == Part.PROXIMITY ? value : 3)
-                    && (core.node.trigger != Part.BANNER || match.relicsOf(state.id()).stream().anyMatch(relic -> relic.kind() == Relic.Kind.BANNER));
+                    && (core.node.trigger != Part.BANNER || player instanceof ServerPlayer && match.relicsOf(state.id()).stream().anyMatch(relic -> relic.kind() == Relic.Kind.BANNER));
             case JUMP -> distance <= value && walker.jumped;
             case STAND -> distance <= 2.5 && walker.still >= value * 20;
             case CLIMB -> player.onClimbable() && (core.target == null ? distance <= 3
@@ -387,7 +401,7 @@ public final class Traps implements Circuit.World {
         return count;
     }
 
-    private boolean gaze(TrapCoreBlockEntity core, ServerPlayer player, int needed) {
+    private boolean gaze(TrapCoreBlockEntity core, LivingEntity player, int needed) {
         Vec3 eye = player.getEyePosition();
         Vec3 to = Vec3.atCenterOf(core.getBlockPos()).subtract(eye);
         boolean seen = to.length() <= 24 && to.normalize().dot(player.getLookAngle()) > 0.6;
@@ -420,6 +434,18 @@ public final class Traps implements Circuit.World {
             if (kind && (same(player.level(), pos, block, core.target) || pos.equals(core.getBlockPos()) || TrapCoreBlock.isTop(block) && pos.below().equals(core.getBlockPos()))
                     && traps.prey(core, player, state)) {
                 signal(core, Circuit.Source.OWN, player.getUUID());
+            }
+        }
+    }
+
+    /** Kontrol edilen klon kapı açtı: kapı tetikleri oyuncudaki gibi çalışır. */
+    public void touched(com.cayadev.kulesavasi.clone.CloneEntity clone, BlockPos pos) {
+        Match match = game.match();
+        BlockState block = clone.level().getBlockState(pos);
+        for (TrapCoreBlockEntity core : List.copyOf(CORES.values())) {
+            if (core.node.trigger == Part.DOOR_OPEN && same((ServerLevel) clone.level(), pos, block, core.target) && prey(core, clone, match.player(clone.owner()))
+                    && powered(match, owner(core))) {
+                circuit.signal(core.getBlockPos().asLong(), Circuit.Source.OWN, clone.getUUID(), 0, true);
             }
         }
     }
@@ -501,6 +527,27 @@ public final class Traps implements Circuit.World {
         core.setChanged();
     }
 
+    /** Dolumu en az kalan çekirdeğe bir dolum ekler; hepsi doluysa false. */
+    public boolean recharge(Match match, TeamColor team) {
+        TrapCoreBlockEntity least = null;
+        for (TrapCoreBlockEntity core : of(match, team)) {
+            if (core.node.charges < match.rules().trapCharges && (least == null || core.node.charges < least.node.charges)) {
+                least = core;
+            }
+        }
+        if (least == null) {
+            return false;
+        }
+        least.node.charges++;
+        least.setChanged();
+        return true;
+    }
+
+    /** Atölyeden alınan çekirdek savaşta da konur ve doksan saniye ayarlanabilir. */
+    public void allow(TeamColor team) {
+        allowed.merge(team, 1, Integer::sum);
+    }
+
     /** Savaş bitti veya kapandı: yarım etkiler geri alınır. */
     public void reset() {
         circuit.clear();
@@ -508,6 +555,8 @@ public final class Traps implements Circuit.World {
         walkers.clear();
         touched.clear();
         noises.clear();
+        allowed.clear();
+        fresh.clear();
         CORES.values().forEach(TrapCoreBlockEntity::rest);
     }
 
@@ -571,7 +620,8 @@ public final class Traps implements Circuit.World {
         Traps traps = get();
         Match match = traps == null ? null : traps.game.match();
         PlayerState state = match == null ? null : match.player(player.getUUID());
-        if (core == null || state == null || match.phase() != Phase.BUILD || traps.owner(core) != state.team()) {
+        if (core == null || state == null || traps.owner(core) != state.team()
+                || match.phase() != Phase.BUILD && !(match.phase() == Phase.BATTLE && match.clock() < traps.fresh.getOrDefault(core.getBlockPos().asLong(), 0L))) {
             return null;
         }
         return core;
@@ -639,6 +689,18 @@ public final class Traps implements Circuit.World {
 
     /** Çekirdek kalkınca kapının üst yarısı da kalkar. */
     public static void changed(net.minecraft.world.level.Level level, BlockPos pos, BlockState old, BlockState next) {
+        Traps traps = get();
+        Match match = traps == null ? null : traps.game.match();
+        if (next.is(ModBlocks.TRAP_CORE.get()) && !old.is(ModBlocks.TRAP_CORE.get()) && match != null && match.phase() == Phase.BATTLE) {
+            TeamColor owner = match.zoneAt(pos.getX(), pos.getY(), pos.getZ()).owner();
+            if (owner != null && traps.allowed.getOrDefault(owner, 0) > 0) {
+                traps.allowed.merge(owner, -1, Integer::sum);
+                traps.fresh.put(pos.asLong(), match.clock() + 1800);
+                if (core(pos) != null) {
+                    traps.refill(match, core(pos));
+                }
+            }
+        }
         if (old.is(ModBlocks.TRAP_CORE.get()) && !next.is(ModBlocks.TRAP_CORE.get()) && TrapCoreBlock.isTop(level.getBlockState(pos.above()))) {
             com.cayadev.kulesavasi.rules.Context.asSystem(() -> level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState()));
         }
@@ -652,7 +714,8 @@ public final class Traps implements Circuit.World {
             return Reason.ALLOWED;
         }
         TeamColor owner = match.zoneAt(pos.getX(), pos.getY(), pos.getZ()).owner();
-        if (match.phase() != Phase.BUILD || owner == null) {
+        boolean bought = match.phase() == Phase.BATTLE && owner != null && traps.allowed.getOrDefault(owner, 0) > 0;
+        if (match.phase() != Phase.BUILD && !bought || owner == null) {
             return Reason.POST_IN_BUILD;
         }
         return traps.of(match, owner).size() >= match.rules().maxCores ? Reason.TOO_MANY_CORES : Reason.ALLOWED;

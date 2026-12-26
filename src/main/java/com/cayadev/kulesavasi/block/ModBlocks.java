@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.block;
 
+import com.cayadev.kulesavasi.war.CannonBlock;
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.core.Blast;
 import com.cayadev.kulesavasi.core.PostKind;
@@ -28,6 +29,14 @@ public final class ModBlocks {
     public static final DeferredBlock<PostBlock> DUNGEON = post("dungeon_marker", properties -> new PostBlock(PostKind.DUNGEON, properties));
     public static final DeferredBlock<BannerStandBlock> BANNER = post("banner_stand", properties -> new BannerStandBlock(properties.noOcclusion()));
 
+    public static final DeferredBlock<WorkshopBlock> SHOP = post("workshop", WorkshopBlock::new);
+    /** İkmal sandığı kırılmaz, yanında beklenerek açılır. */
+    public static final DeferredBlock<Block> CRATE = BLOCKS.registerBlock("supply_crate", Block::new,
+            properties -> properties.strength(-1, 3600000).sound(SoundType.WOOD).pushReaction(PushReaction.IMMOVEABLE).noLootTable().lightLevel(state -> 10));
+    /** Tek patlamada kırılan siper. */
+    public static final DeferredBlock<Block> COVER = BLOCKS.registerBlock("pop_cover_block", Block::new,
+            properties -> properties.strength(1.2F, 0).sound(SoundType.WOOL).pushReaction(PushReaction.IMMOVEABLE).noLootTable());
+    public static final DeferredBlock<CannonBlock> CANNON = cannon();
     public static final DeferredBlock<AmmoRackBlock> AMMO = post("ammo_rack", AmmoRackBlock::new);
     public static final DeferredBlock<PostBlock> GENERATOR = post("generator", properties -> new PostBlock(PostKind.GENERATOR, properties.lightLevel(state -> 7)));
 
@@ -74,6 +83,13 @@ public final class ModBlocks {
         return block;
     }
 
+    private static DeferredBlock<CannonBlock> cannon() {
+        DeferredBlock<CannonBlock> block = BLOCKS.registerBlock("siege_cannon", CannonBlock::new,
+                properties -> properties.strength(3, 6).sound(SoundType.METAL).pushReaction(PushReaction.IMMOVEABLE).noOcclusion());
+        ModItems.ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+
     public static Block of(PostKind kind) {
         return switch (kind) {
             case BENCH -> BENCH.get();
@@ -81,6 +97,7 @@ public final class ModBlocks {
             case BANNER -> BANNER.get();
             case GENERATOR -> GENERATOR.get();
             case AMMO -> AMMO.get();
+            case SHOP -> SHOP.get();
         };
     }
 }

@@ -86,6 +86,12 @@ public final class Blasts {
         return true;
     }
 
+    /** Toptan atılan mermiye türünü verir. */
+    public static void dress(PrimedTnt tnt, BlastBlock blast) {
+        tnt.setBlockState(blast.defaultBlockState());
+        tnt.setData(ModAttachments.BLAST, blast.kind());
+    }
+
     private static boolean allowed(ServerLevel level, BlockPos pos, Blast kind, @Nullable Entity igniter, @Nullable Origin origin) {
         GameService game = GameService.get();
         Match match = game == null || !WorldGuard.isArena(level) ? null : game.match();

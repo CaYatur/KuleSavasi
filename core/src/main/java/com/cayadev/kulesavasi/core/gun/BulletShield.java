@@ -59,6 +59,12 @@ public final class BulletShield {
         }
     }
 
+    /** Atölyeden dolum: kırık kalkan da hemen dolar. */
+    public void refill() {
+        points = FULL;
+        brokenAt = Long.MIN_VALUE / 2;
+    }
+
     private boolean down(long clock) {
         return clock - brokenAt < DOWN;
     }

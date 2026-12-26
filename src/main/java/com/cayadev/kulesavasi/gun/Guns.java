@@ -82,7 +82,8 @@ public final class Guns {
         void shot(ServerPlayer shooter, double damage);
     }
 
-    private record Mark(UUID who, long until) {
+    /** @param entity klonun varlık numarası; oyuncuda -1, numarası değişebilir */
+    private record Mark(UUID who, int entity, long until) {
     }
 
     private final GameService game;
@@ -124,7 +125,7 @@ public final class Guns {
     // --- Dağıtım
 
     public static boolean isGear(ItemStack stack) {
-        return stack.getItem() instanceof GunItem || stack.is(ModItems.CLIP.get());
+        return ModItems.isWarGear(stack);
     }
 
     public static void strip(ServerPlayer player) {
@@ -140,14 +141,17 @@ public final class Guns {
     }
 
     private void deal(Match match, PlayerState state, ServerPlayer player) {
-        if (!match.rules().guns) {
-            strip(player);
-            return;
-        }
         if (state.dead() || !state.dealGuns(match.round())) {
             return;
         }
         strip(player);
+        if (match.rules().clones) {
+            // Raunt başına bir klon bedava.
+            give(player, new ItemStack(ModItems.CLONE.get()));
+        }
+        if (!match.rules().guns) {
+            return;
+        }
         for (Gun gun : List.of(Gun.PISTOL, state.gun())) {
             give(player, loaded(gun));
         }
@@ -244,8 +248,9 @@ public final class Guns {
         List<Integer> glow = new ArrayList<>();
         for (Mark mark : marks.getOrDefault(state.team(), List.of())) {
             ServerPlayer seen = game.server().getPlayerList().getPlayer(mark.who());
-            if (on && seen != null && !glow.contains(seen.getId())) {
-                glow.add(seen.getId());
+            int id = mark.entity() >= 0 ? mark.entity() : seen == null ? -1 : seen.getId();
+            if (on && id >= 0 && !glow.contains(id)) {
+                glow.add(id);
             }
         }
         if (!glow.equals(hand.glow)) {
@@ -256,7 +261,11 @@ public final class Guns {
 
     /** Takımın duvar arkasından gördüğü rakip; isim yazmaz. */
     public void mark(Match match, TeamColor seer, UUID who, int time) {
-        marks.computeIfAbsent(seer, key -> new ArrayList<>()).add(new Mark(who, match.clock() + time));
+        marks.computeIfAbsent(seer, key -> new ArrayList<>()).add(new Mark(who, -1, match.clock() + time));
+    }
+
+    public void markEntity(Match match, TeamColor seer, UUID who, int entity, int time) {
+        marks.computeIfAbsent(seer, key -> new ArrayList<>()).add(new Mark(who, entity, match.clock() + time));
     }
 
     public boolean marked(TeamColor seer, UUID who) {
@@ -352,7 +361,8 @@ public final class Guns {
         PlayerState state = match == null ? null : match.player(player.getUUID());
         ItemStack stack = player.getMainHandItem();
         Gun gun = GunItem.of(stack);
-        if (!active(match) || state == null || gun == null || !WorldGuard.isArena(player.level()) || !Hands.tied(player).allowed()) {
+        if (!active(match) || state == null || gun == null || !WorldGuard.isArena(player.level()) || !Hands.tied(player).allowed()
+                || game.war().grapples().climbing(player.getUUID())) {
             return;
         }
         Hand hand = hand(player.getUUID());
@@ -454,6 +464,7 @@ public final class Guns {
         long clock = match.clock();
         hand.hits++;
         game.struck(victimId, shooter.getUUID());
+        game.clones().bodyHurt(victimId);
         BulletShield shield = hand(victimId).shield;
         BulletShield.Hit result = shield.hit(clock, gun.damage(distance));
         if (gun == Gun.SNIPER) {

@@ -2,6 +2,7 @@ package com.cayadev.kulesavasi.rules;
 
 import com.cayadev.kulesavasi.KuleConfig;
 import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.block.Post;
 import com.cayadev.kulesavasi.core.ActionType;
 import com.cayadev.kulesavasi.core.Actor;
@@ -65,6 +66,14 @@ public final class WorldGuard {
         }
         if (actor.kind() == Actor.Kind.PLAYER && match != null && match.paused()) {
             return Reason.PAUSED;
+        }
+        if (match != null && zone.owner() != null && actor.kind() != Actor.Kind.SYSTEM) {
+            if (actor.team() != null && actor.team() != zone.owner() && match.truceBetween(actor.team(), zone.owner())) {
+                return Reason.TRUCE;
+            }
+            if (actor.kind() == Actor.Kind.EXPLOSION && match.team(zone.owner()) != null && match.team(zone.owner()).fortress() > 0) {
+                return Reason.FORTRESS;
+            }
         }
         Phase phase = match == null ? Phase.LOBBY : match.phase();
         Reason reason = RuleEngine.checkArena(phase, actor, action, zone);
@@ -149,6 +158,9 @@ public final class WorldGuard {
     public static Reason checkPost(Level level, BlockPos pos, BlockState next) {
         GameService game = GameService.get();
         Match match = game == null || !isArena(level) ? null : game.match();
+        if (match != null && next.is(ModBlocks.CANNON.get()) && zoneAt(level, pos).type() != com.cayadev.kulesavasi.core.ZoneType.TEAM_AREA) {
+            return Reason.OWN_AREA_ONLY;
+        }
         if (match == null || !(next.getBlock() instanceof Post post)) {
             return match == null ? Reason.ALLOWED : com.cayadev.kulesavasi.trap.Traps.checkPlace(level, pos, next);
         }
