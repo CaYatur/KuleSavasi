@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -53,8 +54,14 @@ public final class Ballistics {
             Guns.Target otherTarget,
             LivingEntity testEntity,
             HitZone zone,
-            boolean hitSolidBlock
+            boolean hitSolidBlock,
+            Direction face,
+            BlockPos block
     ) {
+        public ShotHit(Vec3 endPos, double distance, double penetrationMult, UUID victimPlayer, TargetDummyEntity dummy,
+                       Guns.Target otherTarget, LivingEntity testEntity, HitZone zone, boolean hitSolidBlock) {
+            this(endPos, distance, penetrationMult, victimPlayer, dummy, otherTarget, testEntity, zone, hitSolidBlock, null, null);
+        }
     }
 
     private Ballistics() {
@@ -119,7 +126,8 @@ public final class Ballistics {
                 // Katı duvara çarpma kıvılcımı
                 spawnImpactSparks(level, wall.getLocation());
                 return new ShotHit(wall.getLocation(), eye.distanceTo(wall.getLocation()),
-                        BallisticsMath.penetrationMultiplier(penetratedSoft), null, null, null, null, HitZone.BODY, true);
+                        BallisticsMath.penetrationMultiplier(penetratedSoft), null, null, null, null, HitZone.BODY, true,
+                        wall.getDirection(), hitPos);
             }
 
             cur = next;

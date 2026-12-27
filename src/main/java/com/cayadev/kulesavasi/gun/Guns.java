@@ -14,6 +14,7 @@ import com.cayadev.kulesavasi.core.gun.BallisticsMath.HitZone;
 import com.cayadev.kulesavasi.core.gun.BulletShield;
 import com.cayadev.kulesavasi.core.gun.FireMode;
 import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.core.gun.AmmoRules;
 import com.cayadev.kulesavasi.core.gun.GunState;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.item.ModItems;
@@ -82,6 +83,7 @@ public final class Guns {
         int slot;
         long reloadStart;
         long reloadEnd;
+        long lastDryFire = Long.MIN_VALUE;
         long nextShellTick;
         boolean magInSoundPlayed;
         int hits;
@@ -137,6 +139,23 @@ public final class Guns {
 
     private long nowTick(Match match, ServerPlayer player) {
         return active(match) ? match.clock() : player.level().getGameTime();
+    }
+
+    /**
+     * Doldurma ve boş tetik zamanlayıcıları her zaman dünya saatiyle ölçülür. Maç saati ile dünya saati
+     * arasında geçiş olursa (aşama değişimi) doldurma asla bitmeyebilirdi.
+     */
+    private static long reloadClock(ServerPlayer player) {
+        return player.level().getGameTime();
+    }
+
+    /** Envanterde Sınırsız Cephane var mı. */
+    public static boolean hasInfiniteAmmo(ServerPlayer player) {
+        return player.getInventory().countItem(ModItems.INFINITE_AMMO.get()) > 0;
+    }
+
+    private static int reserveOf(ServerPlayer player, Gun gun) {
+        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get());
     }
 
     public void setAds(ServerPlayer player, boolean ads) {
@@ -235,11 +254,12 @@ public final class Guns {
     public static void strip(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (isGear(inventory.getItem(i)) && stripKit(inventory.getItem(i))) {
+            if (isGear(inventory.getItem(i)) && stripKit(inventory.getItem(i)) && !(player.getAbilities().instabuild && inventory.getItem(i).is(ModItems.INFINITE_AMMO.get()))) {
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
-        if (isGear(player.containerMenu.getCarried()) && stripKit(player.containerMenu.getCarried())) {
+        if (isGear(player.containerMenu.getCarried()) && stripKit(player.containerMenu.getCarried())
+                && !(player.getAbilities().instabuild && player.containerMenu.getCarried().is(ModItems.INFINITE_AMMO.get()))) {
             player.containerMenu.setCarried(ItemStack.EMPTY);
         }
     }
@@ -335,10 +355,11 @@ public final class Guns {
             }
             Hand hand = hand(player.getUUID());
             long clock = nowTick(match, player);
+            long rclock = reloadClock(player);
             if (on && arena && state != null) {
                 if (!match.paused()) {
                     hand.shield.tick(clock);
-                    tickReload(match, hand, player, clock);
+                    tickReload(match, hand, player, rclock);
                     tickBurst(match, state, hand, player, clock);
                     if (state.alive()) {
                         give(player, new ItemStack(ModItems.CLIP.get(), state.takeBonusClips()));
@@ -351,7 +372,7 @@ public final class Guns {
             } else {
                 hand.past.clear();
                 if (canUseGuns(match, player)) {
-                    tickReload(match, hand, player, clock);
+                    tickReload(match, hand, player, rclock);
                     tickBurst(match, state, hand, player, clock);
                 }
             }
@@ -393,12 +414,16 @@ public final class Guns {
             ItemStack stack = player.getMainHandItem();
             Gun gun = GunItem.of(stack);
             long clock = nowTick(match, player);
-            int progress = hand.reloading == null ? -1 : (int) Math.clamp(100 * (clock - hand.reloadStart) / Math.max(1, hand.reloadEnd - hand.reloadStart), 0, 100);
+            long rclock = reloadClock(player);
+            int progress = hand.reloading == null ? -1 : (int) Math.clamp(100 * (rclock - hand.reloadStart) / Math.max(1, hand.reloadEnd - hand.reloadStart), 0, 100);
             int wait = gun == null ? 0 : (int) Math.max(0, (hand.special.getOrDefault(gun, 0L) - clock + 19) / 20);
             GunState st = gun == null ? null : GunItem.state(stack);
             int reserve = gun != null && gun.isLauncher()
                     ? player.getInventory().countItem(ModItems.RPG_ROCKET.get())
                     : player.getInventory().countItem(ModItems.CLIP.get());
+            if (gun != null && hasInfiniteAmmo(player)) {
+                reserve = -1; // HUD sonsuz (∞) gösterir
+            }
             next = new GunPayload(
                     active(match) && WorldGuard.isArena(player.level()),
                     (int) Math.ceil(hand.shield.points()),
@@ -518,23 +543,24 @@ public final class Guns {
             return;
         }
         GunState st = GunItem.state(stack);
-        int cap = st.effectiveClip(gun);
-        int maxAllowed = gun.chamberable() ? cap + 1 : cap;
-        if (st.totalRounds() >= maxAllowed) {
-            return;
-        }
         Hand hand = hand(player.getUUID());
         if (hand.reloading != null) {
             return;
         }
         boolean creative = player.getAbilities().instabuild;
-        var ammoItem = gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get();
-        if (!creative && player.getInventory().countItem(ammoItem) == 0) {
-            player.sendOverlayMessage(Component.translatable("kulesavasi.gun.no_clips").withStyle(ChatFormatting.RED));
-            sound(player.level(), player.position(), ModSounds.EMPTY.get(), 0.6F, 1.0F);
+        boolean infinite = hasInfiniteAmmo(player);
+        int reserve = reserveOf(player, gun);
+        int cap = st.effectiveClip(gun);
+        int maxAllowed = gun.chamberable() ? cap + 1 : cap;
+        if (st.totalRounds() >= maxAllowed) {
             return;
         }
-        long clock = nowTick(match, player);
+        if (!AmmoRules.canReload(gun, st, creative, infinite, reserve)) {
+            player.sendOverlayMessage(Component.translatable(gun.isLauncher() ? "kulesavasi.gun.no_rockets" : "kulesavasi.gun.no_clips").withStyle(ChatFormatting.RED));
+            dryFire(player, hand);
+            return;
+        }
+        long clock = reloadClock(player);
         boolean tactical = st.totalRounds() > 0;
         hand.reloading = gun;
         hand.tacticalReload = tactical;
@@ -542,14 +568,23 @@ public final class Guns {
         hand.reloadStart = clock;
         hand.magInSoundPlayed = false;
         if (gun.shellByShell()) {
-            int missing = cap - st.loaded();
+            int missing = Math.max(1, cap - st.loaded());
             int perShell = st.effectiveShellTicks(gun);
             hand.reloadEnd = clock + (long) missing * perShell;
             hand.nextShellTick = clock + perShell;
             sound(player.level(), player.position(), ModSounds.SHOTGUN_SHELL.get(), 0.7F, 1.0F);
         } else {
             hand.reloadEnd = clock + st.effectiveReloadTicks(gun, tactical);
-            sound(player.level(), player.position(), ModSounds.MAG_OUT.get(), 0.75F, 1.0F);
+            sound(player.level(), player.position(), gun.isLauncher() ? ModSounds.RELOAD.get() : ModSounds.MAG_OUT.get(), 0.75F, 1.0F);
+        }
+    }
+
+    /** Boş tetik sesi: en fazla 10 tickte bir (basılı tutulan sol tık OpenAL kanallarını doldurmasın). */
+    private void dryFire(ServerPlayer player, Hand hand) {
+        long clock = reloadClock(player);
+        if (AmmoRules.dryFireDue(clock, hand.lastDryFire)) {
+            hand.lastDryFire = clock;
+            sound(player.level(), player.position(), ModSounds.EMPTY.get(), 0.6F, 1.0F);
         }
     }
 
@@ -564,7 +599,7 @@ public final class Guns {
         }
         Gun gun = hand.reloading;
         GunState st = GunItem.state(stack);
-        boolean creative = player.getAbilities().instabuild;
+        boolean creative = player.getAbilities().instabuild || hasInfiniteAmmo(player);
 
         // Pompalı fişek fişek doldurma (ateş edilerek kesilebilir!)
         if (gun.shellByShell()) {
@@ -602,7 +637,7 @@ public final class Guns {
         }
         hand.reloading = null;
         var ammoItem = gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get();
-        if (!creative && !consumeItem(player, ammoItem)) {
+        if (AmmoRules.consumesReserve(player.getAbilities().instabuild, hasInfiniteAmmo(player)) && !consumeItem(player, ammoItem)) {
             return;
         }
         GunItem.setState(stack, st.reloaded(gun, hand.tacticalReload));
@@ -694,8 +729,8 @@ public final class Guns {
             return;
         }
         if (st.totalRounds() <= 0) {
-            sound(player.level(), player.position(), ModSounds.EMPTY.get(), 0.6F, 1.0F);
-            hand.nextShotTick = clock + 10;
+            hand.nextShotTick = clock + AmmoRules.DRY_FIRE_INTERVAL;
+            dryFire(player, hand);
             reload(player);
             return;
         }
@@ -799,6 +834,16 @@ public final class Guns {
             Ballistics.ShotHit hit = Ballistics.traceShot(level, player, match, state, gun, gunState, eye, dir, back, historySnap, allTargets);
             if (i == 0) {
                 primaryEnd = hit.endPos();
+            }
+            if (hit.hitSolidBlock() && hit.face() != null && hit.block() != null) {
+                CombatEventPayload hole = CombatEventPayload.bulletHole(hit.endPos().x, hit.endPos().y, hit.endPos().z,
+                        hit.face().ordinal(), gun.pellets() > 1, hit.block().getX(), hit.block().getY(), hit.block().getZ());
+                for (ServerPlayer viewer : level.players()) {
+                    if (viewer.distanceToSqr(hit.endPos().x, hit.endPos().y, hit.endPos().z) <= 96 * 96
+                            && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
+                        PacketDistributor.sendToPlayer(viewer, hole);
+                    }
+                }
             }
 
             if (hit.victimPlayer() != null && !struckPlayers.contains(hit.victimPlayer())) {
@@ -937,12 +982,21 @@ public final class Guns {
     }
 
     private static void playLocal(ServerPlayer target, SoundEvent sound, float volume, float pitch) {
+        if (!Float.isFinite(volume) || !Float.isFinite(pitch) || volume <= 0F || pitch <= 0F) {
+            return;
+        }
+        volume = Math.min(volume, 4.0F);
+        pitch = Math.clamp(pitch, 0.5F, 2.0F);
         target.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(sound),
                 SoundSource.PLAYERS, target.getX(), target.getY(), target.getZ(), volume, pitch, target.getRandom().nextLong()));
     }
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
-        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, volume, pitch);
+        if (!Float.isFinite(volume) || !Float.isFinite(pitch) || volume <= 0F || pitch <= 0F
+                || !Double.isFinite(at.x) || !Double.isFinite(at.y) || !Double.isFinite(at.z)) {
+            return;
+        }
+        level.playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, Math.min(volume, 4.0F), Math.clamp(pitch, 0.5F, 2.0F));
     }
 
     // --- Menü

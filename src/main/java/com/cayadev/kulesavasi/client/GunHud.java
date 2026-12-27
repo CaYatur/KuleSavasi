@@ -130,6 +130,7 @@ public final class GunHud {
                 }
             }
             case CombatEventPayload.KIND_SHOT_FX -> spawnShotFx(payload);
+            case CombatEventPayload.KIND_BULLET_HOLE -> BulletHoleDecals.add(payload);
             default -> {
             }
         }
@@ -421,7 +422,8 @@ public final class GunHud {
             int reserve = held.isLauncher()
                     ? player.getInventory().countItem(ModItems.RPG_ROCKET.get())
                     : player.getInventory().countItem(ModItems.CLIP.get());
-            String ammoStr = magText + " / " + st.effectiveClip(held) + "   [" + reserve + "]";
+            String reserveText = reserve < 0 || player.getInventory().countItem(ModItems.INFINITE_AMMO.get()) > 0 ? "∞" : String.valueOf(reserve);
+            String ammoStr = magText + " / " + st.effectiveClip(held) + "   [" + reserveText + "]";
             int ammoCol = st.totalRounds() == 0 ? 0xFFFF4444 : st.loaded() <= st.effectiveClip(held) / 4 ? 0xFFFFB838 : 0xFFFFFFFF;
             g.text(font, ammoStr, x + 7, y + 20, ammoCol, true);
 

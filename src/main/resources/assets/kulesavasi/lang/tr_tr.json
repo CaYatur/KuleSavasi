@@ -1267,5 +1267,9 @@
   "subtitles.kulesavasi.gun.hit_body": "İsabet",
   "subtitles.kulesavasi.gun.hit_shield_break": "Kalkan kırıldı",
   "subtitles.kulesavasi.gun.hit_headshot": "Kafa vuruşu",
-  "subtitles.kulesavasi.gun.hit_kill": "Öldürme onayı"
+  "subtitles.kulesavasi.gun.hit_kill": "Öldürme onayı",
+  "item.kulesavasi.infinite_ammo": "Sınırsız Cephane",
+  "tooltip.kulesavasi.infinite_ammo": "Envanterde olduğu sürece tüm silahlar, RPG-7 ve bombalar cephane tüketmez.",
+  "tooltip.kulesavasi.infinite_ammo.2": "Yaratıcı/GM deneme eşyasıdır; Savaş Atölyesinde satılmaz.",
+  "kulesavasi.gun.no_rockets": "Roket yok. Savaş Atölyesinden RPG-7 Roketi al"
 }

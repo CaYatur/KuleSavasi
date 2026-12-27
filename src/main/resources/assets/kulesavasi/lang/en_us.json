@@ -1267,5 +1267,9 @@
   "subtitles.kulesavasi.gun.hit_body": "Hit confirmed",
   "subtitles.kulesavasi.gun.hit_shield_break": "Shield broken",
   "subtitles.kulesavasi.gun.hit_headshot": "Headshot",
-  "subtitles.kulesavasi.gun.hit_kill": "Kill confirmed"
+  "subtitles.kulesavasi.gun.hit_kill": "Kill confirmed",
+  "item.kulesavasi.infinite_ammo": "Infinite Ammo",
+  "tooltip.kulesavasi.infinite_ammo": "While in your inventory, all guns, the RPG-7 and grenades consume no ammunition.",
+  "tooltip.kulesavasi.infinite_ammo.2": "Creative/GM testing item; not sold in the War Workshop.",
+  "kulesavasi.gun.no_rockets": "No rockets left. Buy RPG-7 Rockets from the War Workshop"
 }

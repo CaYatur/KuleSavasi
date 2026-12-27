@@ -406,7 +406,8 @@ public final class GunAnimator {
                 sx, sy, bobX, bobY, land,
                 flashAlpha, bolt,
                 player.tickCount + pt,
-                Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT
+                Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT,
+                player
         );
     }
 }

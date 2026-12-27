@@ -221,6 +221,25 @@ public final class Shop {
             }
             case LIFE -> {
             }
+            // v0.9.0 ürünleri: daha önce satın alınınca puan düşüyor ama eşya verilmiyordu.
+            case FRAG_GRENADE -> give(player, ModItems.FRAG_GRENADE.get(), 1);
+            case SMOKE_GRENADE -> give(player, ModItems.SMOKE_GRENADE.get(), 1);
+            case FLASHBANG -> give(player, ModItems.FLASHBANG.get(), 1);
+            case MOLOTOV -> give(player, ModItems.MOLOTOV.get(), 1);
+            case RPG_ROCKET -> give(player, ModItems.RPG_ROCKET.get(), 1);
+            case ARMOR_PLATE -> give(player, ModItems.ARMOR_PLATE.get(), 1);
+            case TARGET_DUMMY -> give(player, ModItems.TARGET_DUMMY.get(), 1);
+            case GUN_DEAGLE -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.DEAGLE));
+            case GUN_MP5 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MP5));
+            case GUN_VECTOR -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.VECTOR));
+            case GUN_AK47 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.AK47));
+            case GUN_MK14 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MK14));
+            case GUN_M249 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.M249));
+            case GUN_RPG7 -> {
+                give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.RPG7));
+                // Roketatarla birlikte 2 roket: yoksa ilk atıştan sonra doldurulamazdı.
+                give(player, ModItems.RPG_ROCKET.get(), 2);
+            }
         }
         return true;
     }

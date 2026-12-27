@@ -33,6 +33,7 @@ public record CombatEventPayload(
     public static final int KIND_KILLFEED = 2;
     public static final int KIND_FLASH = 3;
     public static final int KIND_SHOT_FX = 4;
+    public static final int KIND_BULLET_HOLE = 5;
 
     public static final int HIT_BODY = 0;
     public static final int HIT_SHIELD_BREAK = 1;
@@ -90,6 +91,13 @@ public record CombatEventPayload(
                                             double mx, double my, double mz, double ex, double ey, double ez) {
         return new CombatEventPayload(KIND_SHOT_FX, shooterId, suppressed ? 1 : 0, 0,
                 (float) mx, (float) my, (float) mz, (float) ex, (float) ey, (float) ez, gunKey, "", "");
+    }
+
+    /** Merminin katı bloğa çarptığı nokta, yüzey yönü ve blok konumu (istemci mermi izi çıkartması). */
+    public static CombatEventPayload bulletHole(double x, double y, double z, int face, boolean shotgun,
+                                                int bx, int by, int bz) {
+        return new CombatEventPayload(KIND_BULLET_HOLE, face, shotgun ? 1 : 0, bx, (float) x, (float) y, (float) z,
+                by, bz, 0, "", "", "");
     }
 
     @Override

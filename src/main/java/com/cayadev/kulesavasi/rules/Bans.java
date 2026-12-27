@@ -40,7 +40,7 @@ public final class Bans {
     private static final Map<Item, String> NAMES = new HashMap<>();
 
     /** Yapımda sandıkta da saklanamayan savaş eşyaları. */
-    private static final java.util.List<String> WAR_IDS = java.util.List.of("kulesavasi:gun_", "kulesavasi:rpg_rocket", "kulesavasi:frag_grenade", "kulesavasi:smoke_grenade", "kulesavasi:flashbang", "kulesavasi:molotov", "kulesavasi:armor_plate", "kulesavasi:repair_kit", "kulesavasi:pop_cover", "kulesavasi:siege_", "kulesavasi:grapple", "kulesavasi:clone_device");
+    private static final java.util.List<String> WAR_IDS = java.util.List.of("kulesavasi:gun_", "kulesavasi:rpg_rocket", "kulesavasi:frag_grenade", "kulesavasi:smoke_grenade", "kulesavasi:flashbang", "kulesavasi:molotov", "kulesavasi:armor_plate", "kulesavasi:repair_kit", "kulesavasi:pop_cover", "kulesavasi:siege_", "kulesavasi:grapple", "kulesavasi:clone_device", "kulesavasi:infinite_ammo");
 
     private Bans() {
     }
@@ -114,14 +114,14 @@ public final class Bans {
         boolean taken = false;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (!stack.isEmpty() && illegal(match, player.level(), stack)) {
+            if (!stack.isEmpty() && illegal(match, player, stack)) {
                 taken = true;
                 WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(stack.getItem()));
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
         ItemStack carried = player.containerMenu.getCarried();
-        if (!carried.isEmpty() && illegal(match, player.level(), carried)) {
+        if (!carried.isEmpty() && illegal(match, player, carried)) {
             taken = true;
             WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(carried.getItem()));
             player.containerMenu.setCarried(ItemStack.EMPTY);
@@ -132,7 +132,12 @@ public final class Bans {
         return taken;
     }
 
-    private static boolean illegal(Match match, ServerLevel level, ItemStack stack) {
+    private static boolean illegal(Match match, ServerPlayer player, ItemStack stack) {
+        ServerLevel level = player.level();
+        // Sınırsız Cephane Yaratıcı/GM deneme eşyasıdır: yaratıcıdaki GM yapımda da tutabilir, diğerlerinden alınır.
+        if (building(match) && stack.is(ModItems.INFINITE_AMMO.get()) && player.getAbilities().instabuild) {
+            return false;
+        }
         // Onarım kiti yapım ve tamirde yaratıcı menüden alınıp elde tutulabilir; sandığa depolama ayrıca engellenir.
         if (building(match) && stack.is(ModItems.REPAIR_KIT.get())
                 && com.cayadev.kulesavasi.core.RepairKitRules.mayHoldInBuild(match.phase())) {

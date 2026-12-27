@@ -53,6 +53,8 @@ public final class ModItems {
     public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
     /** RPG-7 Roketatar mühimmatı. */
     public static final DeferredItem<Item> RPG_ROCKET = ITEMS.registerItem("rpg_rocket", properties -> new Item(properties.stacksTo(4)));
+    /** Yaratıcı/GM deneme eşyası: envanterdeyken silahlar, RPG ve bombalar cephane tüketmez. */
+    public static final DeferredItem<Item> INFINITE_AMMO = ITEMS.registerItem("infinite_ammo", properties -> new Item(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     // Fırlatılabilir 4 taktik bomba
     public static final DeferredItem<ThrowableItem> FRAG_GRENADE = ITEMS.registerItem("frag_grenade",
@@ -80,7 +82,7 @@ public final class ModItems {
     /** Yalnız savaşta dağıtılan veya atölyeden alınan eşyalar; yapımda üstte durmaz. */
     private static final List<DeferredItem<? extends Item>> WAR = List.of(
             REPAIR_KIT, COVER, SHELL, GRAPPLE, CLONE,
-            RPG_ROCKET, FRAG_GRENADE, SMOKE_GRENADE, FLASHBANG, MOLOTOV, ARMOR_PLATE);
+            RPG_ROCKET, FRAG_GRENADE, SMOKE_GRENADE, FLASHBANG, MOLOTOV, ARMOR_PLATE, INFINITE_AMMO);
 
     private ModItems() {
     }

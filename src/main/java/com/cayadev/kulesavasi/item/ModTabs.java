@@ -42,6 +42,7 @@ public final class ModTabs {
                 output.accept(ModItems.FLASHBANG.get());
                 output.accept(ModItems.MOLOTOV.get());
                 output.accept(ModItems.ARMOR_PLATE.get());
+                output.accept(ModItems.INFINITE_AMMO.get());
             }).build());
 
     private ModTabs() {

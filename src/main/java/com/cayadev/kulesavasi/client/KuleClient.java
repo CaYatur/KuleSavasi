@@ -95,6 +95,7 @@ public final class KuleClient {
         NeoForge.EVENT_BUS.register(SmokeFog.class);
         NeoForge.EVENT_BUS.register(RepairHud.class);
         NeoForge.EVENT_BUS.register(CloneControl.class);
+        NeoForge.EVENT_BUS.register(BulletHoleDecals.class);
     }
 
     public static HudPayload hud() {
@@ -264,6 +265,7 @@ public final class KuleClient {
         RepairHud.clear();
         ClientImageCache.clear();
         CloneControl.clear();
+        BulletHoleDecals.clear();
         TrapStatusHud.clear();
         CaptureHud.clear();
     }

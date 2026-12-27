@@ -16,7 +16,14 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
 /**
  * TaCZ / CoD Seviyesi Çok Parçalı Eklemli 3B FPS Viewmodel Çizicisi (NeoForge 26.3, %100 Iris Shader Uyumlu).
@@ -123,7 +130,8 @@ public final class GunViewmodelRenderer {
             float muzzleFlashAlpha,
             float boltCycle,
             float time,
-            boolean leftHanded
+            boolean leftHanded,
+            @Nullable AbstractClientPlayer player
     ) {
         Spec s = specOf(gun);
         Optic optic = state.optic();
@@ -336,22 +344,60 @@ public final class GunViewmodelRenderer {
             pose.popPose();
         }
 
-        // === 9. TAKTİK ELDİVENLİ 1. ŞAHIS ELLER ===
-        pose.pushPose();
-        pose.translate(0.028F * handSign, -s.recH * 0.55F - 0.04F, halfLen * 0.55F + 0.03F);
-        rotX(pose, -20F);
-        submitBox(pose, collector, TEX_GLOVE, packedLight, -0.042F, -0.048F, -0.042F, 0.042F, 0.042F, 0.22F);
-        pose.popPose();
-
+        // === 9. OYUNCUNUN KENDİ MINECRAFT SKİN KOLLARI (geniş Steve / ince Alex + dış kol katmanı) ===
         float leftDrop = reloading && !gun.shellByShell() ? reloadWave * 0.16F : 0F;
         float pumpFollow = gun.isPumpAction() ? boltCycle * 0.095F : 0F;
+
+        // Tetik eli (ana el): kabzanın arkasından aşağı/geriye uzanır
         pose.pushPose();
-        pose.translate(-0.048F * handSign, s.underY - 0.038F - leftDrop, s.underZ + 0.02F + pumpFollow);
-        rotY(pose, -26F * handSign);
-        rotX(pose, -12F);
-        submitBox(pose, collector, TEX_GLOVE, packedLight, -0.042F, -0.042F, -0.05F, 0.042F, 0.042F, 0.24F);
+        pose.translate(0.026F * handSign, -s.recH * 0.55F - 0.035F, halfLen * 0.55F + 0.02F);
+        rotX(pose, 72F);
+        rotY(pose, 180F);
+        renderSkinArm(pose, collector, packedLight, player, !leftHanded);
         pose.popPose();
 
+        // Destek eli: el kundağının altından
+        pose.pushPose();
+        pose.translate(-0.040F * handSign, s.underY - 0.030F - leftDrop, s.underZ + 0.02F + pumpFollow);
+        rotY(pose, -24F * handSign);
+        rotX(pose, 64F);
+        rotY(pose, 180F);
+        renderSkinArm(pose, collector, packedLight, player, leftHanded);
+        pose.popPose();
+
+        pose.popPose();
+    }
+
+
+    /**
+     * Oyuncunun gerçek skin kolunu çizer: taban kol + dış kıyafet katmanı (sleeve), skinin geniş/ince (Alex)
+     * modeline göre doğru AvatarRenderer üzerinden. Skin yoksa eski eldiven dokusuna düşer.
+     */
+    private static void renderSkinArm(PoseStack pose, SubmitNodeCollector collector, int light,
+                                      @Nullable AbstractClientPlayer player, boolean rightArm) {
+        if (player == null) {
+            submitBox(pose, collector, TEX_GLOVE, light, -0.042F, -0.048F, -0.042F, 0.042F, 0.042F, 0.22F);
+            return;
+        }
+        PlayerSkin skin = player.getSkin();
+        Identifier skinTexture = skin.body().texturePath();
+        EntityRenderer<? extends net.minecraft.world.entity.Avatar, ?> renderer =
+                Minecraft.getInstance().getEntityRenderDispatcher().getPlayerRenderers().get(skin.model());
+        if (!(renderer instanceof AvatarRenderer<?> avatar)) {
+            submitBox(pose, collector, TEX_GLOVE, light, -0.042F, -0.048F, -0.042F, 0.042F, 0.042F, 0.22F);
+            return;
+        }
+        pose.pushPose();
+        // Model birimi piksel; kol 4(3)x12x4 px. Biraz küçültüp viewmodel ölçeğine getir.
+        pose.scale(0.86F, 0.86F, 0.86F);
+        pose.scale(1F / 16F, 1F / 16F, 1F / 16F);
+        // Kolun el ucu (y ~= 10 px) tutuş noktasına gelsin, omuz aşağı/geriye uzansın.
+        pose.translate(rightArm ? -1.0F : 1.0F, -8.0F, 0.0F);
+        if (rightArm) {
+            avatar.renderRightHand(pose, collector, light, skinTexture, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+        } else {
+            avatar.renderLeftHand(pose, collector, light, skinTexture, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        }
         pose.popPose();
     }
 
