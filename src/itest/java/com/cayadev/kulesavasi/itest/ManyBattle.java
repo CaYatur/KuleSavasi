@@ -140,7 +140,7 @@ final class ManyBattle {
         d.ticks(5);
         tour(match, corner);
         d.run(() -> {
-            KuleConfig.LIVES_PER_PLAYER.set(3);
+            KuleConfig.LIVES_PER_PLAYER.set(2);
             bots.subList(4, 8).forEach(Bot::leave);
             guest.leave();
         });

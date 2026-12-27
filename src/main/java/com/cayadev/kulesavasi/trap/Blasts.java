@@ -299,6 +299,65 @@ public final class Blasts {
         });
     }
 
+    /** Sahte İkmal Sandığı: gerçek blok patlaması + etrafta gerçek alevler + özel INFERNO_FLAME alev/kor dalgası. */
+    public static void infernoCrate(GameService game, ServerLevel level, BlockPos center, Vec3 at) {
+        level.explode(null, level.damageSources().explosion(null, null), null, at.x, at.y, at.z, 3.6F, true, Level.ExplosionInteraction.TNT);
+        Match match = game.match();
+        if (match != null) {
+            var rng = level.getRandom();
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    if (dx * dx + dz * dz > 18 || rng.nextFloat() > 0.55F) {
+                        continue;
+                    }
+                    for (int dy = 2; dy >= -2; dy--) {
+                        BlockPos p = center.offset(dx, dy, dz);
+                        var zone = match.zoneAt(p.getX(), p.getY(), p.getZ()).type();
+                        if ((zone == com.cayadev.kulesavasi.core.ZoneType.STRIP || zone == com.cayadev.kulesavasi.core.ZoneType.TEAM_AREA)
+                                && level.getBlockState(p).isAir()
+                                && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) {
+                            Context.asSystem(() -> level.setBlockAndUpdate(p, Blocks.FIRE.defaultBlockState()));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.6F, 0.68F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.8F, 1.0F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 2.6F, 0.72F);
+        shockwaveRing(level, at, 6.8, 0xFF5A14, 42);
+        shockwaveRing(level, at, 3.8, 0xFFD038, 28);
+        level.sendParticles(ModParticles.INFERNO_FLAME.get(), at.x, at.y + 0.9, at.z, 48, 2.4, 1.1, 2.4, 0.09);
+        level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.6, at.z, 42, 3.0, 0.9, 3.0, 0.18);
+        for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6.8, 3.0, 6.8))) {
+            if (one.position().distanceTo(at) <= 6.8) {
+                one.igniteForSeconds(5);
+            }
+        }
+        game.traps().effects().run(200, age -> {
+            if (age % 3 == 0) {
+                double r = Math.min(6.0, 2.2 + age * 0.18);
+                int plumes = age < 160 ? 18 : 8;
+                level.sendParticles(ModParticles.INFERNO_FLAME.get(), at.x, at.y + 0.55, at.z, plumes, r * 0.52, 0.55, r * 0.52, 0.03);
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.3, at.z, 26, r * 0.55, 0.45, r * 0.55, 0.03);
+                if (age % 6 == 0 && age < 180) {
+                    double ang = age * 0.45;
+                    level.sendParticles(ParticleTypes.LAVA, at.x + Math.cos(ang) * (r * 0.55), at.y + 0.4, at.z + Math.sin(ang) * (r * 0.55), 3, 0.4, 0.5, 0.4, 0.06);
+                }
+            }
+            if (age % 15 == 0) {
+                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6.2, 2.8, 6.2))) {
+                    if (one.position().distanceTo(at) <= 6.2) {
+                        one.igniteForSeconds(4);
+                        one.hurtServer(level, level.damageSources().inFire(), 1.5F);
+                    }
+                }
+            }
+            return true;
+        });
+    }
+
     /** Kule Delici TNT: 3x3 güçlendirilmiş delme patlaması (duvar/taban kuralla korunur). */
     private static void breach(ServerLevel level, Vec3 at) {
         BlockPos center = BlockPos.containing(at);

@@ -39,13 +39,8 @@ public final class GunItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND) {
-            return InteractionResult.PASS;
-        }
-        if (player instanceof ServerPlayer shooter && GameService.get() != null) {
-            GameService.get().guns().shoot(shooter);
-        }
-        return InteractionResult.CONSUME;
+        // Ateş sol tıkla (ActionPayload.FIRE), nişan alma sağ tıkla (ADS) yapılır; vanilla sağ-tık ateş etmez.
+        return InteractionResult.PASS;
     }
 
     @Override

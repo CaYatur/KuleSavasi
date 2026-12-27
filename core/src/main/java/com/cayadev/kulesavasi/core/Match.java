@@ -63,7 +63,9 @@ public final class Match {
     private List<Crate> crates = new ArrayList<>();
     private int crateTimer;
     private int pointsTimer;
+    private int holdPointsTimer;
     private TeamColor watchOwner;
+    private TeamColor objectiveOwner;
     private TeamColor watchWorker;
     private int watchWork;
     private boolean watchContested;
@@ -238,7 +240,20 @@ public final class Match {
         return earned;
     }
 
+    /** Oylamayla veya rakipsiz testte istenen tam puanı kasaya ekler. */
+    public int grantPoints(TeamColor color, int points) {
+        TeamState team = color == null ? null : team(color);
+        if (!rules.shop || team == null || team.eliminated || !phase.running() || points <= 0) {
+            return 0;
+        }
+        team.points += points;
+        return points;
+    }
+
     public int price(TeamColor color, Good good) {
+        if (good == Good.BREACH_TNT) {
+            return Math.max(1, rules.breachTntPrice);
+        }
         return good == Good.CLIP && team(color).has(Path.ATTACK, 1) ? 2 : good.price();
     }
 
@@ -355,6 +370,10 @@ public final class Match {
         return watchOwner;
     }
 
+    public TeamColor objectiveOwner() {
+        return objectiveOwner;
+    }
+
     public TeamColor watchWorker() {
         return watchWorker;
     }
@@ -405,6 +424,7 @@ public final class Match {
             watchWork = 0;
             watchContested = false;
             watchTimer = 0;
+            award(watchOwner, rules.pointsCapture);
             events().add(new MatchEvent.WatchTaken(watchOwner));
             events().add(new MatchEvent.WatchReveal(watchOwner));
         }
@@ -422,6 +442,15 @@ public final class Match {
             pointsTimer = 0;
             for (TeamState team : teams) {
                 team.points += team.eliminated ? 0 : 1;
+            }
+        }
+        if (rules.shop && rules.pointsHold > 0 && rules.pointsHoldEvery > 0 && !allAtPeace() && ++holdPointsTimer >= rules.pointsHoldEvery) {
+            holdPointsTimer = 0;
+            if (watchOwner != null && !team(watchOwner).eliminated) {
+                award(watchOwner, rules.pointsHold);
+            }
+            if (objectiveOwner != null && !team(objectiveOwner).eliminated) {
+                award(objectiveOwner, rules.pointsHold);
             }
         }
         for (TeamState team : teams) {
@@ -758,6 +787,8 @@ public final class Match {
         truces.clear();
         crates.clear();
         watchOwner = null;
+        objectiveOwner = null;
+        holdPointsTimer = 0;
         for (PlayerState player : players.values()) {
             stand(player);
             player.quickRevives = 0;
@@ -1468,6 +1499,11 @@ public final class Match {
         }
         TeamColor only = standing.iterator().next();
         if (idleHolder == null || idleTicks <= 0) {
+            if (only == objectiveOwner) {
+                idleHolder = null;
+                idleTicks = 0;
+                return;
+            }
             idleHolder = only;
             idleTicks = 1;
         } else if (idleHolder == only) {
@@ -1476,17 +1512,18 @@ public final class Match {
             idleTicks--;
             if (idleTicks <= 0) {
                 idleTicks = 0;
-                idleHolder = only;
+                idleHolder = only == objectiveOwner ? null : only;
             }
             return;
         }
-        if (idleTicks >= rules.idleHold) {
+        if (idleHolder != null && idleTicks >= rules.idleHold) {
             TeamColor winner = idleHolder;
-            idleOpen = false;
             idleHolder = null;
             idleTicks = 0;
             idleContested = false;
             lastHurt = clock;
+            objectiveOwner = winner;
+            award(winner, rules.pointsCapture);
             events().add(new MatchEvent.IdleObjective(false));
             gain(winner, rules.idleReward, MatchEvent.Gain.IDLE);
             members(winner).forEach(player -> player.addClips(1));

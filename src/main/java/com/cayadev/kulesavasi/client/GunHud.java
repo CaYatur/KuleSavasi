@@ -154,9 +154,9 @@ public final class GunHud {
             graphics.text(game.font, special, ax + 6, ay + 14, state.rest() > 0 ? 0xFF9098A4 : 0xFF6CE8A4, true);
         }
 
-        if (state.reload() >= 0) {
-            graphics.fill(middle - 28, centre + 18, middle + 28, centre + 23, 0xC810161E);
-            graphics.fill(middle - 27, centre + 19, middle - 27 + 54 * state.reload() / 100, centre + 22, 0xFF56E0FF);
+        if (state.reload() > 0 && state.reload() < 100) {
+            graphics.fill(middle - 26, centre + 18, middle + 26, centre + 22, 0xC010161E);
+            graphics.fill(middle - 25, centre + 19, middle - 25 + 50 * state.reload() / 100, centre + 21, 0xFF56E0FF);
         }
 
         // 4. Geliştirilmiş isabet işareti (hitmarker): gövde/kalkan = net beyaz X, kafa vuruşu = büyük altın-kırmızı X!
@@ -184,25 +184,25 @@ public final class GunHud {
         int fg = (a << 24) | 0xFFFFFF;
         int bg = ((a * 3 / 4) << 24) | 0x0A0E14;
         float baseGap = switch (gun) {
-            case PISTOL -> 4.0F;
-            case RIFLE -> 5.0F;
-            case SHOTGUN -> 8.5F;
-            case SNIPER -> 6.5F;
+            case PISTOL -> 3.0F;
+            case RIFLE -> 3.5F;
+            case SHOTGUN -> 5.5F;
+            case SNIPER -> 4.5F;
         };
-        int gap = Math.round(baseGap + spread * 14.0F);
-        int len = gun == Gun.SHOTGUN ? 5 : 6;
+        int gap = Math.round(baseGap + spread * 8.0F);
+        int len = gun == Gun.SHOTGUN ? 4 : 5;
 
-        // Üst, alt, sol, sağ 4 çubuk (koyu 1px kenarlık ile her arka planda net görünür).
-        bar(graphics, mx - 1, my - gap - len, 2, len, fg, bg);
-        bar(graphics, mx - 1, my + gap, 2, len, fg, bg);
-        bar(graphics, mx - gap - len, my - 1, len, 2, fg, bg);
-        bar(graphics, mx + gap, my - 1, len, 2, fg, bg);
-        // İnce merkez nokta.
-        graphics.fill(mx - 1, my - 1, mx + 1, my + 1, fg);
+        // İnce, net 1px kalınlığında CS nişangâhı (ince gölgeli).
+        bar(graphics, mx, my - gap - len, 1, len, fg, bg);
+        bar(graphics, mx, my + gap + 1, 1, len, fg, bg);
+        bar(graphics, mx - gap - len, my, len, 1, fg, bg);
+        bar(graphics, mx + gap + 1, my, len, 1, fg, bg);
+        // İnce 1px merkez nokta.
+        graphics.fill(mx, my, mx + 1, my + 1, fg);
     }
 
     private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, int fg, int bg) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, bg);
+        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, bg);
         g.fill(x, y, x + w, y + h, fg);
     }
 

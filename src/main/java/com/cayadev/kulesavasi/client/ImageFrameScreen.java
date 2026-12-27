@@ -1,11 +1,13 @@
 package com.cayadev.kulesavasi.client;
 
+import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.core.ImageFrameSpec;
 import com.cayadev.kulesavasi.game.ImageStore;
 import com.cayadev.kulesavasi.net.ImagePayloads;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.URI;
@@ -26,7 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** Resim Panosu yapılandırma ekranı: URL veya bilgisayardan dosya seçme, 1..8 blok boyut, sığdırma modu, çerçeve ve parlaklık. */
+/** Resim Panosu yapılandırma ekranı: URL veya bilgisayardan dosya seçme, 1..32 blok boyut, sığdırma modu, çerçeve ve parlaklık. */
 public final class ImageFrameScreen extends Screen {
     private final BlockPos pos;
     private final String originalSource;
@@ -62,6 +64,10 @@ public final class ImageFrameScreen extends Screen {
         }
     }
 
+    private int sizeStep() {
+        return minecraft != null && minecraft.hasShiftDown() ? 4 : 1;
+    }
+
     @Override
     protected void init() {
         int cx = width / 2;
@@ -82,27 +88,27 @@ public final class ImageFrameScreen extends Screen {
         int row1 = y + 46;
         addRenderableWidget(Button.builder(Component.literal("-"), b -> {
             syncSource();
-            frameW = ImageFrameSpec.clampBlocks(frameW - 1);
+            frameW = ImageFrameSpec.clampBlocks(frameW - sizeStep());
             rebuildWidgets();
         }).bounds(cx - 150, row1, 24, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.width", frameW), b -> {})
                 .bounds(cx - 124, row1, 96, 20).build()).active = false;
         addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             syncSource();
-            frameW = ImageFrameSpec.clampBlocks(frameW + 1);
+            frameW = ImageFrameSpec.clampBlocks(frameW + sizeStep());
             rebuildWidgets();
         }).bounds(cx - 26, row1, 24, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("-"), b -> {
             syncSource();
-            frameH = ImageFrameSpec.clampBlocks(frameH - 1);
+            frameH = ImageFrameSpec.clampBlocks(frameH - sizeStep());
             rebuildWidgets();
         }).bounds(cx + 4, row1, 24, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.height", frameH), b -> {})
                 .bounds(cx + 30, row1, 96, 20).build()).active = false;
         addRenderableWidget(Button.builder(Component.literal("+"), b -> {
             syncSource();
-            frameH = ImageFrameSpec.clampBlocks(frameH + 1);
+            frameH = ImageFrameSpec.clampBlocks(frameH + sizeStep());
             rebuildWidgets();
         }).bounds(cx + 128, row1, 22, 20).build());
 
@@ -226,61 +232,84 @@ public final class ImageFrameScreen extends Screen {
         CompletableFuture.runAsync(() -> loadAndUpload(trimmed));
     }
 
+    private static final int MAX_LOCAL_RAW_BYTES = 24 * 1024 * 1024; // 24 MB ham yerel dosya okuma limiti
+
     private void loadAndUpload(String input) {
         try {
-            BufferedImage raw;
+            byte[] rawBytes;
             if (input.startsWith("http://") || input.startsWith("https://")) {
                 if (!ImageFrameSpec.isAllowedUrl(input)) {
                     fail("kulesavasi.image.err.url");
                     return;
                 }
                 HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
-                HttpRequest req = HttpRequest.newBuilder(URI.create(input)).timeout(Duration.ofSeconds(12))
-                        .header("User-Agent", "KuleSavasi/0.8.1").GET().build();
+                HttpRequest req = HttpRequest.newBuilder(URI.create(input)).timeout(Duration.ofSeconds(15))
+                        .header("User-Agent", "KuleSavasi/0.8.2").GET().build();
                 HttpResponse<InputStream> resp = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
                 if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
                     fail("kulesavasi.image.err.fetch");
                     return;
                 }
                 try (InputStream in = resp.body()) {
-                    raw = ImageIO.read(in);
+                    rawBytes = readBounded(in, MAX_LOCAL_RAW_BYTES);
+                }
+                if (rawBytes == null) {
+                    fail("kulesavasi.image.err.size");
+                    return;
                 }
             } else {
-                String clean = input.replace("\"", "");
+                String clean = input.trim();
+                if ((clean.startsWith("\"") && clean.endsWith("\"")) || (clean.startsWith("'") && clean.endsWith("'"))) {
+                    clean = clean.substring(1, clean.length() - 1).trim();
+                }
                 Path file = Path.of(clean);
                 if (!Files.isRegularFile(file)) {
                     fail("kulesavasi.image.err.file");
                     return;
                 }
-                raw = ImageIO.read(file.toFile());
+                long fileSize = Files.size(file);
+                if (fileSize <= 0 || fileSize > MAX_LOCAL_RAW_BYTES) {
+                    fail("kulesavasi.image.err.size");
+                    return;
+                }
+                rawBytes = Files.readAllBytes(file);
             }
+            if (isWebP(rawBytes)) {
+                KuleSavasi.LOGGER.warn("Resim Panosu: WebP dosyası seçildi ({})", input);
+                fail("kulesavasi.image.err.webp");
+                return;
+            }
+            BufferedImage raw = decodeImage(rawBytes);
             if (raw == null || raw.getWidth() <= 0 || raw.getHeight() <= 0) {
+                KuleSavasi.LOGGER.warn("Resim Panosu çözülemedi: {} ({} bayt, başlık={})", input, rawBytes.length, hexHead(rawBytes));
                 fail("kulesavasi.image.err.format");
                 return;
             }
             int[] dim = ImageFrameSpec.scaledDimensions(raw.getWidth(), raw.getHeight());
-            BufferedImage scaled = new BufferedImage(dim[0], dim[1], BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g2 = scaled.createGraphics();
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.drawImage(raw, 0, 0, dim[0], dim[1], null);
-            g2.dispose();
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ImageIO.write(scaled, "png", baos);
-            byte[] png = baos.toByteArray();
+            int tw = dim[0];
+            int th = dim[1];
+            byte[] png = encodePng(raw, tw, th);
+            // Büyük fotoğraflar 2 MB sınırını aşarsa otomatik olarak kademeli küçült.
+            while (!ImageFrameSpec.isValidSize(png.length) && tw > 128 && th > 128) {
+                tw = Math.max(64, (int) Math.round(tw * 0.75));
+                th = Math.max(64, (int) Math.round(th * 0.75));
+                png = encodePng(raw, tw, th);
+            }
             if (!ImageFrameSpec.isValidSize(png.length)) {
                 fail("kulesavasi.image.err.size");
                 return;
             }
-            String id = ImageStore.sha256(png);
-            ClientImageCache.register(id, png);
+            final byte[] finalPng = png;
+            String id = ImageStore.sha256(finalPng);
+            ClientImageCache.register(id, finalPng);
             minecraft.execute(() -> {
                 int chunkSize = ImageFrameSpec.CHUNK_BYTES;
-                int total = (png.length + chunkSize - 1) / chunkSize;
+                int total = (finalPng.length + chunkSize - 1) / chunkSize;
                 for (int i = 0; i < total; i++) {
                     int from = i * chunkSize;
-                    int len = Math.min(chunkSize, png.length - from);
+                    int len = Math.min(chunkSize, finalPng.length - from);
                     byte[] slice = new byte[len];
-                    System.arraycopy(png, from, slice, 0, len);
+                    System.arraycopy(finalPng, from, slice, 0, len);
                     ClientPacketDistributor.sendToServer(new ImagePayloads.Upload(id, i, total, slice));
                 }
                 String label = input.length() > 160 ? input.substring(0, 160) : input;
@@ -289,8 +318,103 @@ public final class ImageFrameScreen extends Screen {
                 onClose();
             });
         } catch (Exception e) {
+            KuleSavasi.LOGGER.warn("Resim Panosu yükleme hatası: {}", input, e);
             fail("kulesavasi.image.err.fetch");
         }
+    }
+
+    private static byte[] readBounded(InputStream in, int maxBytes) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int total = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            total += n;
+            if (total > maxBytes) {
+                return null;
+            }
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    private static boolean isWebP(byte[] bytes) {
+        return bytes.length >= 12
+                && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+    }
+
+    private static String hexHead(byte[] bytes) {
+        StringBuilder sb = new StringBuilder();
+        int n = Math.min(bytes.length, 12);
+        for (int i = 0; i < n; i++) {
+            if (i > 0) sb.append(' ');
+            sb.append(String.format(java.util.Locale.ROOT, "%02X", bytes[i] & 0xFF));
+        }
+        return sb.toString();
+    }
+
+    /** Önce ImageIO, başarısız olursa LWJGL STBImage (PNG/JPG/BMP/TGA/GIF/PSD, 4 kanal RGBA) ile çözer. */
+    private static BufferedImage decodeImage(byte[] bytes) {
+        try {
+            BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
+            if (img != null && img.getWidth() > 0 && img.getHeight() > 0) {
+                return img;
+            }
+        } catch (Throwable ignored) {
+        }
+        return decodeWithStb(bytes);
+    }
+
+    private static BufferedImage decodeWithStb(byte[] bytes) {
+        java.nio.ByteBuffer direct = org.lwjgl.system.MemoryUtil.memAlloc(bytes.length);
+        try (org.lwjgl.system.MemoryStack stack = org.lwjgl.system.MemoryStack.stackPush()) {
+            direct.put(bytes).flip();
+            java.nio.IntBuffer w = stack.mallocInt(1);
+            java.nio.IntBuffer h = stack.mallocInt(1);
+            java.nio.IntBuffer comp = stack.mallocInt(1);
+            java.nio.ByteBuffer pixels = org.lwjgl.stb.STBImage.stbi_load_from_memory(direct, w, h, comp, 4);
+            if (pixels == null) {
+                KuleSavasi.LOGGER.warn("STBImage çözemedi: {}", org.lwjgl.stb.STBImage.stbi_failure_reason());
+                return null;
+            }
+            try {
+                int width = w.get(0);
+                int height = h.get(0);
+                if (width <= 0 || height <= 0) {
+                    return null;
+                }
+                BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+                int[] argb = new int[width * height];
+                for (int i = 0; i < argb.length; i++) {
+                    int r = pixels.get(i * 4) & 0xFF;
+                    int g = pixels.get(i * 4 + 1) & 0xFF;
+                    int b = pixels.get(i * 4 + 2) & 0xFF;
+                    int a = pixels.get(i * 4 + 3) & 0xFF;
+                    argb[i] = (a << 24) | (r << 16) | (g << 8) | b;
+                }
+                img.setRGB(0, 0, width, height, argb, 0, width);
+                return img;
+            } finally {
+                org.lwjgl.stb.STBImage.stbi_image_free(pixels);
+            }
+        } catch (Throwable t) {
+            KuleSavasi.LOGGER.warn("STBImage yedek çözücü hatası", t);
+            return null;
+        } finally {
+            org.lwjgl.system.MemoryUtil.memFree(direct);
+        }
+    }
+
+    private static byte[] encodePng(BufferedImage raw, int tw, int th) throws Exception {
+        BufferedImage scaled = new BufferedImage(tw, th, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = scaled.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(raw, 0, 0, tw, th, null);
+        g2.dispose();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(scaled, "png", baos);
+        return baos.toByteArray();
     }
 
     private void fail(String key) {

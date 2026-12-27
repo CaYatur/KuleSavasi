@@ -626,6 +626,12 @@ public final class GameService {
             }
             case OPENING -> {
                 builder = null;
+                for (PlayerState ps : match.players()) {
+                    ServerPlayer sp = server.getPlayerList().getPlayer(ps.id());
+                    if (sp != null) {
+                        com.cayadev.kulesavasi.gun.Guns.strip(sp);
+                    }
+                }
                 players.fillKitChests(match);
                 TrapPlan.save(this, match);
                 traps.refill(match);
@@ -819,6 +825,13 @@ public final class GameService {
                 handleEvents(match);
             }
             case OUTSIDERS -> outsiders.allowed(match, vote.payload());
+            case POINTS -> {
+                try {
+                    int amount = Integer.parseInt(vote.payload());
+                    match.grantPoints(vote.starter(), amount);
+                } catch (NumberFormatException ignored) {
+                }
+            }
             default -> {
             }
         }
@@ -866,6 +879,15 @@ public final class GameService {
         if (state.fireProof() && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
             event.setCanceled(true);
             victim.clearFire();
+            return;
+        }
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL) && instance.players.isOutsideFallProtected(victim)) {
+            event.setCanceled(true);
+            victim.resetFallDistance();
+            if (com.cayadev.kulesavasi.core.RuleEngine.isOutsideMap(instance.match().layout(), victim.getBlockX(), victim.getBlockY(), victim.getBlockZ())) {
+                instance.players.sendHome(victim, instance.match(), state);
+                victim.sendOverlayMessage(Component.translatable("kulesavasi.outside.returned").withStyle(ChatFormatting.YELLOW));
+            }
             return;
         }
         if (instance.war.grapples().climbing(victim.getUUID())) {

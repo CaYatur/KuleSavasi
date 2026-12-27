@@ -80,6 +80,17 @@ public final class Hands {
     /** Atılan eşya dünyaya girmez, geri konur; yoksa kaybolurdu. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onToss(ItemTossEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer sp && WorldGuard.isArena(sp.level()) && GameService.get() != null
+                && GameService.get().match() != null
+                && (GameService.get().match().phase() == Phase.BUILD || GameService.get().match().phase() == Phase.COUNTDOWN)
+                && event.getEntity().getItem().is(com.cayadev.kulesavasi.item.ModItems.REPAIR_KIT.get())) {
+            event.setCanceled(true);
+            if (!sp.isCreative()) {
+                sp.getInventory().placeItemBackInInventory(event.getEntity().getItem().copy(), net.minecraft.util.Prediction.SERVER_ONLY);
+            }
+            sp.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.repair.no_stockpile").withStyle(net.minecraft.ChatFormatting.RED));
+            return;
+        }
         if (tied(event.getPlayer()) != Reason.ITEM_LOCKED && stop(event.getPlayer())) {
             event.setCanceled(true);
             event.getPlayer().getInventory().placeItemBackInInventory(event.getEntity().getItem().copy(), net.minecraft.util.Prediction.SERVER_ONLY);

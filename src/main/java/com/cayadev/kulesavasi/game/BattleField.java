@@ -583,29 +583,31 @@ public final class BattleField {
             }
             return;
         }
-        TeamColor beforeHolder = match.idleHolder();
+        TeamColor prevOwner = match.objectiveOwner();
         match.holdIdle(standing);
-        if (!match.idleOpen() && beforeHolder != null) {
+        TeamColor newOwner = match.objectiveOwner();
+        if (newOwner != null && newOwner != prevOwner) {
             // Hedef Karakolu ele geçirildi! Yapıyı kazanan takımın rengine boya ve kutla.
-            ArenaBuilder.paintObjectiveBunker(game.arena(), match.layout(), beforeHolder);
+            ArenaBuilder.paintObjectiveBunker(game.arena(), match.layout(), newOwner);
             game.arena().playSound(null, BlockPos.containing(center), net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
                     net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 1.0F);
-            DustParticleOptions burst = new DustParticleOptions(beforeHolder.rgb(), 1.8F);
+            DustParticleOptions burst = new DustParticleOptions(newOwner.rgb(), 1.8F);
             for (int i = 0; i < 28; i++) {
                 double angle = Math.PI * 2 * i / 28;
                 game.arena().sendParticles(burst, center.x + Math.cos(angle) * 3.5, center.y + 1.5, center.z + Math.sin(angle) * 3.5, 2, 0.2, 0.8, 0.2, 0.04);
             }
             game.broadcast(net.minecraft.network.chat.Component.translatable("kulesavasi.objective.captured",
-                    GameService.teamName(match.team(beforeHolder))).withColor(beforeHolder.rgb()));
-            return;
+                    GameService.teamName(match.team(newOwner)), match.rules().pointsCapture).withColor(newOwner.rgb()));
         }
         int now = game.server().getTickCount();
         int pct = match.rules().idleHold <= 0 ? 0 : Math.clamp((int) Math.round(match.idleTicks() * 100.0 / match.rules().idleHold), 0, 100);
-        TeamColor holder = match.idleHolder();
+        boolean owned = newOwner != null && (match.idleHolder() == null || match.idleHolder() == newOwner) && !match.idleContested();
+        TeamColor holder = match.idleHolder() != null ? match.idleHolder() : newOwner;
+        int barPct = owned ? 100 : pct;
         String holderName = holder == null ? "" : GameService.teamName(match.team(holder)).getString();
         for (ServerPlayer p : inside) {
             com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
-                    true, com.cayadev.kulesavasi.net.CapturePayload.OBJECTIVE, pct, holder, holderName, match.idleContested(), false, 0, false));
+                    true, com.cayadev.kulesavasi.net.CapturePayload.OBJECTIVE, barPct, holder, holderName, match.idleContested(), false, 0, owned));
         }
         if (now % 10 == 0) {
             int color = match.idleContested() ? 0xFF4040 : holder == null ? 0xFFFFFF : holder.rgb();

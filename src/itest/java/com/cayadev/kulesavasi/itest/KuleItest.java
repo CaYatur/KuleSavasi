@@ -603,7 +603,7 @@ public final class KuleItest {
             return m1.player.getHealth() < before;
         });
         int lives = d.get(() -> m().team(TeamColor.BLUE).lives());
-        d.check("hak sayısı kalabalık takımın üç katı", lives == 6);
+        d.check("hak sayısı kalabalık takımın iki katı", lives == 4);
         d.run(() -> {
             m1.player.getInventory().setItem(4, new ItemStack(Items.GOLD_INGOT, 5));
             m1.player.getInventory().setItem(EquipmentSlot.HEAD.getIndex(36), new ItemStack(Items.LEATHER_HELMET));

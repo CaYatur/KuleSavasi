@@ -140,8 +140,8 @@ public final class Bans {
         if (undealt(match) && ModItems.isTeamArmor(stack)) {
             return true;
         }
-        // Silah ve mermi yalnız savaşta, herkese eşit verilir.
-        if (building(match) && ModItems.isWarGear(stack)) {
+        // Silah ve mermi yalnız savaşta, herkese eşit verilir. Onarım kiti yapımda elde tutulabilir ancak sandıklara depolanamaz.
+        if (building(match) && ModItems.isWarGear(stack) && !stack.is(ModItems.REPAIR_KIT.get())) {
             return true;
         }
         if (stack.has(DataComponents.ENCHANTMENTS) || stack.has(DataComponents.STORED_ENCHANTMENTS) || stack.has(DataComponents.CONTAINER)

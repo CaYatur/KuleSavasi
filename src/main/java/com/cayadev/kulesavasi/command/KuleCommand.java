@@ -167,6 +167,12 @@ public final class KuleCommand {
                                 .then(number("no").executes(run((context, game) -> vote(context, game, true, IntegerArgumentType.getInteger(context, "no"))))))
                         .then(literal("hayir").executes(run((context, game) -> vote(context, game, false, 0)))
                                 .then(number("no").executes(run((context, game) -> vote(context, game, false, IntegerArgumentType.getInteger(context, "no")))))))
+                .then(literal("evet").executes(run((context, game) -> vote(context, game, true, 0)))
+                        .then(number("no").executes(run((context, game) -> vote(context, game, true, IntegerArgumentType.getInteger(context, "no"))))))
+                .then(literal("hayir").executes(run((context, game) -> vote(context, game, false, 0)))
+                        .then(number("no").executes(run((context, game) -> vote(context, game, false, IntegerArgumentType.getInteger(context, "no"))))))
+                .then(literal("puan").then(literal("iste").then(Commands.argument("miktar", IntegerArgumentType.integer(1, 10000))
+                        .executes(run((context, game) -> askPoints(context, game, IntegerArgumentType.getInteger(context, "miktar")))))))
                 .then(literal("sor")
                         .then(literal("izin").then(Commands.argument("esya", IdentifierArgument.id())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
@@ -291,6 +297,28 @@ public final class KuleCommand {
     }
 
     /** Yasak bir eşyayı rakiplere sorar. */
+    private static int askPoints(CommandContext<CommandSourceStack> context, GameService game, int amount) throws CommandSyntaxException {
+        Match match = game.match();
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        PlayerState state = match == null ? null : match.player(player.getUUID());
+        if (state == null || !match.phase().running()) {
+            return fail(context, "kulesavasi.error.not_in_match");
+        }
+        if (!match.rules().shop) {
+            return fail(context, "kulesavasi.error.shop_off");
+        }
+        Vote opened = game.openVote(Vote.Kind.POINTS, state.team(), String.valueOf(amount));
+        if (opened == null) {
+            return fail(context, "kulesavasi.error.vote_open");
+        }
+        if (opened.asked().isEmpty()) {
+            context.getSource().sendSuccess(() -> Component.translatable("kulesavasi.points.auto_granted", amount).withStyle(ChatFormatting.GREEN), false);
+        } else {
+            context.getSource().sendSuccess(() -> Component.translatable("kulesavasi.points.requested", amount).withStyle(ChatFormatting.AQUA), false);
+        }
+        return 1;
+    }
+
     private static int ask(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
         PlayerState state = self(context, game);
         String item = IdentifierArgument.getId(context, "esya").toString();

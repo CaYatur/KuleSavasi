@@ -8,7 +8,7 @@ import java.util.Locale;
  */
 public final class ImageFrameSpec {
     public static final int MIN_BLOCKS = 1;
-    public static final int MAX_BLOCKS = 8;
+    public static final int MAX_BLOCKS = 32;
     public static final int MAX_PIXELS = 1024;
     public static final int MAX_BYTES = 2 * 1024 * 1024; // 2 MB
     public static final int CHUNK_BYTES = 24 * 1024;     // 24 KB ağ parçası

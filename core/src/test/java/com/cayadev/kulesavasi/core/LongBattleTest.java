@@ -35,7 +35,7 @@ class LongBattleTest {
             roster.join(blue(i), "m" + i, roster.byColor(BLUE));
             all.add(blue(i));
         }
-        Match match = new Match(ArenaSettings.defaults(2), 0, 0, MatchOptions.defaults());
+        Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(200, 100, 3, 100, 60, 1200, false));
         match.setArenaReady(true);
         match.startBuild(roster, all, false);
         match.team(RED).setPost(PostKind.DUNGEON, new int[] {30, 41, 30});
@@ -325,11 +325,13 @@ class LongBattleTest {
         for (int i = 0; i <= 600; i++) {
             match.holdIdle(Set.of(RED));
         }
-        assertFalse(match.idleOpen());
+        assertEquals(RED, match.objectiveOwner());
         assertEquals(6, match.team(RED).lives());
-        match.noteDamage();
-        run(match, 11999);
-        assertFalse(match.idleOpen());
+        // Sahibi içindeyken yeniden ele geçirme sayacı artmaz; rakip gelip ele geçirebilir.
+        match.holdIdle(Set.of(RED));
+        assertEquals(0, match.idleTicks());
+        match.holdIdle(Set.of(BLUE));
+        assertEquals(BLUE, match.idleHolder());
     }
 
     @Test

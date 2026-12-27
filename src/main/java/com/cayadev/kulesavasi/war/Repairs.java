@@ -5,6 +5,7 @@ import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.PlayerState;
 import com.cayadev.kulesavasi.core.RepairArea;
+import com.cayadev.kulesavasi.core.RuleEngine;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.core.ZoneType;
@@ -67,7 +68,11 @@ public final class Repairs {
     boolean start(ServerPlayer player, BlockPos center) {
         Match match = game.match();
         PlayerState state = match == null ? null : match.player(player.getUUID());
-        if (state == null || match.phase() != Phase.BATTLE) {
+        boolean instant = match != null && RuleEngine.isInstantRepairPhase(match.phase(), match.round());
+        if (state == null || (match.phase() != Phase.BATTLE && !instant)) {
+            if (state != null && match.phase() == Phase.BUILD && match.round() == 1) {
+                return say(player, "nothing");
+            }
             return say(player, "own_area");
         }
         Box cube = RepairArea.cube(center.getX(), center.getY(), center.getZ());
@@ -91,7 +96,8 @@ public final class Repairs {
         List<BlockPos> wanted = collectCube(match, state.team(), cube);
         // Geniş okuma kutusu (gerekirse yakındaki hasarı da yakalamak için +2 pay).
         Box readBox = new Box(cube.minX() - 2, 0, cube.minZ() - 2, cube.maxX() + 2, 0, cube.maxZ() + 2);
-        String name = match.id() + "-r" + match.round() + "-bas";
+        int snapRound = instant ? match.round() - 1 : match.round();
+        String name = match.id() + "-r" + snapRound + "-bas";
         game.backups().read(name, readBox, view -> {
             if (jobs.get(state.team()) != job) {
                 return;
@@ -120,7 +126,31 @@ public final class Repairs {
                 jobs.remove(state.team());
                 sendHud(player, RepairPayload.OFF);
                 say(player, "nothing");
-                player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.REPAIR_KIT.get()), Prediction.SERVER_ONLY);
+                if (!player.isCreative()) {
+                    player.getInventory().placeItemBackInInventory(new ItemStack(ModItems.REPAIR_KIT.get()), Prediction.SERVER_ONLY);
+                }
+            } else if (instant) {
+                ServerLevel level = game.arena();
+                int placed = 0;
+                while (!job.blocks.isEmpty()) {
+                    Map.Entry<BlockPos, BlockState> next = job.blocks.removeFirst();
+                    BlockPos pos = next.getKey();
+                    if (!missing(pos, next.getValue()) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) {
+                        continue;
+                    }
+                    Context.asSystem(() -> level.setBlockAndUpdate(pos, next.getValue()));
+                    if (placed % 4 == 0) {
+                        level.sendParticles(BUILD_CYAN, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 2, 0.35, 0.35, 0.35, 0.02);
+                    }
+                    placed++;
+                }
+                jobs.remove(state.team());
+                sendHud(player, RepairPayload.OFF);
+                level.playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.4F);
+                level.playSound(null, center, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0F, 1.3F);
+                level.sendParticles(BUILD_GOLD, center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5, 48, 4.5, 3.5, 4.5, 0.08);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5, 32, 4.2, 3.0, 4.2, 0.04);
+                player.sendOverlayMessage(Component.translatable("kulesavasi.repair.done").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
             } else {
                 game.arena().playSound(null, center, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.9F, 1.35F);
                 sendHud(player, new RepairPayload(true, 0, job.total, center.getX(), center.getY(), center.getZ()));

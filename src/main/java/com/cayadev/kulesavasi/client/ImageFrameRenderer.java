@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
-/** Tam renkli HD Resim Panosu çizicisi (1x1 .. 8x8 blok, duvara tam hizalı 3B panel, Iris uyumlu). */
+/** Tam renkli HD Resim Panosu çizicisi (1x1 .. 32x32 blok, duvara tam hizalı 3B panel, Iris uyumlu). */
 public final class ImageFrameRenderer implements BlockEntityRenderer<ImageFrameBlockEntity, ImageFrameRenderer.State> {
     private static final Identifier FRAME_BG = KuleSavasi.id("textures/block/gun_dark.png");
     private static final Identifier PLACEHOLDER = KuleSavasi.id("textures/block/image_frame_empty.png");
@@ -136,12 +136,12 @@ public final class ImageFrameRenderer implements BlockEntityRenderer<ImageFrameB
 
     @Override
     public AABB getRenderBoundingBox(ImageFrameBlockEntity be) {
-        int span = Math.max(be.widthBlocks(), be.heightBlocks()) + 2;
+        int span = Math.max(be.widthBlocks(), be.heightBlocks()) + 4;
         return new AABB(be.getBlockPos()).inflate(span);
     }
 
     @Override
     public int getViewDistance() {
-        return 128;
+        return 256;
     }
 }

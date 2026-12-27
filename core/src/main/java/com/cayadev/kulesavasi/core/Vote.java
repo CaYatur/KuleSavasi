@@ -22,7 +22,9 @@ public final class Vote {
         FORFEIT,
         MOVE_PLAYER,
         /** Dışarıdan izleyiciye izin. */
-        OUTSIDERS
+        OUTSIDERS,
+        /** Rakip takım onayıyla puan isteme (test/özel). */
+        POINTS
     }
 
     private int id;
@@ -90,6 +92,9 @@ public final class Vote {
     }
 
     boolean passed() {
+        if (kind == Kind.POINTS) {
+            return asked.isEmpty() || answers.containsValue(true);
+        }
         for (TeamColor team : asked) {
             if (!Boolean.TRUE.equals(answers.get(team))) {
                 return false;
@@ -99,6 +104,9 @@ public final class Vote {
     }
 
     boolean rejected() {
+        if (kind == Kind.POINTS) {
+            return !asked.isEmpty() && asked.stream().allMatch(team -> Boolean.FALSE.equals(answers.get(team)));
+        }
         return answers.containsValue(false);
     }
 }

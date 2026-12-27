@@ -27,6 +27,7 @@ public final class ModTabs {
                 }
                 output.accept(ModItems.LINKER.get());
                 output.accept(ModItems.REMOTE.get());
+                output.accept(ModItems.REPAIR_KIT.get());
             }).build());
 
     private ModTabs() {

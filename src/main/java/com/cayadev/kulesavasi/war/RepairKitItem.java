@@ -40,7 +40,7 @@ public final class RepairKitItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() instanceof ServerPlayer player && GameService.get() != null) {
             BlockPos center = context.getClickedPos().relative(context.getClickedFace());
-            if (GameService.get().war().repairs().start(player, center)) {
+            if (GameService.get().war().repairs().start(player, center) && !player.isCreative()) {
                 context.getItemInHand().shrink(1);
             }
         }
@@ -51,7 +51,7 @@ public final class RepairKitItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer sp && GameService.get() != null) {
             BlockPos center = aimTarget(sp);
-            if (GameService.get().war().repairs().start(sp, center)) {
+            if (GameService.get().war().repairs().start(sp, center) && !sp.isCreative()) {
                 sp.getItemInHand(hand).shrink(1);
             }
         }

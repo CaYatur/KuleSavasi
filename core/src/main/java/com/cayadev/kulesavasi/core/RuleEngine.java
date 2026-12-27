@@ -157,4 +157,22 @@ public final class RuleEngine {
     public static boolean isGameModeLocked(Phase phase, boolean inMatch) {
         return inMatch && (phase == Phase.OPENING || phase == Phase.BATTLE);
     }
+
+    /** Tamir aşamasında (raunt > 1, BUILD fazı) onarım kiti anında onarım yapar. */
+    public static boolean isInstantRepairPhase(Phase phase, int round) {
+        return phase == Phase.BUILD && round > 1;
+    }
+
+    /** Oyuncu arena haritası dışında (OUTSIDE) veya arena tabanının altında mı? */
+    public static boolean isOutsideMap(ArenaLayout layout, int x, int y, int z) {
+        return layout.zoneAt(x, y, z, false).type() == ZoneType.OUTSIDE || y < layout.bottomY();
+    }
+
+    /**
+     * Maç sürerken harita dışına çıkan oyuncu yere değdiğinde (veya zemin seviyesinin altına düştüğünde)
+     * hasarsız biçimde kendi takımının doğma noktasına ışınlanmalıdır; havadayken geri çekilmez.
+     */
+    public static boolean shouldReturnOutsidePlayer(Phase phase, ArenaLayout layout, int x, double y, int z, boolean onGround) {
+        return phase.running() && isOutsideMap(layout, x, (int) Math.floor(y), z) && (onGround || y < layout.groundY());
+    }
 }

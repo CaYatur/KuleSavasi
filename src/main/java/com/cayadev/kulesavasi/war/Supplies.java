@@ -188,11 +188,12 @@ public final class Supplies {
         }
         match.crates().remove(crate);
         Context.asSystem(() -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
-        if (crate.fake != null && crate.fake != winner && lastHolder != null) {
-            level.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.2F, 1.2F);
-            level.sendParticles(ParticleTypes.EXPLOSION, crate.x + 0.5, crate.y + 0.5, crate.z + 0.5, 2, 0.2, 0.2, 0.2, 0);
-            game.guns().mark(match, crate.fake, lastHolder.getUUID(), 200);
-            lastHolder.sendOverlayMessage(Component.translatable("kulesavasi.crate.fake").withStyle(ChatFormatting.RED));
+        if (crate.fake != null && crate.fake != winner) {
+            com.cayadev.kulesavasi.trap.Blasts.infernoCrate(game, level, pos, Vec3.atCenterOf(pos));
+            if (lastHolder != null) {
+                game.guns().mark(match, crate.fake, lastHolder.getUUID(), 200);
+                lastHolder.sendOverlayMessage(Component.translatable("kulesavasi.crate.fake").withStyle(ChatFormatting.RED));
+            }
             return;
         }
         if (lastHolder != null) {
@@ -243,7 +244,7 @@ public final class Supplies {
                 game.arena().sendParticles(burst, point.x + Math.cos(angle) * 3.4, point.y + 8.0, point.z + Math.sin(angle) * 3.4, 2, 0.2, 0.6, 0.2, 0.04);
             }
             game.broadcast(Component.translatable("kulesavasi.watch.captured",
-                    GameService.teamName(match.team(newOwner))).withColor(newOwner.rgb()));
+                    GameService.teamName(match.team(newOwner)), match.rules().pointsCapture).withColor(newOwner.rgb()));
         }
         int now = game.server().getTickCount();
         int pct = match.rules().watchHold <= 0 ? 0 : Math.clamp((int) Math.round(match.watchWork() * 100.0 / match.rules().watchHold), 0, 100);

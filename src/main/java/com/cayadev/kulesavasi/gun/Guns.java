@@ -171,6 +171,21 @@ public final class Guns {
         }
     }
 
+    /** Yapım/tamir aşamasında onarım kiti hariç savaş eşyalarını temizler. */
+    public static void stripForBuild(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack st = inventory.getItem(i);
+            if (isGear(st) && !st.is(ModItems.REPAIR_KIT.get())) {
+                inventory.setItem(i, ItemStack.EMPTY);
+            }
+        }
+        ItemStack carried = player.containerMenu.getCarried();
+        if (isGear(carried) && !carried.is(ModItems.REPAIR_KIT.get())) {
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+    }
+
     private void deal(Match match, PlayerState state, ServerPlayer player) {
         if (state.dead() || !state.dealGuns(match.round())) {
             return;
@@ -233,7 +248,7 @@ public final class Guns {
             }
             boolean arena = WorldGuard.isArena(player.level());
             if (arena && match.phase() == Phase.BUILD && game.server().getTickCount() % 10 == 0) {
-                strip(player);
+                stripForBuild(player);
                 if (com.cayadev.kulesavasi.core.RuleEngine.isSpecialTntBlocked(match.phase(), match.rules().specialTntInBuild)) {
                     stripSpecialTnt(player);
                 }
@@ -273,7 +288,7 @@ public final class Guns {
             int progress = hand.reloading == null ? -1 : (int) (100 * (clock - hand.reloadStart) / Math.max(1, hand.reloadEnd - hand.reloadStart));
             int wait = gun == null ? 0 : (int) Math.max(0, (hand.special.getOrDefault(gun, 0L) - clock + 19) / 20);
             next = new GunPayload(true, (int) Math.ceil(hand.shield.points()), (hand.shield.downFor(clock) + 19) / 20, gun == null ? -1 : GunItem.loaded(stack),
-                    gun == null ? 0 : gun.clip(), player.getInventory().countItem(ModItems.CLIP.get()), progress / 5 * 5, wait, hand.hits, hand.headshots);
+                    gun == null ? 0 : gun.clip(), player.getInventory().countItem(ModItems.CLIP.get()), progress < 0 ? -1 : progress / 5 * 5, wait, hand.hits, hand.headshots);
         }
         if (!next.equals(hand.sent)) {
             hand.sent = next;
@@ -377,7 +392,6 @@ public final class Guns {
             Vec3 push = gun == Gun.PISTOL ? look.scale(1.15).add(0, 0.15, 0) : look.scale(-0.75).add(0, 0.35, 0);
             player.setDeltaMovement(push);
             player.syncVelocity = true;
-            player.resetFallDistance();
             player.level().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 8, 0.2, 0.1, 0.2, 0.02);
         } else if (gun == Gun.RIFLE) {
             hand.rapidUntil = match.clock() + RAPID;

@@ -93,3 +93,14 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **Klon & POV Kontrolü:** Klon cihazı aktif klon varken silinmez (kısa sağ tık yönlendirir, Shift+sağ tık klon POV'a girer/çıkar, basılı tutma komut menüsünü açar, klon bitince tüketilir); 1. şahısta kafa kırpılması giderildi, 1:1 akıcı WASD+eğilme+zıplama, klon gözünden yakın dövüş saldırısı ve üstte KLON KONTROLÜ HUD'u eklendi.
 - **Resim Panosu:** 1×1–8×8 boyutlanabilir, URL veya yerel dosyadan (SSRF korumalı, 1024px / 2MB sınırlı) özel resim yükleme bloğu.
 - **Kurallar, Menü & Görseller:** 3–8 takım otomatik oluşturma, varsayılan kapalı iksir yasağı, oylamayla eşya yasaklama/kaldırma, aktif maçta F3+F4/F3+N oyun modu kilidi, ghost-block tırmanma koruması, Savaş Atölyesi sekme/ekran kırpılması düzeltmesi, K-menü Eşya Rehberi + tüm eşya ipuçları, H tuşuyla savaş HUD aç/kapat, Türkçe mod listesi düzeltmesi ve haç/artı simgesi içermeyen modern taktik askeri zırh dokuları.
+
+## 0.8.2
+- **Creative + Tamirde Anında Onarım Kiti:** Onarım Kiti Kule Savaşı Creative sekmesine eklendi; yapımda sandık/depo/huni stoklaması engellenir ve savaşa geçerken envanterden temizlenir. Tamir aşamasında (`BUILD`, raunt > 1) 10×10×10 hasarlı alan anında onarılır.
+- **Harita Dışı Hasarsız Dönüş:** Maç sürerken harita dışına çıkan oyuncular yere değdiğinde (veya zemin altına düştüğünde) 0 can kaybıyla kendi takım doğma noktasına ışınlanır.
+- **Karakol & Gözetleme Kulesi Puan Ödülleri:** Ele geçirmede anlık +15 puan ve elde tuttukça ekstra pasif puan gelir.
+- **Ayarlanabilir Kule Delici TNT Fiyatı & Kişi Başı Can Hakkı:** Kule Delici TNT fiyatı (`explosives.breach_tnt_price`, varsayılan 150) ve kişi başı başlangıç can hakkı (`respawn.pool_per_player`, varsayılan 2) K menüsü ve `/kule ayar` üzerinden ayarlanabilir.
+- **Rakip Onaylı Puan Komutu:** `/kule puan iste <miktar>` rakip takımdan 1 oyuncunun onayıyla (`/kule evet` / K → Oylamalar), rakip boşsa anında puan verir.
+- **Sahte İkmal Sandığı Patlama & Alev Yenilemesi:** Tetiklendiğinde gerçek blok patlaması, yerde gerçek alevler ve özel `INFERNO_FLAME` alev/kor dalgası çıkarır.
+- **Tabanca / Pompalı Düşüş Hasarı:** Atılma/sıçrama sırasındaki düşüş hasarı koruması kaldırıldı.
+- **Resim Panosu 32×32 + Gelişmiş Çoklu Çözücü:** Maksimum pano boyutu 32×32 bloka yükseltildi (Shift+tık ±4), `ImageIO + LWJGL STBImage` çözücüsü, WebP tespiti ve 2 MB otomatik ölçekleme eklendi.
+- **FPS Silah, 3. Şahıs & HUD Düzeltmeleri:** Şarjör dolum yüzdesi `-1 / 5 * 5 == 0` hatası giderilerek sol-tık ateş, sağ-tık ADS ve boş alt çubuk sorunu çözüldü; 3. şahıs silah açısı yatay hizalandı, ince CS nişangâhı ve eksik dil anahtarları (`kulesavasi.lines.watch.neutral` vb.) tamamlandı.

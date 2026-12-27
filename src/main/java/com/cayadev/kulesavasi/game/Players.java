@@ -65,6 +65,7 @@ public final class Players {
     private static final ThreadLocal<Boolean> INTERNAL_MODE = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private final GameService game;
     private final Map<UUID, Vec3> lastGood = new HashMap<>();
+    private final Map<UUID, Integer> outsideSafeUntil = new HashMap<>();
     private final Map<UUID, UUID> watching = new HashMap<>();
     private final Map<UUID, Hit> lastHits = new HashMap<>();
 
@@ -350,6 +351,9 @@ public final class Players {
         for (EquipmentSlot slot : ARMOR) {
             ModItems.paint(player.getItemBySlot(slot), state.team());
         }
+        if (match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN) {
+            blockRepairKitInOpenContainer(player);
+        }
         if (game.server().getTickCount() % 5 == 0) {
             Bans.clean(player, state);
         }
@@ -359,8 +363,47 @@ public final class Players {
         keepInside(player, match, state);
     }
 
+    private void blockRepairKitInOpenContainer(ServerPlayer player) {
+        if (player.containerMenu == player.inventoryMenu) {
+            return;
+        }
+        boolean removed = false;
+        for (var slot : player.containerMenu.slots) {
+            if (slot.container != player.getInventory() && slot.getItem().is(ModItems.REPAIR_KIT.get())) {
+                ItemStack taken = slot.getItem().copy();
+                slot.set(ItemStack.EMPTY);
+                if (!player.isCreative()) {
+                    player.getInventory().placeItemBackInInventory(taken, net.minecraft.util.Prediction.SERVER_ONLY);
+                }
+                removed = true;
+            }
+        }
+        if (removed) {
+            player.containerMenu.broadcastFullState();
+            player.sendOverlayMessage(Component.translatable("kulesavasi.repair.no_stockpile").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    public boolean isOutsideFallProtected(ServerPlayer player) {
+        Match match = game.match();
+        if (outsideSafeUntil.getOrDefault(player.getUUID(), 0) >= game.server().getTickCount()) {
+            return true;
+        }
+        return match != null && match.phase().running()
+                && RuleEngine.isOutsideMap(match.layout(), player.getBlockX(), player.getBlockY(), player.getBlockZ());
+    }
+
     private void keepInside(ServerPlayer player, Match match, PlayerState state) {
         BlockPos at = player.blockPosition();
+        if (match.phase().running() && RuleEngine.isOutsideMap(match.layout(), at.getX(), at.getY(), at.getZ())) {
+            player.resetFallDistance();
+            outsideSafeUntil.put(player.getUUID(), game.server().getTickCount() + 10);
+            if (RuleEngine.shouldReturnOutsidePlayer(match.phase(), match.layout(), at.getX(), player.getY(), at.getZ(), player.onGround())) {
+                toBase(player, match, state);
+                player.sendOverlayMessage(Component.translatable("kulesavasi.outside.returned").withStyle(ChatFormatting.YELLOW));
+            }
+            return;
+        }
         if (RuleEngine.mayStand(match.phase(), match.layout(), state.team(), at.getX(), at.getY(), at.getZ())) {
             lastGood.put(player.getUUID(), player.position());
             return;

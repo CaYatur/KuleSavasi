@@ -61,6 +61,8 @@ public final class Rules {
     public boolean breacher = true;
     /** Varsayılan kapalı: yapımda/tamirde özel TNT alınamaz ve depolanamaz; savaşta serbesttir. */
     public boolean specialTntInBuild = false;
+    /** Kule Delici TNT'nin Savaş Atölyesi puan fiyatı (ayarlanabilir). */
+    public int breachTntPrice = 150;
 
     public boolean guns = true;
     public int clipsStart = 2;
@@ -78,6 +80,12 @@ public final class Rules {
     public int pointsCrate = 10;
     public int pointsSabotage = 8;
     public int pointsBanner = 15;
+    /** Gözetleme Kulesi veya Hedef Karakolu ele geçirme anlık bonusu. */
+    public int pointsCapture = 15;
+    /** Gözetleme Kulesi veya Hedef Karakolu elde tutuldukça ek pasif puan. */
+    public int pointsHold = 2;
+    /** Ele geçirilmiş nokta pasif puan aralığı (varsayılan 30 sn = 600 tick). */
+    public int pointsHoldEvery = 600;
     public int pointsEvery = 2400;
     public int pointsCarry = 30;
     public int crateEvery = 24000;

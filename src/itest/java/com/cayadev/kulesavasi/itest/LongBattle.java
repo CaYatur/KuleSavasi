@@ -361,7 +361,7 @@ final class LongBattle {
         d.waitFor("duvar", 1200, () -> !m().wallDown());
         d.check("tamirde herkes ayakta, yaratıcı modda", () -> List.of(k1, k2, m1, m2).stream().allMatch(bot -> bot.player.isCreative() && st(bot).alive()));
         ready();
-        d.check("havuz yeniden dolar", () -> m().team(TeamColor.BLUE).lives() == 6 && m().banner(TeamColor.BLUE).state() == Relic.State.HOME);
+        d.check("havuz yeniden dolar", () -> m().team(TeamColor.BLUE).lives() == 4 && m().banner(TeamColor.BLUE).state() == Relic.State.HOME);
         finish();
         d.check("son raunttan sonra tamire geçilmez", () -> m().phase() == Phase.ENDED && m().finalRound() && m().nextRoundLeft() < 0);
         d.console("kule kapat");

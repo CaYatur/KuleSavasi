@@ -247,7 +247,7 @@ public final class Pages {
 
     static {
         PRESETS.put("rounds.rounds", List.of("0", "1", "3", "5"));
-        PRESETS.put("respawn.pool_per_player", List.of("3", "5", "0", "1", "2"));
+        PRESETS.put("respawn.pool_per_player", List.of("2", "3", "4", "5", "0", "1"));
         PRESETS.put("downed.enabled", List.of("true", "false"));
         PRESETS.put("captives.enabled", List.of("true", "false"));
         PRESETS.put("objects.dog_tags", List.of("true", "false"));
@@ -265,6 +265,7 @@ public final class Pages {
         PRESETS.put("explosives.big_per_round", List.of("4", "8", "0", "2"));
         PRESETS.put("explosives.breacher", List.of("false", "true"));
         PRESETS.put("explosives.special_tnt_in_build", List.of("false", "true"));
+        PRESETS.put("explosives.breach_tnt_price", List.of("150", "200", "9", "25", "50", "100"));
         PRESETS.put("match.friendly_fire", List.of("false", "true"));
         PRESETS.put("vote.ask_pause_on_disconnect", List.of("true", "false"));
     }

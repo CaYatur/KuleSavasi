@@ -129,7 +129,7 @@ final class V080FeaturesTest {
         assertFalse(ImageFrameSpec.isAllowedUrl("http://192.168.1.5/a.png"));
         assertFalse(ImageFrameSpec.isAllowedUrl("file:///etc/passwd"));
         assertEquals(1, ImageFrameSpec.clampBlocks(0));
-        assertEquals(8, ImageFrameSpec.clampBlocks(99));
+        assertEquals(32, ImageFrameSpec.clampBlocks(99));
         int[] scaled = ImageFrameSpec.scaledDimensions(2048, 1024);
         assertEquals(1024, scaled[0]);
         assertEquals(512, scaled[1]);
@@ -327,5 +327,113 @@ final class V080FeaturesTest {
         assertFalse(RuleEngine.isSpecialTntBlocked(Phase.LOBBY, rules.specialTntInBuild));
         // Kurucu ayarı açınca yapımda da izin verilir.
         assertFalse(RuleEngine.isSpecialTntBlocked(Phase.BUILD, true));
+    }
+
+    @Test
+    void v082OnarimKitiTamirFazindaAnindaVeDisariCikincaYerdeHasarsizDonus() {
+        assertFalse(RuleEngine.isInstantRepairPhase(Phase.BUILD, 1));
+        assertTrue(RuleEngine.isInstantRepairPhase(Phase.BUILD, 2));
+        assertFalse(RuleEngine.isInstantRepairPhase(Phase.BATTLE, 2));
+
+        ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(2), 0, 0, List.of(TeamColor.RED, TeamColor.BLUE));
+        int outX = layout.inner().maxX() + 12;
+        int outZ = layout.inner().centerZ();
+        int groundY = layout.groundY();
+
+        assertTrue(RuleEngine.isOutsideMap(layout, outX, groundY + 10, outZ));
+        // Havadayken (onGround=false, groundY üstü) geri çekilmez.
+        assertFalse(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, outX, groundY + 8.0, outZ, false));
+        // Yere değince (onGround=true) hasarsız doğma noktasına döner.
+        assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, outX, groundY + 1.0, outZ, true));
+        // Zemin altına düşünce havada olsa bile geri döner.
+        assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.BUILD, layout, outX, groundY - 2.0, outZ, false));
+        // Arena içinde geri çekilmez.
+        assertFalse(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, layout.inner().centerX(), groundY + 1.0, layout.inner().centerZ(), true));
+    }
+
+    @Test
+    void v082KuleEleGecirmePuanlariKuleDeliciFiyatiCanHakkiVePuanIstemeOylamasi() {
+        // Varsayılan kişi başı can hakkı = 2
+        assertEquals(2, MatchOptions.defaults().livesPerPlayer());
+        // Resim Panosu üst sınırı = 32x32
+        assertEquals(32, ImageFrameSpec.MAX_BLOCKS);
+        assertEquals(32, ImageFrameSpec.clampBlocks(32));
+        assertEquals(32, ImageFrameSpec.clampBlocks(64));
+
+        Roster roster = new Roster();
+        roster.create("Kırmızı", TeamColor.RED);
+        roster.create("Mavi", TeamColor.BLUE);
+        UUID r1 = UUID.randomUUID();
+        UUID b1 = UUID.randomUUID();
+        roster.join(r1, "r1", roster.byColor(TeamColor.RED));
+        roster.join(b1, "b1", roster.byColor(TeamColor.BLUE));
+
+        Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(2, 2, 2, 0, 0, 200, false));
+        match.rules().watchHold = 2;
+        match.rules().idleAfter = 2;
+        match.rules().idleHold = 2;
+        match.rules().pointsCapture = 15;
+        match.rules().pointsHold = 2;
+        match.rules().pointsHoldEvery = 5;
+        match.setArenaReady(true);
+        assertEquals(Match.StartProblem.NONE, match.startBuild(roster, List.of(r1, b1), false));
+
+        // Kule Delici TNT fiyatı kurallardan ayarlanabilir (varsayılan 150, özel 9)
+        assertEquals(150, match.price(TeamColor.RED, Good.BREACH_TNT));
+        match.rules().breachTntPrice = 9;
+        assertEquals(9, match.price(TeamColor.RED, Good.BREACH_TNT));
+
+        assertTrue(match.setReady(r1, true));
+        assertTrue(match.setReady(b1, true));
+        for (int i = 0; i < 10; i++) {
+            match.tick();
+        }
+        match.setWallDown(true);
+        match.tick();
+        assertEquals(Phase.BATTLE, match.phase());
+        assertEquals(2, match.team(TeamColor.RED).lives());
+
+        // Gözetleme Kulesi ele geçirme (+15 puan) + elde tutma pasif puanı (+2)
+        int beforeWatch = match.team(TeamColor.RED).points();
+        match.holdWatch(Set.of(TeamColor.RED));
+        match.holdWatch(Set.of(TeamColor.RED));
+        assertEquals(TeamColor.RED, match.watchOwner());
+        assertEquals(beforeWatch + 15, match.team(TeamColor.RED).points());
+
+        // Hedef Karakolu ele geçirme (+15 puan)
+        for (int i = 0; i < 5; i++) {
+            match.tick();
+        }
+        assertTrue(match.idleOpen());
+        int beforeObj = match.team(TeamColor.BLUE).points();
+        match.holdIdle(Set.of(TeamColor.BLUE));
+        match.holdIdle(Set.of(TeamColor.BLUE));
+        assertEquals(TeamColor.BLUE, match.objectiveOwner());
+        assertTrue(match.team(TeamColor.BLUE).points() >= beforeObj + 15);
+
+        // Elde tuttukça ekstra pasif puan gelir
+        int redHoldBefore = match.team(TeamColor.RED).points();
+        int blueHoldBefore = match.team(TeamColor.BLUE).points();
+        for (int i = 0; i < 6; i++) {
+            match.tick();
+        }
+        assertTrue(match.team(TeamColor.RED).points() >= redHoldBefore + 2);
+        assertTrue(match.team(TeamColor.BLUE).points() >= blueHoldBefore + 2);
+
+        // Puan isteme oylaması: rakip varken 1 rakip onayıyla geçer
+        Vote v = match.openVote(Vote.Kind.POINTS, TeamColor.RED, "50", 200, List.of(TeamColor.RED, TeamColor.BLUE));
+        assertNotNull(v);
+        assertEquals(List.of(TeamColor.BLUE), v.asked());
+        assertFalse(v.passed());
+        assertTrue(match.answerVote(v.id(), TeamColor.BLUE, true));
+        int beforeGrant = match.team(TeamColor.RED).points();
+        assertEquals(50, match.grantPoints(TeamColor.RED, 50));
+        assertEquals(beforeGrant + 50, match.team(TeamColor.RED).points());
+
+        // Rakip takım boşken hemen onaylanır
+        Vote solo = match.openVote(Vote.Kind.POINTS, TeamColor.RED, "25", 200, List.of(TeamColor.RED));
+        assertNotNull(solo);
+        assertTrue(solo.asked().isEmpty());
+        assertTrue(solo.passed());
     }
 }

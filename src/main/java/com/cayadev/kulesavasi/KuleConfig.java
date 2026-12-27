@@ -66,7 +66,7 @@ public final class KuleConfig {
         BUILD_MILLIS = B.comment("Arena kurulurken her tick harcanacak en çok süre (milisaniye)").defineInRange("build_millis_per_tick", 25, 1, 45);
         B.pop().push("respawn");
         LIVES_PER_PLAYER = B.comment("Takımın hak sayısı: en kalabalık takımın kişi sayısı çarpı bu sayı. 0 = tek can")
-                .defineInRange("pool_per_player", 3, 0, 100);
+                .defineInRange("pool_per_player", 2, 0, 100);
         SPAWN_PROTECTION = B.defineInRange("spawn_protection", 5, 0, 60);
         RETURN_PROTECTION = B.comment("Oyuna dönünce yakında rakip varsa korunma").defineInRange("return_protection", 3, 0, 60);
         AUTO_RESPAWN = B.comment("Ayakta kimse kalmayınca birinin kendiliğinden canlanma süresi").defineInRange("auto_respawn_when_wiped", 60, 1, 3600);
@@ -150,6 +150,9 @@ public final class KuleConfig {
         count("points_crate", "İkmal sandığı açmanın puanı", 10, 0, 100, (rules, value) -> rules.pointsCrate = value);
         count("points_sabotage", "Jeneratör bozmanın puanı", 8, 0, 100, (rules, value) -> rules.pointsSabotage = value);
         count("points_banner", "Rakip sancağını getirmenin puanı", 15, 0, 100, (rules, value) -> rules.pointsBanner = value);
+        count("points_capture", "Karakol veya Gözetleme Kulesi ele geçirme puanı", 15, 0, 100, (rules, value) -> rules.pointsCapture = value);
+        count("points_hold", "Ele geçirilmiş noktayı elde tutma ek pasif puanı", 2, 0, 50, (rules, value) -> rules.pointsHold = value);
+        time("points_hold_every", "Ele geçirilmiş nokta pasif puan aralığı", 30, 5, 600, (rules, value) -> rules.pointsHoldEvery = value);
         count("points_carry", "Sonraki raunda geçebilecek en çok puan", 30, 0, 1000, (rules, value) -> rules.pointsCarry = value);
         time("crate_every", "İkmal sandığı aralığı", 1200, 60, 7200, (rules, value) -> rules.crateEvery = value);
         time("repair_time", "Onarım kitinin 5 x 5 alanı örme süresi", 30, 1, 300, (rules, value) -> rules.repairTime = value);
@@ -170,6 +173,7 @@ public final class KuleConfig {
         count("fire_per_round", "Takım başına rauntta ateş TNT'si", 8, 0, 200, (rules, value) -> rules.fireBlasts = value);
         flag("breacher", "Kule delici: tek bir sağlam bloğu kırar", true, (rules, value) -> rules.breacher = value);
         flag("special_tnt_in_build", "Yapımda özel TNT depolama izni (kapalıyken yalnız savaşta alınabilir)", false, (rules, value) -> rules.specialTntInBuild = value);
+        count("breach_tnt_price", "Kule Delici TNT atölye fiyatı (puan)", 150, 1, 1000, (rules, value) -> rules.breachTntPrice = value);
         B.pop();
     }
 
