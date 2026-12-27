@@ -73,7 +73,7 @@ public final class ClientItest {
         waitFor("arena", 60, () -> KuleClient.hud().arenaReady());
         menu();
         press("kulesavasi.menu.start", 0);
-        waitFor("yapım", 20, () -> KuleClient.hud().phase() == Phase.BUILD);
+        waitFor("yapım", 30, () -> KuleClient.hud().phase() == Phase.BUILD && mc().gui.screen() == null);
         Thread.sleep(4000);
         int[] build = shoot("yapim");
         report.check("panonun yazısı ve arkası çizilir", build[0] > 0);

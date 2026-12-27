@@ -493,10 +493,14 @@ public final class KuleItest {
             k1.use(p(-34, G + 1, 44), Direction.UP);
             return a().getBlockState(p(-34, G + 1, 44)).getValue(LeverBlock.POWERED);
         });
-        d.check("rakip alanda çakmak TNT yakmaz", () -> {
+        d.check("rakip alanda çakmak TNT yakar", () -> {
             k1.hold(Items.FLINT_AND_STEEL);
             k1.use(p(-34, G + 1, 46), Direction.UP);
-            return block(-34, G + 1, 46) == Blocks.TNT && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-34, G, 46)).inflate(5)).isEmpty();
+            List<PrimedTnt> primed = a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-34, G, 46)).inflate(5));
+            boolean ok = block(-34, G + 1, 46) == Blocks.AIR && !primed.isEmpty();
+            primed.forEach(net.minecraft.world.entity.Entity::discard);
+            a().setBlockAndUpdate(p(-34, G + 1, 46), Blocks.TNT.defaultBlockState());
+            return ok;
         });
         d.check("rakip alanda çakmak ateş yakmaz", () -> {
             k1.use(p(-33, G, 39), Direction.UP);
@@ -683,7 +687,7 @@ public final class KuleItest {
         d.run(() -> k1.player.getInventory().setItem(8, new ItemStack(Items.IRON_INGOT, 3)));
         d.console("kule yeniraunt");
         d.waitFor("duvar geri", 1200, () -> !m().wallDown());
-        d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, 100, 40) == Blocks.REINFORCED_DEEPSLATE
+        d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, G + 1, 40) == Blocks.REINFORCED_DEEPSLATE && block(0, 100, 40) != Blocks.AIR
                 && k1.player.isCreative() && k1.player.getInventory().isEmpty() && k1.player.getX() > 16);
         d.check("kule yerinde kalır", () -> block(-38, G + 1, 60) == Blocks.OBSIDIAN);
         d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));

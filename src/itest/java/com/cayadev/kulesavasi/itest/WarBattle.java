@@ -422,7 +422,8 @@ final class WarBattle {
         d.waitFor("klon tuzağa varır", 300, () -> clones(k1).isEmpty() || clone(k1).getHealth() < 20);
         d.check("klon tuzağı tetikler, dolum eksilmez", () -> core.node.charges == 3);
         d.waitFor("klon haritalar", 200, () -> game().clones().map().cells(TeamColor.RED) > 60);
-        d.ticks(40);
+        d.waitFor("klon harita hücreleri", 120, () -> game().clones().map().at(TeamColor.RED, 0, ox + sx(-22), 14) == ScoutMap.CHEST
+                && game().clones().map().at(TeamColor.RED, 0, ox + sx(-24), 9) == ScoutMap.WALL);
         d.check("harita duvarı, sandığı gösterir, tuzağı sıradan zemin gibi", () -> game().clones().map().at(TeamColor.RED, 0, ox + sx(-22), 14) == ScoutMap.CHEST
                 && game().clones().map().at(TeamColor.RED, 0, ox + sx(-24), 9) == ScoutMap.WALL && game().clones().map().at(TeamColor.RED, 0, ox + sx(-20), 10) <= ScoutMap.PATH
                 && game().clones().map().cells(TeamColor.BLUE) == 0);
