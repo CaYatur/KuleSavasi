@@ -973,7 +973,11 @@ public final class Guns {
         if (hand != null) {
             hand.sent = null;
             hand.glow = List.of();
+            hand.reloading = null;
+            hand.burstRemaining = 0;
+            hand.ads = false;
         }
+        lastWeapons.remove(id);
     }
 
     public void clearMarks(UUID who) {

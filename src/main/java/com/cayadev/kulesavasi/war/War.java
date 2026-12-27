@@ -79,6 +79,14 @@ public final class War {
         repairs.clear();
         cannons.clear();
         grapples.clear();
+        if (game.arena() != null) {
+            for (var e : game.arena().getEntities(com.cayadev.kulesavasi.clone.ModEntities.THROWN_GRENADE.get(), x -> true)) {
+                e.discard();
+            }
+            for (var e : game.arena().getEntities(com.cayadev.kulesavasi.clone.ModEntities.RPG_ROCKET.get(), x -> true)) {
+                e.discard();
+            }
+        }
     }
 
     // --- Roller

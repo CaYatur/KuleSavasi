@@ -182,7 +182,12 @@ public final class KuleClient {
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
-        event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
+        event.register(HudPayload.TYPE, (payload, context) -> {
+            if (hud.phase() == com.cayadev.kulesavasi.core.Phase.BATTLE && payload.phase() != com.cayadev.kulesavasi.core.Phase.BATTLE) {
+                GunHud.clearBattleOverlays();
+            }
+            hud = payload;
+        });
         event.register(BoundsPayload.TYPE, (payload, context) -> {
             bounds = payload;
             clientLayout = payload.active() ? payload.layout() : null;

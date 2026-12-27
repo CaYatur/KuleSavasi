@@ -172,6 +172,14 @@ public final class GunHud {
         }
     }
 
+    static void clearBattleOverlays() {
+        KILLFEED.clear();
+        DAMAGE_ARCS.clear();
+        multiKillTicks = 0;
+        flashTicks = 0;
+        flashIntensity = 0F;
+    }
+
     static void clear() {
         state = GunPayload.OFF;
         GLOW.clear();
@@ -434,6 +442,9 @@ public final class GunHud {
     }
 
     private static void renderSniperScope(GuiGraphicsExtractor g, int w, int h, int mx, int my) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        float sway = p != null ? Mth.sin((p.tickCount) * 0.09F) * 1.5F : 0F;
+        my = my + (int) sway;
         int r = Math.min(w, h) * 42 / 100;
         int dark = 0xF206080C;
         g.fill(0, 0, w, my - r, dark);
