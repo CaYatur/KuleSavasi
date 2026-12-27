@@ -66,6 +66,8 @@ public final class Match {
     private int holdPointsTimer;
     private TeamColor watchOwner;
     private TeamColor objectiveOwner;
+    /** Yanlışlıkla bitirilen maçı arşivden kaldığı yerden sürdürmek için bitiş öncesi aşama. */
+    private Phase phaseBeforeStop;
     private TeamColor watchWorker;
     private int watchWork;
     private boolean watchContested;
@@ -806,14 +808,49 @@ public final class Match {
         player.clearFall();
     }
 
+    public Phase phaseBeforeStop() {
+        return phaseBeforeStop;
+    }
+
     /** Kurucunun maçı kazanansız bitirmesi. */
     public boolean stop() {
         if (!phase.running()) {
             return false;
         }
+        phaseBeforeStop = phase;
         finish(null);
         nextRoundLeft = -1;
         return true;
+    }
+
+    /** Arşiv kaydından maçı kaldığı aşamaya ve mevcut takım/puan/hak durumuna geri döndürür. */
+    public void resumeFromArchive() {
+        Phase target = phase;
+        if (phase == Phase.ENDED) {
+            if (phaseBeforeStop == Phase.BATTLE) {
+                target = Phase.BATTLE;
+            } else {
+                target = Phase.BUILD;
+            }
+        } else if (phase == Phase.COUNTDOWN || phase == Phase.OPENING || phase == Phase.LOBBY) {
+            target = Phase.BUILD;
+        }
+        phase = target;
+        winner = null;
+        nextRoundLeft = -1;
+        paused = false;
+        resumeLeft = -1;
+        votes.clear();
+        if (target == Phase.BUILD) {
+            wallDown = false;
+            for (PlayerState player : players.values()) {
+                player.ready = false;
+            }
+        } else if (target == Phase.BATTLE) {
+            wallDown = true;
+            idleOpen = true;
+        }
+        events().clear();
     }
 
     // --- Oylama

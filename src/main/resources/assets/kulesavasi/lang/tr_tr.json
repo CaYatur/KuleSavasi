@@ -1121,5 +1121,10 @@
   "kulesavasi.vote.points": "%1$s takımı %2$s puan istiyor",
   "kulesavasi.votekind.points": "puan isteği",
   "kulesavasi.option.explosives.breach_tnt_price": "Kule Delici TNT fiyatı",
-  "kulesavasi.option.explosives.breach_tnt_price.hint": "Kule Delici TNT'nin Savaş Atölyesi puan fiyatı (varsayılan 150; /kule ayar ile herhangi bir sayı verilebilir)."
+  "kulesavasi.option.explosives.breach_tnt_price.hint": "Kule Delici TNT'nin Savaş Atölyesi puan fiyatı (varsayılan 150; /kule ayar ile herhangi bir sayı verilebilir).",
+  "kulesavasi.page.archive.resume": "Maça devam et",
+  "kulesavasi.page.archive.resume.hint": "Arşivdeki arenayı, takımları, puanları ve hakları aktif maça geri yükleyip kaldığı yerden sürdürür (Gez'den ayrıdır).",
+  "kulesavasi.archive.resumed": "Arşivden devam ediliyor: %s — arena ve maç durumu geri yüklendi!",
+  "kulesavasi.error.archive.not_found": "Bu isimde bir arşiv kaydı bulunamadı.",
+  "kulesavasi.error.archive.no_state": "Bu eski arşiv kaydında devam ettirilecek maç durumu bulunmuyor (yalnız Gez ile gezilebilir)."
 }

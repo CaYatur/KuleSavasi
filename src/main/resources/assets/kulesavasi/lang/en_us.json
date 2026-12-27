@@ -1121,5 +1121,10 @@
   "kulesavasi.vote.points": "%1$s requests %2$s points",
   "kulesavasi.votekind.points": "points request",
   "kulesavasi.option.explosives.breach_tnt_price": "Breach TNT price",
-  "kulesavasi.option.explosives.breach_tnt_price.hint": "War Workshop point cost for Breach TNT (default 150; any positive number via /kule ayar)."
+  "kulesavasi.option.explosives.breach_tnt_price.hint": "War Workshop point cost for Breach TNT (default 150; any positive number via /kule ayar).",
+  "kulesavasi.page.archive.resume": "Resume match",
+  "kulesavasi.page.archive.resume.hint": "Restores the archived arena, teams, points, lives and round into the active match (separate from Tour).",
+  "kulesavasi.archive.resumed": "Resumed from archive: %s — arena and match state restored!",
+  "kulesavasi.error.archive.not_found": "No archive entry found with that name.",
+  "kulesavasi.error.archive.no_state": "This older archive entry has no saved match state to resume (Tour only)."
 }

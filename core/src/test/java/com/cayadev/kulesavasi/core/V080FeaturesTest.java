@@ -436,4 +436,46 @@ final class V080FeaturesTest {
         assertTrue(solo.asked().isEmpty());
         assertTrue(solo.passed());
     }
+
+    @Test
+    void v082ArsivdenDevamEtBitirilenMaciKaldigiAsamaVePuanlarlaGeriYukler() {
+        Roster roster = new Roster();
+        roster.create("Kırmızı", TeamColor.RED);
+        roster.create("Mavi", TeamColor.BLUE);
+        UUID r1 = UUID.randomUUID();
+        UUID b1 = UUID.randomUUID();
+        roster.join(r1, "r1", roster.byColor(TeamColor.RED));
+        roster.join(b1, "b1", roster.byColor(TeamColor.BLUE));
+
+        Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(2, 2, 2, 0, 0, 200, false));
+        match.setArenaReady(true);
+        assertEquals(Match.StartProblem.NONE, match.startBuild(roster, List.of(r1, b1), false));
+        assertTrue(match.setReady(r1, true));
+        assertTrue(match.setReady(b1, true));
+        for (int i = 0; i < 10; i++) match.tick();
+        match.setWallDown(true);
+        match.tick();
+        assertEquals(Phase.BATTLE, match.phase());
+        match.grantPoints(TeamColor.RED, 42);
+        match.grantPoints(TeamColor.BLUE, 17);
+
+        // Yanlışlıkla bitirildiğinde önceki aşama kaydedilir.
+        assertTrue(match.stop());
+        assertEquals(Phase.ENDED, match.phase());
+        assertEquals(Phase.BATTLE, match.phaseBeforeStop());
+
+        // JSON serileştirme -> geri okuma -> arşivden devam et.
+        GameState gs = new GameState();
+        gs.setMatch(match);
+        Match restored = StateFile.fromJson(StateFile.toJson(gs)).match();
+        assertNotNull(restored);
+        restored.resumeFromArchive();
+        assertEquals(Phase.BATTLE, restored.phase());
+        assertTrue(restored.wallDown());
+        assertTrue(restored.idleOpen());
+        assertEquals(42, restored.team(TeamColor.RED).points());
+        assertEquals(17, restored.team(TeamColor.BLUE).points());
+        assertEquals(2, restored.team(TeamColor.RED).lives());
+        assertEquals(1, restored.round());
+    }
 }

@@ -148,6 +148,19 @@ public final class KuleCommand {
                 .then(literal("arsiv").executes(run((context, game) -> page(context, game, "arsiv", true)))
                         .then(literal("cik").executes(run((context, game) -> game.players().endTour(context.getSource().getPlayerOrException()) ? 1
                                 : fail(context, "kulesavasi.error.museum.outside"))))
+                        .then(literal("devam").requires(ORGANIZER).then(Commands.argument("kayit", StringArgumentType.string())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggest(GameService.get().backups().archived(), builder))
+                                .executes(run((context, game) -> {
+                                    String name = StringArgumentType.getString(context, "kayit");
+                                    com.cayadev.kulesavasi.game.Snapshots.Index index = game.backups().findArchived(name);
+                                    if (index == null) {
+                                        return fail(context, "kulesavasi.error.archive.not_found");
+                                    }
+                                    if (index.state == null || index.state.isEmpty()) {
+                                        return fail(context, "kulesavasi.error.archive.no_state");
+                                    }
+                                    return game.backups().resumeFromArchive(index) ? 1 : fail(context, "kulesavasi.backup.failed");
+                                }))))
                         .then(literal("gez").then(Commands.argument("kayit", StringArgumentType.string())
                                 .suggests((context, builder) -> SharedSuggestionProvider.suggest(GameService.get().backups().archived(), builder))
                                 .executes(run((context, game) -> tour(context, game, "")))

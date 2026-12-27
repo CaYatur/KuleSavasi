@@ -131,8 +131,7 @@ public final class Backups {
     private void archive(Snapshots.Index source, String name) throws IOException {
         Snapshots.Index index = GSON.fromJson(GSON.toJson(source), Snapshots.Index.class);
         index.name = name;
-        index.state = "";
-        index.players = "";
+        // Arşivden 'Devam et' için maç durumu (state) ve oyuncu verisi (players) korunur.
         List<Snapshots.Part> parts = List.copyOf(index.chunks);
         index.chunks.clear();
         Snapshots.Copy empty = new Snapshots.Copy(index);
@@ -304,6 +303,59 @@ public final class Backups {
         return null;
     }
 
+    public Snapshots.Index findArchived(String name) {
+        for (Snapshots.Index index : Snapshots.list(store.archive())) {
+            if (index.name.equals(name)) {
+                return index;
+            }
+        }
+        return null;
+    }
+
+    /** Arşivdeki bir maçı aktif arena dünyasına geri yükleyip kaldığı yerden devam ettirir (Gez'den ayrıdır). */
+    public boolean resumeFromArchive(Snapshots.Index index) {
+        if (busy() || index == null || index.state == null || index.state.isEmpty()) {
+            return false;
+        }
+        Match preview;
+        try {
+            preview = StateFile.fromJson(index.state).match();
+        } catch (RuntimeException e) {
+            KuleSavasi.LOGGER.error("Arşiv maç durumu çözülemedi: {}", index.name, e);
+            return false;
+        }
+        if (preview == null) {
+            return false;
+        }
+        preview.resumeFromArchive();
+        ArenaLayout layout = preview.layout();
+        Box area = layout.inner();
+        loading = true;
+        game.traps().reset();
+        writer.execute(() -> {
+            try {
+                List<Snapshots.Loaded> parts = new ArrayList<>();
+                for (Snapshots.Part part : index.chunks) {
+                    if (part.x() >= area.minX() >> 4 && part.x() <= area.maxX() >> 4 && part.z() >= area.minZ() >> 4 && part.z() <= area.maxZ() >> 4) {
+                        parts.add(store.load(part));
+                    }
+                }
+                CompoundTag players = index.players != null && !index.players.isEmpty() ? store.read(index.players) : new CompoundTag();
+                game.server().execute(() -> {
+                    loading = false;
+                    restore = new Restore(game.arena(), layout, area, parts, index, null, players, true);
+                });
+            } catch (IOException | RuntimeException e) {
+                KuleSavasi.LOGGER.error("Arşivden devam edilemedi: {}", index.name, e);
+                game.server().execute(() -> {
+                    loading = false;
+                    game.broadcast(Component.translatable("kulesavasi.backup.failed").withStyle(ChatFormatting.RED));
+                });
+            }
+        });
+        return true;
+    }
+
     /**
      * Önce şu anki hâlin yedeğini alır, sonra görüntüyü geri koyar.
      *
@@ -330,7 +382,7 @@ public final class Backups {
                 CompoundTag players = scope == null ? store.read(index.players) : null;
                 game.server().execute(() -> {
                     loading = false;
-                    restore = new Restore(game.arena(), match.layout(), area, parts, index, scope, players);
+                    restore = new Restore(game.arena(), match.layout(), area, parts, index, scope, players, false);
                 });
             } catch (IOException | RuntimeException e) {
                 KuleSavasi.LOGGER.error("Yedek okunamadı, dünyaya dokunulmadı: {}", index.name, e);
@@ -346,7 +398,11 @@ public final class Backups {
     private void finish(Restore done) {
         if (done.scope == null) {
             Match restored = StateFile.fromJson(done.index.state).match();
-            restored.votes().clear();
+            if (done.fromArchive) {
+                restored.resumeFromArchive();
+            } else {
+                restored.votes().clear();
+            }
             for (PlayerState player : restored.players()) {
                 restored.setOnline(player.id(), game.server().getPlayerList().getPlayer(player.id()) != null);
             }
@@ -355,15 +411,20 @@ public final class Backups {
             for (PlayerState state : restored.players()) {
                 ServerPlayer player = game.server().getPlayerList().getPlayer(state.id());
                 if (player != null) {
-                    applyPlayer(player, done.players.getCompound(state.id().toString()).orElse(null));
-                } else {
+                    CompoundTag saved = done.players == null ? null : done.players.getCompound(state.id().toString()).orElse(null);
+                    if (saved != null) {
+                        applyPlayer(player, saved);
+                    } else if (done.fromArchive) {
+                        game.players().sendHome(player, restored, state);
+                    }
+                } else if (!done.fromArchive) {
                     game.state().waitingRestore().put(state.id(), done.index.name);
                 }
             }
             game.continueFrom(restored);
         }
         lastClock = game.match().clock();
-        game.broadcast(Component.translatable("kulesavasi.backup.restored", done.index.name).withStyle(ChatFormatting.GREEN));
+        game.broadcast(Component.translatable(done.fromArchive ? "kulesavasi.archive.resumed" : "kulesavasi.backup.restored", done.index.name).withStyle(ChatFormatting.GREEN));
         game.save();
     }
 
@@ -409,8 +470,9 @@ public final class Backups {
         private final Snapshots.Index index;
         private final TeamColor scope;
         private final CompoundTag players;
+        private final boolean fromArchive;
 
-        Restore(ServerLevel level, ArenaLayout layout, Box area, List<Snapshots.Loaded> parts, Snapshots.Index index, TeamColor scope, CompoundTag players) {
+        Restore(ServerLevel level, ArenaLayout layout, Box area, List<Snapshots.Loaded> parts, Snapshots.Index index, TeamColor scope, CompoundTag players, boolean fromArchive) {
             this.level = level;
             this.layout = layout;
             this.area = area;
@@ -419,6 +481,7 @@ public final class Backups {
             this.index = index;
             this.scope = scope;
             this.players = players;
+            this.fromArchive = fromArchive;
         }
 
         boolean tick() {

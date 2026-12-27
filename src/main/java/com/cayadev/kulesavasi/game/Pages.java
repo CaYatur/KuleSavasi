@@ -345,6 +345,9 @@ public final class Pages {
             return null;
         }
         List<PagePayload.Entry> buttons = new ArrayList<>();
+        boolean canResume = GameService.isOrganizer(player) && index.state != null && !index.state.isEmpty() && !game.backups().busy();
+        buttons.add(new PagePayload.Entry(text("archive.resume").withStyle(ChatFormatting.GREEN), "arsiv devam " + name, "",
+                text("archive.resume.hint"), canResume, true));
         buttons.add(button(text("archive.walk"), "arsiv gez " + name));
         for (Snapshots.TeamInfo team : index.teams) {
             buttons.add(button(text("archive.walk.team", Component.literal(team.name).withColor(TeamColor.parse(team.color).orElse(TeamColor.GRAY).rgb())),

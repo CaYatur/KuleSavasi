@@ -104,3 +104,5 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **Tabanca / Pompalı Düşüş Hasarı:** Atılma/sıçrama sırasındaki düşüş hasarı koruması kaldırıldı.
 - **Resim Panosu 32×32 + Gelişmiş Çoklu Çözücü:** Maksimum pano boyutu 32×32 bloka yükseltildi (Shift+tık ±4), `ImageIO + LWJGL STBImage` çözücüsü, WebP tespiti ve 2 MB otomatik ölçekleme eklendi.
 - **FPS Silah, 3. Şahıs & HUD Düzeltmeleri:** Şarjör dolum yüzdesi `-1 / 5 * 5 == 0` hatası giderilerek sol-tık ateş, sağ-tık ADS ve boş alt çubuk sorunu çözüldü; 3. şahıs silah açısı yatay hizalandı, ince CS nişangâhı ve eksik dil anahtarları (`kulesavasi.lines.watch.neutral` vb.) tamamlandı.
+- **Arşivden Devam Et (Gez'den Ayrı):** Yanlışlıkla bitirilen maçlar için arşiv kayıtlarında tam maç durumu (takımlar, puanlar, haklar, raunt, aşama, kurallar) saklanır; `K → Arşiv` menüsündeki ayrı **Maça devam et** düğmesi veya `/kule arsiv devam <kayıt>` komutu ile maç kaldığı yerden devam ettirilebilir.
+- **Hedef Karakolu Savaş Başından Açık:** Hedef Karakolu artık `BATTLE` başlar başlamaz ele geçirilebilir (kilitli beklemez).
