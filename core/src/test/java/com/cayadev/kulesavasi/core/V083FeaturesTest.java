@@ -196,4 +196,28 @@ class V083FeaturesTest {
         assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, outX, groundY + 1.0, outZ, true));
         assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.OPENING, layout, outX, groundY + 1.0, outZ, true));
     }
+
+    // --- Onarım kiti
+
+    @Test
+    void onarimKitiYapimdaEldeTutulurSandigaYeniDepolanamaz() {
+        assertTrue(RepairKitRules.mayHoldInBuild(Phase.BUILD));
+        assertTrue(RepairKitRules.mayHoldInBuild(Phase.COUNTDOWN));
+        // Yaratıcıdan/yapımdan alınan işaretsiz kit sandığa yeni konamaz.
+        assertTrue(RepairKitRules.blocksContainerInsert(Phase.BUILD, false));
+        assertTrue(RepairKitRules.blocksContainerInsert(Phase.COUNTDOWN, false));
+        // Sandıkta zaten duran kitler silinmez.
+        assertFalse(RepairKitRules.removesStoredContainerKits());
+    }
+
+    @Test
+    void savastaAlinanOnarimKitiKorunurYapimKitiSavasBasindaAlinir() {
+        // Savaşta atölyeden alınan (ks_war_kit) kit sandığa konabilir ve savaş başında alınmaz.
+        assertFalse(RepairKitRules.blocksContainerInsert(Phase.BUILD, true));
+        assertFalse(RepairKitRules.stripAtBattleStart(true));
+        // Yapımda alınan işaretsiz kit savaş başında alınır.
+        assertTrue(RepairKitRules.stripAtBattleStart(false));
+        // Savaşta sandık kısıtı yok.
+        assertFalse(RepairKitRules.blocksContainerInsert(Phase.BATTLE, false));
+    }
 }

@@ -13,6 +13,7 @@ import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.core.Vote;
 import com.cayadev.kulesavasi.core.Zone;
 import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.war.RepairKits;
 import com.cayadev.kulesavasi.rules.Bans;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
@@ -364,24 +365,87 @@ public final class Players {
         keepInside(player, match, state);
     }
 
+    private record OpenContainer(net.minecraft.world.inventory.AbstractContainerMenu menu, List<ItemStack> slots) {
+    }
+
+    private final Map<UUID, OpenContainer> openContainers = new HashMap<>();
+
+    /**
+     * Yapım ve tamirde yaratıcıdan/yapımdan alınan (işaretsiz) onarım kiti sandığa yeni konamaz.
+     * Sandıkta zaten duran kitler, savaşta alınıp saklanmış sayılır ve silinmez; işaretlenir.
+     */
     private void blockRepairKitInOpenContainer(ServerPlayer player) {
-        if (player.containerMenu == player.inventoryMenu) {
+        var menu = player.containerMenu;
+        if (menu == player.inventoryMenu) {
+            openContainers.remove(player.getUUID());
             return;
         }
+        List<net.minecraft.world.inventory.Slot> slots = new ArrayList<>();
+        for (var slot : menu.slots) {
+            if (slot.container != player.getInventory()) {
+                slots.add(slot);
+            }
+        }
+        OpenContainer before = openContainers.get(player.getUUID());
         boolean removed = false;
-        for (var slot : player.containerMenu.slots) {
-            if (slot.container != player.getInventory() && slot.getItem().is(ModItems.REPAIR_KIT.get())) {
-                ItemStack taken = slot.getItem().copy();
-                slot.set(ItemStack.EMPTY);
+        if (before == null || before.menu() != menu) {
+            // Sandık yeni açıldı: içinde duran kitler önceki rauntlardan saklanmıştır.
+            for (var slot : slots) {
+                if (RepairKits.isKit(slot.getItem()) && !RepairKits.isWarKit(slot.getItem())) {
+                    RepairKits.markWarKit(slot.getItem());
+                    slot.setChanged();
+                }
+            }
+        } else {
+            for (int i = 0; i < slots.size(); i++) {
+                var slot = slots.get(i);
+                ItemStack now = slot.getItem();
+                if (!RepairKits.isKit(now) || !com.cayadev.kulesavasi.core.RepairKitRules.blocksContainerInsert(
+                        game.match().phase(), RepairKits.isWarKit(now))) {
+                    continue;
+                }
+                ItemStack was = i < before.slots().size() ? before.slots().get(i) : ItemStack.EMPTY;
+                int kept = RepairKits.isKit(was) && !RepairKits.isWarKit(was) ? was.getCount() : 0;
+                if (now.getCount() <= kept) {
+                    continue;
+                }
+                int extra = now.getCount() - kept;
+                ItemStack back = now.copyWithCount(extra);
+                if (kept == 0) {
+                    slot.set(was.isEmpty() || RepairKits.isKit(was) ? ItemStack.EMPTY : was.copy());
+                } else {
+                    now.setCount(kept);
+                    slot.setChanged();
+                }
                 if (!player.isCreative()) {
-                    player.getInventory().placeItemBackInInventory(taken, net.minecraft.util.Prediction.SERVER_ONLY);
+                    player.getInventory().placeItemBackInInventory(back, net.minecraft.util.Prediction.SERVER_ONLY);
                 }
                 removed = true;
             }
         }
+        List<ItemStack> snapshot = new ArrayList<>();
+        for (var slot : slots) {
+            snapshot.add(slot.getItem().copy());
+        }
+        openContainers.put(player.getUUID(), new OpenContainer(menu, snapshot));
         if (removed) {
             player.containerMenu.broadcastFullState();
             player.sendOverlayMessage(Component.translatable("kulesavasi.repair.no_stockpile").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** Raunt bitip tamire geçilirken oyuncuların üstündeki kitler savaşta alınmıştır; işaretlenir. */
+    public void markWarKits(ServerPlayer player) {
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (RepairKits.isKit(stack) && !RepairKits.isWarKit(stack)) {
+                RepairKits.markWarKit(stack);
+            }
+        }
+        ItemStack carried = player.containerMenu.getCarried();
+        if (RepairKits.isKit(carried) && !RepairKits.isWarKit(carried)) {
+            RepairKits.markWarKit(carried);
         }
     }
 

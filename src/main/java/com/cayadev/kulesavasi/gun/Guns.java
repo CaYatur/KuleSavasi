@@ -11,6 +11,7 @@ import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.item.ModComponents;
 import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.war.RepairKits;
 import com.cayadev.kulesavasi.item.ModSounds;
 import com.cayadev.kulesavasi.net.GlowPayload;
 import com.cayadev.kulesavasi.net.GunPayload;
@@ -162,13 +163,18 @@ public final class Guns {
     public static void strip(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (isGear(inventory.getItem(i))) {
+            if (isGear(inventory.getItem(i)) && stripKit(inventory.getItem(i))) {
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
-        if (isGear(player.containerMenu.getCarried())) {
+        if (isGear(player.containerMenu.getCarried()) && stripKit(player.containerMenu.getCarried())) {
             player.containerMenu.setCarried(ItemStack.EMPTY);
         }
+    }
+
+    /** Savaşta atölyeden alınan onarım kiti rauntlar arasında oyuncunun üstünde kalır. */
+    private static boolean stripKit(ItemStack stack) {
+        return !RepairKits.isKit(stack) || com.cayadev.kulesavasi.core.RepairKitRules.stripAtBattleStart(RepairKits.isWarKit(stack));
     }
 
     /** Yapım/tamir aşamasında onarım kiti hariç savaş eşyalarını temizler. */

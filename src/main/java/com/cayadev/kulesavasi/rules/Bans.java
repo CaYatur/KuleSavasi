@@ -133,6 +133,11 @@ public final class Bans {
     }
 
     private static boolean illegal(Match match, ServerLevel level, ItemStack stack) {
+        // Onarım kiti yapım ve tamirde yaratıcı menüden alınıp elde tutulabilir; sandığa depolama ayrıca engellenir.
+        if (building(match) && stack.is(ModItems.REPAIR_KIT.get())
+                && com.cayadev.kulesavasi.core.RepairKitRules.mayHoldInBuild(match.phase())) {
+            return false;
+        }
         if (banned(match, stack.getItem())) {
             return true;
         }
@@ -187,7 +192,9 @@ public final class Bans {
         }
         String id = compound.getString("id").orElse("");
         // Tek eşyanın sayısı yazılmaz; bu yüzden kimlik taşıyan her kayıt eşya sayılır.
-        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && WAR_IDS.stream().anyMatch(id::startsWith))) {
+        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && WAR_IDS.stream().anyMatch(id::startsWith)
+                && !(id.equals("kulesavasi:repair_kit") && compound.getCompound("components").flatMap(c -> c.getCompound("minecraft:custom_data"))
+                        .map(c -> c.getBooleanOr(com.cayadev.kulesavasi.war.RepairKits.WAR_KEY, false)).orElse(false)))) {
             return id;
         }
         for (String key : compound.keySet()) {

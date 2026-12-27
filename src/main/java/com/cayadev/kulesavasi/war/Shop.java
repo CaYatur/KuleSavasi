@@ -185,7 +185,7 @@ public final class Shop {
             case COVER -> give(player, ModItems.COVER.get(), 1);
             case IRON_SET -> List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS).forEach(item -> give(player, item, 1));
             case SHIELD_REFILL -> game.guns().shield(state.id()).refill();
-            case REPAIR_KIT -> give(player, ModItems.REPAIR_KIT.get(), 1);
+            case REPAIR_KIT -> give(player, RepairKits.markWarKit(new ItemStack(ModItems.REPAIR_KIT.get())));
             case QUICK_REVIVE -> state.addQuickRevive();
             case ARMOR_FIX -> {
                 boolean fixed = false;

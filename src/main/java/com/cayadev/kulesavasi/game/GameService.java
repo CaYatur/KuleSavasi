@@ -618,6 +618,12 @@ public final class GameService {
                     }
                     broadcast(Component.translatable("kulesavasi.phase.build.start").withStyle(ChatFormatting.GREEN));
                 } else if (from == Phase.ENDED) {
+                    // Savaş bitince oyuncuların üstündeki onarım kitleri savaşta alınmıştır.
+                    for (ServerPlayer online : server.getPlayerList().getPlayers()) {
+                        if (match.player(online.getUUID()) != null) {
+                            players.markWarKits(online);
+                        }
+                    }
                     startWallRaise(match);
                     broadcast(Component.translatable("kulesavasi.phase.repair.start", match.round()).withStyle(ChatFormatting.GREEN));
                 }

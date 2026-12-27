@@ -83,7 +83,8 @@ public final class Hands {
         if (event.getPlayer() instanceof ServerPlayer sp && WorldGuard.isArena(sp.level()) && GameService.get() != null
                 && GameService.get().match() != null
                 && (GameService.get().match().phase() == Phase.BUILD || GameService.get().match().phase() == Phase.COUNTDOWN)
-                && event.getEntity().getItem().is(com.cayadev.kulesavasi.item.ModItems.REPAIR_KIT.get())) {
+                && event.getEntity().getItem().is(com.cayadev.kulesavasi.item.ModItems.REPAIR_KIT.get())
+                && !com.cayadev.kulesavasi.war.RepairKits.isWarKit(event.getEntity().getItem())) {
             event.setCanceled(true);
             if (!sp.isCreative()) {
                 sp.getInventory().placeItemBackInInventory(event.getEntity().getItem().copy(), net.minecraft.util.Prediction.SERVER_ONLY);
