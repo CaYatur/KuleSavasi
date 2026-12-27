@@ -155,6 +155,14 @@ public final class WorldGuard {
         if (old.getBlock() == newState.getBlock() && old.getFluidState().equals(newState.getFluidState())) {
             return true;
         }
+        // Savaş sırasında ateşlenen TNT'nin bloğu (TntBlock -> AIR) kalkabilsin; kırma hâlâ onBreak'te engellidir.
+        if (isArena(level) && old.getBlock() instanceof net.minecraft.world.level.block.TntBlock && newState.isAir()
+                && actor.kind() == Actor.Kind.PLAYER) {
+            Match match = GameService.get().match();
+            if (match != null && match.phase() == com.cayadev.kulesavasi.core.Phase.BATTLE) {
+                return true;
+            }
+        }
         return check(level, pos, actor, actionFor(actor, old, newState)).allowed() && !Bans.blocked(level, newState)
                 && checkPost(level, pos, newState).allowed();
     }
