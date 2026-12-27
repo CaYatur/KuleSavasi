@@ -11,6 +11,10 @@ import com.cayadev.kulesavasi.core.RuleEngine;
 import com.cayadev.kulesavasi.item.ModParticles;
 import com.cayadev.kulesavasi.net.ActionPayload;
 import com.cayadev.kulesavasi.net.BoundsPayload;
+import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.gun.GunItem;
+import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.net.CombatEventPayload;
 import com.cayadev.kulesavasi.net.ControlPayload;
 import com.cayadev.kulesavasi.net.GlowPayload;
 import com.cayadev.kulesavasi.net.GunPayload;
@@ -66,7 +70,10 @@ public final class KuleClient {
     private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
     private static final KeyMapping RELOAD = new KeyMapping("key.kulesavasi.reload", InputConstants.KEY_R, CATEGORY);
     static final KeyMapping SPECIAL = new KeyMapping("key.kulesavasi.special", InputConstants.KEY_V, CATEGORY);
-    static final KeyMapping ADS = new KeyMapping("key.kulesavasi.ads", InputConstants.KEY_Z, CATEGORY);
+    static final KeyMapping ADS = new KeyMapping("key.kulesavasi.ads", InputConstants.UNKNOWN.getValue(), CATEGORY);
+    static final KeyMapping REFIT = new KeyMapping("key.kulesavasi.refit", InputConstants.KEY_Z, CATEGORY);
+    static final KeyMapping FIRE_MODE = new KeyMapping("key.kulesavasi.fire_mode", InputConstants.KEY_B, CATEGORY);
+    static final KeyMapping INSPECT = new KeyMapping("key.kulesavasi.inspect", InputConstants.KEY_Y, CATEGORY);
     static final KeyMapping TOGGLE_HUD = new KeyMapping("key.kulesavasi.toggle_hud", InputConstants.KEY_H, CATEGORY);
 
     private static HudPayload hud = HudPayload.EMPTY;
@@ -123,12 +130,17 @@ public final class KuleClient {
         event.register(RELOAD);
         event.register(SPECIAL);
         event.register(ADS);
+        event.register(REFIT);
+        event.register(FIRE_MODE);
+        event.register(INSPECT);
         event.register(TOGGLE_HUD);
     }
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.WHITE_SMOKE.get(), WhiteSmokeParticle.Provider::new);
         event.registerSpriteSet(ModParticles.INFERNO_FLAME.get(), InfernoFlameParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SHELL_CASING.get(), ShellCasingParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.BULLET_TRACER.get(), BulletTracerParticle.Provider::new);
     }
 
     /** 3. şahısta silah tutan oyunculara çift elli nişan (BOW_AND_ARROW / CROSSBOW_HOLD) duruşu verir. */
@@ -146,15 +158,16 @@ public final class KuleClient {
                         : net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
             }
         };
-        event.registerItem(gunPose,
-                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.PISTOL),
-                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.RIFLE),
-                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SHOTGUN),
-                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SNIPER));
+        for (Gun g : Gun.values()) {
+            event.registerItem(gunPose, ModItems.gun(g));
+        }
     }
 
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.CLONE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.THROWN_GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.RPG_ROCKET.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.TARGET_DUMMY.get(), net.minecraft.client.renderer.entity.ArmorStandRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.IMAGE_FRAME_ENTITY.get(), ImageFrameRenderer::new);
     }
 
@@ -185,7 +198,8 @@ public final class KuleClient {
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
         event.register(ScreenPayload.TYPE, (payload, context) -> ScreenEffects.start(payload));
         event.register(GunPayload.TYPE, (payload, context) -> GunHud.update(payload));
-        event.register(GlowPayload.TYPE, (payload, context) -> GunHud.glow(payload.ids()));
+        event.register(CombatEventPayload.TYPE, (payload, context) -> GunHud.handleCombatEvent(payload));
+        event.register(GlowPayload.TYPE, (payload, context) -> GunHud.glow(payload));
         event.register(ControlPayload.TYPE, (payload, context) -> CloneControl.update(payload));
         event.register(MapPayload.TYPE, (payload, context) -> {
             if (Minecraft.getInstance().gui.screen() instanceof MapScreen open) {
@@ -213,6 +227,16 @@ public final class KuleClient {
         }
         act(RELOAD, ActionPayload.RELOAD);
         act(SPECIAL, ActionPayload.SPECIAL);
+        act(FIRE_MODE, ActionPayload.FIRE_MODE);
+        while (REFIT.consumeClick()) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && GunItem.of(mc.player.getMainHandItem()) != null && mc.gui.screen() == null) {
+                mc.gui.setScreen(new GunRefitScreen());
+            }
+        }
+        while (INSPECT.consumeClick()) {
+            GunAnimator.startInspect();
+        }
     }
 
     private static void act(KeyMapping key, int action) {

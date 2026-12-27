@@ -5,7 +5,11 @@ import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.clone.CloneItem;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.gun.ArmorPlateItem;
 import com.cayadev.kulesavasi.gun.GunItem;
+import com.cayadev.kulesavasi.gun.TargetDummyItem;
+import com.cayadev.kulesavasi.gun.ThrowableItem;
+import com.cayadev.kulesavasi.gun.ThrownGrenadeEntity;
 import com.cayadev.kulesavasi.trap.LinkerItem;
 import com.cayadev.kulesavasi.trap.RemoteItem;
 import com.cayadev.kulesavasi.war.CoverItem;
@@ -26,7 +30,7 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Takım seti: elmasla aynı güçte, giyenin takım renginde, üretilemez. Yaratıcı menüde bilerek yoktur. */
+/** Takım seti, 11 FPS silahı, 4 fırlatılabilir bomba, RPG roketi, Zırh Plakası ve Hedef Kuklası. */
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(KuleSavasi.ID);
 
@@ -38,7 +42,6 @@ public final class ModItems {
     public static final DeferredItem<Item> BOOTS = armor("team_boots", ArmorType.BOOTS);
     public static final List<DeferredItem<Item>> ARMOR = List.of(HELMET, CHESTPLATE, LEGGINGS, BOOTS);
 
-    /** Yere düşen künyenin ve sancağın görüntüsü; envantere girmez. */
     public static final DeferredItem<Item> DOG_TAG = ITEMS.registerItem("dog_tag", Item::new);
     public static final DeferredItem<Item> TEAM_BANNER = ITEMS.registerItem("team_banner", Item::new);
 
@@ -48,14 +51,36 @@ public final class ModItems {
     private static final Map<Gun, DeferredItem<GunItem>> GUNS = guns();
     /** Her silaha uyan şarjör. */
     public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
+    /** RPG-7 Roketatar mühimmatı. */
+    public static final DeferredItem<Item> RPG_ROCKET = ITEMS.registerItem("rpg_rocket", properties -> new Item(properties.stacksTo(4)));
+
+    // Fırlatılabilir 4 taktik bomba
+    public static final DeferredItem<ThrowableItem> FRAG_GRENADE = ITEMS.registerItem("frag_grenade",
+            properties -> new ThrowableItem(ThrownGrenadeEntity.Kind.FRAG, properties.stacksTo(4)));
+    public static final DeferredItem<ThrowableItem> SMOKE_GRENADE = ITEMS.registerItem("smoke_grenade",
+            properties -> new ThrowableItem(ThrownGrenadeEntity.Kind.SMOKE, properties.stacksTo(4)));
+    public static final DeferredItem<ThrowableItem> FLASHBANG = ITEMS.registerItem("flashbang",
+            properties -> new ThrowableItem(ThrownGrenadeEntity.Kind.FLASH, properties.stacksTo(4)));
+    public static final DeferredItem<ThrowableItem> MOLOTOV = ITEMS.registerItem("molotov",
+            properties -> new ThrowableItem(ThrownGrenadeEntity.Kind.MOLOTOV, properties.stacksTo(4)));
+
+    /** Warzone tarzı Zırh Plakası. */
+    public static final DeferredItem<ArmorPlateItem> ARMOR_PLATE = ITEMS.registerItem("armor_plate",
+            properties -> new ArmorPlateItem(properties.stacksTo(6)));
+    /** Canlı hasar gösteren Poligon Hedef Kuklası. */
+    public static final DeferredItem<TargetDummyItem> TARGET_DUMMY = ITEMS.registerItem("target_dummy",
+            properties -> new TargetDummyItem(properties.stacksTo(4)));
 
     public static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", properties -> new RepairKitItem(properties.stacksTo(4)));
     public static final DeferredItem<CoverItem> COVER = ITEMS.registerItem("pop_cover", properties -> new CoverItem(properties.stacksTo(8)));
     public static final DeferredItem<Item> SHELL = ITEMS.registerItem("siege_shell", properties -> new Item(properties.stacksTo(8)));
     public static final DeferredItem<GrappleItem> GRAPPLE = ITEMS.registerItem("grapple", properties -> new GrappleItem(properties.durability(3)));
     public static final DeferredItem<CloneItem> CLONE = ITEMS.registerItem("clone_device", properties -> new CloneItem(properties.stacksTo(8)));
+
     /** Yalnız savaşta dağıtılan veya atölyeden alınan eşyalar; yapımda üstte durmaz. */
-    private static final List<DeferredItem<? extends Item>> WAR = List.of(REPAIR_KIT, COVER, SHELL, GRAPPLE, CLONE);
+    private static final List<DeferredItem<? extends Item>> WAR = List.of(
+            REPAIR_KIT, COVER, SHELL, GRAPPLE, CLONE,
+            RPG_ROCKET, FRAG_GRENADE, SMOKE_GRENADE, FLASHBANG, MOLOTOV, ARMOR_PLATE);
 
     private ModItems() {
     }
@@ -83,13 +108,13 @@ public final class ModItems {
         return ITEMS.registerItem(name, properties -> new Item(properties.humanoidArmor(MATERIAL, type)));
     }
 
-    /** Sahte silah sesi de gerçek silahla aynı sesi çalar. */
     public static net.minecraft.sounds.SoundEvent gunSound() {
         return ModSounds.RIFLE.get();
     }
 
     public static boolean isWarGear(ItemStack stack) {
-        return stack.getItem() instanceof GunItem || stack.is(CLIP.get()) || stack.is(ModBlocks.CANNON.get().asItem()) || WAR.stream().anyMatch(item -> stack.is(item.get()));
+        return stack.getItem() instanceof GunItem || stack.is(CLIP.get()) || stack.is(ModBlocks.CANNON.get().asItem())
+                || WAR.stream().anyMatch(item -> stack.is(item.get()));
     }
 
     public static boolean isTeamArmor(ItemStack stack) {
@@ -101,7 +126,6 @@ public final class ModItems {
         return false;
     }
 
-    /** Takım parçasını giyenin rengine boyar; başka eşyaya dokunmaz. */
     public static void paint(ItemStack stack, TeamColor color) {
         if (isTeamArmor(stack)) {
             DyedItemColor wanted = new DyedItemColor(color.rgb());

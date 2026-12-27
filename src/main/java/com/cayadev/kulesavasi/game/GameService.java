@@ -464,6 +464,7 @@ public final class GameService {
                             dead.name(), by != null ? by.name() : team != null ? match.team(team).name() : "");
                     ServerPlayer player = server.getPlayerList().getPlayer(id);
                     if (player != null) {
+                        guns.broadcastKillfeed(player, killer);
                         players.sync(player);
                     }
                 }

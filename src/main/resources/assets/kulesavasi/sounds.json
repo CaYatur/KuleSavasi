@@ -5,10 +5,34 @@
       "kulesavasi:gun/pistol"
     ]
   },
+  "gun.deagle": {
+    "subtitle": "subtitles.kulesavasi.gun.deagle",
+    "sounds": [
+      "kulesavasi:gun/deagle"
+    ]
+  },
+  "gun.mp5": {
+    "subtitle": "subtitles.kulesavasi.gun.mp5",
+    "sounds": [
+      "kulesavasi:gun/mp5"
+    ]
+  },
+  "gun.vector": {
+    "subtitle": "subtitles.kulesavasi.gun.vector",
+    "sounds": [
+      "kulesavasi:gun/vector"
+    ]
+  },
   "gun.rifle": {
     "subtitle": "subtitles.kulesavasi.gun.rifle",
     "sounds": [
       "kulesavasi:gun/rifle"
+    ]
+  },
+  "gun.ak47": {
+    "subtitle": "subtitles.kulesavasi.gun.ak47",
+    "sounds": [
+      "kulesavasi:gun/ak47"
     ]
   },
   "gun.shotgun": {
@@ -17,10 +41,118 @@
       "kulesavasi:gun/shotgun"
     ]
   },
+  "gun.mk14": {
+    "subtitle": "subtitles.kulesavasi.gun.mk14",
+    "sounds": [
+      "kulesavasi:gun/mk14"
+    ]
+  },
   "gun.sniper": {
     "subtitle": "subtitles.kulesavasi.gun.sniper",
     "sounds": [
       "kulesavasi:gun/sniper"
+    ]
+  },
+  "gun.m249": {
+    "subtitle": "subtitles.kulesavasi.gun.m249",
+    "sounds": [
+      "kulesavasi:gun/m249"
+    ]
+  },
+  "gun.rpg_fire": {
+    "subtitle": "subtitles.kulesavasi.gun.rpg_fire",
+    "sounds": [
+      "kulesavasi:gun/rpg_fire"
+    ]
+  },
+  "gun.suppressed_light": {
+    "subtitle": "subtitles.kulesavasi.gun.suppressed_light",
+    "sounds": [
+      "kulesavasi:gun/suppressed_light"
+    ]
+  },
+  "gun.suppressed_rifle": {
+    "subtitle": "subtitles.kulesavasi.gun.suppressed_rifle",
+    "sounds": [
+      "kulesavasi:gun/suppressed_rifle"
+    ]
+  },
+  "gun.suppressed_heavy": {
+    "subtitle": "subtitles.kulesavasi.gun.suppressed_heavy",
+    "sounds": [
+      "kulesavasi:gun/suppressed_heavy"
+    ]
+  },
+  "gun.distant_light": {
+    "subtitle": "subtitles.kulesavasi.gun.distant_light",
+    "sounds": [
+      "kulesavasi:gun/distant_light"
+    ]
+  },
+  "gun.distant_rifle": {
+    "subtitle": "subtitles.kulesavasi.gun.distant_rifle",
+    "sounds": [
+      "kulesavasi:gun/distant_rifle"
+    ]
+  },
+  "gun.distant_heavy": {
+    "subtitle": "subtitles.kulesavasi.gun.distant_heavy",
+    "sounds": [
+      "kulesavasi:gun/distant_heavy"
+    ]
+  },
+  "gun.mag_out": {
+    "subtitle": "subtitles.kulesavasi.gun.mag_out",
+    "sounds": [
+      "kulesavasi:gun/mag_out"
+    ]
+  },
+  "gun.mag_in": {
+    "subtitle": "subtitles.kulesavasi.gun.mag_in",
+    "sounds": [
+      "kulesavasi:gun/mag_in"
+    ]
+  },
+  "gun.bolt_pull": {
+    "subtitle": "subtitles.kulesavasi.gun.bolt_pull",
+    "sounds": [
+      "kulesavasi:gun/bolt_pull"
+    ]
+  },
+  "gun.bolt_release": {
+    "subtitle": "subtitles.kulesavasi.gun.bolt_release",
+    "sounds": [
+      "kulesavasi:gun/bolt_release"
+    ]
+  },
+  "gun.shotgun_shell": {
+    "subtitle": "subtitles.kulesavasi.gun.shotgun_shell",
+    "sounds": [
+      "kulesavasi:gun/shotgun_shell"
+    ]
+  },
+  "gun.shotgun_pump": {
+    "subtitle": "subtitles.kulesavasi.gun.shotgun_pump",
+    "sounds": [
+      "kulesavasi:gun/shotgun_pump"
+    ]
+  },
+  "gun.fire_mode_click": {
+    "subtitle": "subtitles.kulesavasi.gun.fire_mode_click",
+    "sounds": [
+      "kulesavasi:gun/fire_mode_click"
+    ]
+  },
+  "gun.attach_snap": {
+    "subtitle": "subtitles.kulesavasi.gun.attach_snap",
+    "sounds": [
+      "kulesavasi:gun/attach_snap"
+    ]
+  },
+  "gun.shell_clink": {
+    "subtitle": "subtitles.kulesavasi.gun.shell_clink",
+    "sounds": [
+      "kulesavasi:gun/shell_clink"
     ]
   },
   "gun.reload": {
@@ -33,6 +165,72 @@
     "subtitle": "subtitles.kulesavasi.gun.empty",
     "sounds": [
       "kulesavasi:gun/empty"
+    ]
+  },
+  "gun.grenade_pin": {
+    "subtitle": "subtitles.kulesavasi.gun.grenade_pin",
+    "sounds": [
+      "kulesavasi:gun/grenade_pin"
+    ]
+  },
+  "gun.grenade_bounce": {
+    "subtitle": "subtitles.kulesavasi.gun.grenade_bounce",
+    "sounds": [
+      "kulesavasi:gun/grenade_bounce"
+    ]
+  },
+  "gun.flash_bang": {
+    "subtitle": "subtitles.kulesavasi.gun.flash_bang",
+    "sounds": [
+      "kulesavasi:gun/flash_bang"
+    ]
+  },
+  "gun.flash_ring": {
+    "subtitle": "subtitles.kulesavasi.gun.flash_ring",
+    "sounds": [
+      "kulesavasi:gun/flash_ring"
+    ]
+  },
+  "gun.molotov_shatter": {
+    "subtitle": "subtitles.kulesavasi.gun.molotov_shatter",
+    "sounds": [
+      "kulesavasi:gun/molotov_shatter"
+    ]
+  },
+  "gun.smoke_hiss": {
+    "subtitle": "subtitles.kulesavasi.gun.smoke_hiss",
+    "sounds": [
+      "kulesavasi:gun/smoke_hiss"
+    ]
+  },
+  "gun.armor_plate": {
+    "subtitle": "subtitles.kulesavasi.gun.armor_plate",
+    "sounds": [
+      "kulesavasi:gun/armor_plate"
+    ]
+  },
+  "gun.hit_body": {
+    "subtitle": "subtitles.kulesavasi.gun.hit_body",
+    "sounds": [
+      "kulesavasi:gun/hit_body"
+    ]
+  },
+  "gun.hit_shield_break": {
+    "subtitle": "subtitles.kulesavasi.gun.hit_shield_break",
+    "sounds": [
+      "kulesavasi:gun/hit_shield_break"
+    ]
+  },
+  "gun.hit_headshot": {
+    "subtitle": "subtitles.kulesavasi.gun.hit_headshot",
+    "sounds": [
+      "kulesavasi:gun/hit_headshot"
+    ]
+  },
+  "gun.hit_kill": {
+    "subtitle": "subtitles.kulesavasi.gun.hit_kill",
+    "sounds": [
+      "kulesavasi:gun/hit_kill"
     ]
   },
   "shield.hit": {

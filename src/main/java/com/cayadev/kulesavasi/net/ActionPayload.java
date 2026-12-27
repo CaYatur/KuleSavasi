@@ -16,6 +16,7 @@ public record ActionPayload(int action) implements CustomPacketPayload {
     public static final int ADS_ON = 2;
     public static final int ADS_OFF = 3;
     public static final int FIRE = 4;
+    public static final int FIRE_MODE = 5;
     public static final Type<ActionPayload> TYPE = new Type<>(KuleSavasi.id("action"));
     public static final StreamCodec<ByteBuf, ActionPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ActionPayload::action, ActionPayload::new);
 
@@ -32,6 +33,7 @@ public record ActionPayload(int action) implements CustomPacketPayload {
                 case ADS_ON -> GameService.get().guns().setAds(player, true);
                 case ADS_OFF -> GameService.get().guns().setAds(player, false);
                 case FIRE -> GameService.get().guns().shoot(player);
+                case FIRE_MODE -> GameService.get().guns().cycleFireMode(player);
                 default -> {
                 }
             }

@@ -1,223 +1,447 @@
 package com.cayadev.kulesavasi.client;
 
 import com.cayadev.kulesavasi.core.gun.Gun;
+import com.cayadev.kulesavasi.core.gun.GunState;
+import com.cayadev.kulesavasi.gun.ArmorPlateItem;
 import com.cayadev.kulesavasi.gun.GunItem;
+import com.cayadev.kulesavasi.gun.ThrowableItem;
+import com.cayadev.kulesavasi.item.ModItems;
+import com.cayadev.kulesavasi.item.ModParticles;
+import com.cayadev.kulesavasi.net.CombatEventPayload;
+import com.cayadev.kulesavasi.net.GlowPayload;
 import com.cayadev.kulesavasi.net.GunPayload;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * Yenilenmiş kalkan çubuğu, dinamik 4-çubuklu CS/Fortnite taktik nişangâhı ve isabet/kafa vuruşu göstergesi.
+ * CoD / CS2 Seviyesi FPS Savaş HUD'u:
+ * - 4 Kademeli CoD Hitmarker (Gövde beyaz, Kalkan kırılma mavi, Kafa altın-kırmızı, Öldürme kalın kırmızı X)
+ * - Sağ Üst Killfeed ([Öldüren] [Silah 🎯] [Ölen]) + Çoklu Öldürme Bannerı
+ * - Yönlü Hasar Göstergesi (CoD kırmızı yay)
+ * - CS2 Flaş Bombası Beyazlatma
+ * - Modern Silah HUD'u (yalnız silah/bomba/zırh plakası tutarken görünür!)
+ * - 4x/8x Keskin Nişancı Dürbün Kaplaması + Dinamik CS Nişangâhı
  */
 public final class GunHud {
+    private record KillEntry(String killer, String victim, String weaponKey, boolean headshot, int killerRgb, int victimRgb, int ticksLeft) {
+        KillEntry ticked() {
+            return new KillEntry(killer, victim, weaponKey, headshot, killerRgb, victimRgb, ticksLeft - 1);
+        }
+    }
+
+    private record DamageArc(double attackerX, double attackerZ, int ticksLeft, int maxTicks) {
+        DamageArc ticked() {
+            return new DamageArc(attackerX, attackerZ, ticksLeft - 1, maxTicks);
+        }
+    }
+
     private static GunPayload state = GunPayload.OFF;
-    private static List<Integer> glowing = List.of();
-    private static long hitAt;
-    private static boolean lastHeadshot;
-    private static Gun held;
-    private static float smoothShield = 100F;
+    private static final Set<Integer> GLOW = new HashSet<>();
+
+    // 4-Tier Hitmarker
+    private static int hitTier = CombatEventPayload.HIT_BODY;
+    private static int hitTicks = 0;
+
+    // Killfeed + Multi-kill
+    private static final Deque<KillEntry> KILLFEED = new ArrayDeque<>();
+    private static int multiKillCount = 0;
+    private static int multiKillTicks = 0;
+
+    // Yönlü Hasar Yayı
+    private static final List<DamageArc> DAMAGE_ARCS = new ArrayList<>();
+
+    // CS2 Flaş Bombası
+    private static float flashIntensity = 0F;
+    private static int flashTicks = 0;
+    private static int flashMaxTicks = 1;
 
     private GunHud() {
     }
 
     static boolean isReloading() {
-        return state.on() && state.reload() >= 0;
+        return state.reload() >= 0;
     }
 
-    static int reloadPercent() {
-        return state.on() ? state.reload() : -1;
+    static float reloadProgress() {
+        return state.reload() < 0 ? 0F : Math.clamp(state.reload() / 100.0F, 0F, 1F);
     }
 
     static void update(GunPayload next) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (next.on() && state.on() && next.hits() > state.hits()) {
-            hitAt = System.currentTimeMillis();
-            lastHeadshot = next.headshots() > state.headshots();
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(
-                    lastHeadshot ? SoundEvents.EXPERIENCE_ORB_PICKUP : SoundEvents.ARROW_HIT_PLAYER,
-                    lastHeadshot ? 1.75F : 1.15F,
-                    lastHeadshot ? 0.55F : 0.35F));
-        }
-        Gun gun = player == null ? null : GunItem.of(player.getMainHandItem());
-        if (gun != null && gun == held && next.loaded() >= 0 && next.loaded() == state.loaded() - 1) {
-            GunAnimator.triggerRecoil(gun);
-        }
-        held = gun;
         state = next;
     }
 
-    static void glow(List<Integer> ids) {
-        glowing = ids;
+    static void glow(GlowPayload payload) {
+        GLOW.clear();
+        GLOW.addAll(payload.ids());
     }
 
-    static void clear() {
-        state = GunPayload.OFF;
-        glowing = List.of();
-        held = null;
-        smoothShield = 100F;
-        lastHeadshot = false;
-        GunAnimator.clear();
-    }
-
-    public static boolean glows(Entity entity) {
-        return !glowing.isEmpty() && glowing.contains(entity.getId());
-    }
-
-    /** Elde silah varken vanilla sabit '+' nişangâhını gizler; yerine dinamik 4-çubuklu CS nişangâhı çizilir. */
-    @SubscribeEvent
-    public static void onRenderGuiPre(RenderGuiLayerEvent.Pre event) {
-        if (!VanillaGuiLayers.CROSSHAIR.equals(event.getName())) {
-            return;
-        }
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && !player.isSpectator() && GunItem.of(player.getMainHandItem()) != null) {
-            event.setCanceled(true);
-        }
-    }
-
-    static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
-        Minecraft game = Minecraft.getInstance();
-        LocalPlayer player = game.player;
-        if (player == null || player.isSpectator()) {
-            return;
-        }
-        int w = graphics.guiWidth();
-        int h = graphics.guiHeight();
-        int middle = w / 2;
-        int centre = h / 2;
-        float pt = delta.getGameTimeDeltaPartialTick(false);
-
-        Gun mainGun = GunItem.of(player.getMainHandItem());
-        Gun offGun = GunItem.of(player.getOffhandItem());
-        Gun activeGun = mainGun != null ? mainGun : offGun;
-        boolean holdingGun = activeGun != null;
-
-        // 1. Keskin nişancı tam dürbün kaplaması VEYA dinamik 4-çubuklu CS nişangâhı (savaş dışında elde silah varken de çalışır).
-        float ads = GunAnimator.ads(pt);
-        if (mainGun == Gun.SNIPER && ads > 0.85F) {
-            renderSniperScope(graphics, w, h, middle, centre);
-        } else if (mainGun != null && game.gui.screen() == null) {
-            renderDynamicCrosshair(graphics, middle, centre, mainGun, ads, GunAnimator.dynamicSpread(pt));
-        }
-
-        if (!state.on()) {
-            return;
-        }
-
-        // 2. Yenilenmiş taktik kalkan çubuğu: sol alt köşede kompakt, ekran ortasını asla kapatmaz.
-        smoothShield += (state.shield() - smoothShield) * 0.25F;
-        int sx = 10;
-        int sy = h - 26;
-        int sw = 96;
-        int sh = 14;
-        graphics.fill(sx, sy, sx + sw, sy + sh, 0xB810161E);
-        graphics.fill(sx, sy, sx + sw, sy + 1, 0x8040B8E8);
-        graphics.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0x6010161E);
-        if (state.down() > 0) {
-            int pct = Math.clamp((12 - Math.min(12, state.down())) * (sw - 4) / 12, 0, sw - 4);
-            graphics.fill(sx + 2, sy + 3, sx + 2 + pct, sy + sh - 3, 0xFF9C2C2C);
-            String txt = state.down() + "s";
-            graphics.text(game.font, txt, sx + sw / 2 - game.font.width(txt) / 2, sy + 3, 0xFFFFB0B0, true);
-        } else {
-            int fill = Math.clamp(Math.round(smoothShield * (sw - 4) / 100F), 0, sw - 4);
-            int barCol = smoothShield > 35 ? 0xFF32C8F4 : 0xFFF09830;
-            graphics.fill(sx + 2, sy + 3, sx + 2 + fill, sy + sh - 3, barCol);
-            String txt = state.shield() + "%";
-            graphics.text(game.font, txt, sx + sw / 2 - game.font.width(txt) / 2, sy + 3, 0xFFFFFFFF, true);
-        }
-
-        // 3. Silah / mermi / doldurma HUD'u YALNIZ elde silah varken görünür.
-        if (!holdingGun) {
-            return;
-        }
-        if (state.loaded() >= 0) {
-            int ax = w - 108;
-            int ay = h - 32;
-            graphics.fill(ax, ay, ax + 98, ay + 24, 0xB010161E);
-            graphics.fill(ax, ay, ax + 98, ay + 1, 0x7058D8FF);
-            Component ammo = Component.literal(state.loaded() + " / " + state.clip() + "  [" + state.clips() + "]");
-            int ammoCol = state.loaded() == 0 ? 0xFFFF5A5A : 0xFFF0F4F8;
-            graphics.text(game.font, ammo, ax + 6, ay + 3, ammoCol, true);
-            Component special = state.rest() > 0
-                    ? Component.literal(state.rest() + " s")
-                    : Component.translatable("kulesavasi.gun.ready", KuleClient.SPECIAL.getTranslatedKeyMessage());
-            graphics.text(game.font, special, ax + 6, ay + 14, state.rest() > 0 ? 0xFF9098A4 : 0xFF6CE8A4, true);
-        }
-
-        if (state.reload() > 0 && state.reload() < 100) {
-            graphics.fill(middle - 26, centre + 18, middle + 26, centre + 22, 0xC010161E);
-            graphics.fill(middle - 25, centre + 19, middle - 25 + 50 * state.reload() / 100, centre + 21, 0xFF56E0FF);
-        }
-
-        // 4. Geliştirilmiş isabet işareti (hitmarker): gövde/kalkan = net beyaz X, kafa vuruşu = büyük altın-kırmızı X!
-        long elapsed = System.currentTimeMillis() - hitAt;
-        long dur = lastHeadshot ? 240L : 170L;
-        if (elapsed < dur) {
-            int col = lastHeadshot ? (elapsed < 100L ? 0xFFFF4242 : 0xFFFFD838) : 0xFFF8FAFC;
-            int from = lastHeadshot ? 3 : 3;
-            int to = lastHeadshot ? 10 : 8;
-            for (int i = from; i < to; i++) {
-                graphics.fill(middle + i, centre + i, middle + i + 1, centre + i + 1, col);
-                graphics.fill(middle - i, centre + i, middle - i + 1, centre + i + 1, col);
-                graphics.fill(middle + i, centre - i, middle + i + 1, centre - i + 1, col);
-                graphics.fill(middle - i, centre - i, middle - i + 1, centre - i + 1, col);
+    static void handleCombatEvent(CombatEventPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        switch (payload.kind()) {
+            case CombatEventPayload.KIND_HITMARKER -> {
+                hitTier = payload.intA();
+                hitTicks = hitTier == CombatEventPayload.HIT_KILL ? 16 : 11;
+            }
+            case CombatEventPayload.KIND_DAMAGE_DIR -> {
+                DAMAGE_ARCS.add(new DamageArc(payload.floatA(), payload.floatB(), 26, 26));
+                if (DAMAGE_ARCS.size() > 6) {
+                    DAMAGE_ARCS.remove(0);
+                }
+            }
+            case CombatEventPayload.KIND_KILLFEED -> {
+                KILLFEED.addFirst(new KillEntry(payload.strA(), payload.strB(), payload.strC(),
+                        payload.intA() != 0, payload.intB(), payload.intC(), 110));
+                while (KILLFEED.size() > 5) {
+                    KILLFEED.removeLast();
+                }
+                int mk = (int) payload.floatA();
+                if (mk >= 2 && mc.player != null && mc.player.getScoreboardName().equals(payload.strA())) {
+                    multiKillCount = mk;
+                    multiKillTicks = 55;
+                }
+            }
+            case CombatEventPayload.KIND_FLASH -> {
+                float intensity = payload.floatA();
+                int ticks = Math.max(15, payload.intA());
+                if (intensity >= flashIntensity * 0.8F || flashTicks <= 0) {
+                    flashIntensity = Math.clamp(intensity, 0F, 1F);
+                    flashTicks = ticks;
+                    flashMaxTicks = ticks;
+                }
+            }
+            case CombatEventPayload.KIND_SHOT_FX -> spawnShotFx(payload);
+            default -> {
             }
         }
     }
 
-    private static void renderDynamicCrosshair(GuiGraphicsExtractor graphics, int mx, int my, Gun gun, float ads, float spread) {
-        float alphaF = Math.clamp(1.0F - ads * 1.15F, 0F, 1F);
-        if (alphaF < 0.05F) {
+    private static void spawnShotFx(CombatEventPayload p) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) {
             return;
         }
-        int a = Math.clamp(Math.round(alphaF * 240F), 0, 255);
-        int fg = (a << 24) | 0xFFFFFF;
-        int bg = ((a * 3 / 4) << 24) | 0x0A0E14;
-        float baseGap = switch (gun) {
-            case PISTOL -> 3.0F;
-            case RIFLE -> 3.5F;
-            case SHOTGUN -> 5.5F;
-            case SNIPER -> 4.5F;
+        Vec3 start = new Vec3(p.floatA(), p.floatB(), p.floatC());
+        Vec3 end = new Vec3(p.floatD(), p.floatE(), p.floatF());
+        Vec3 diff = end.subtract(start);
+        double len = diff.length();
+        // İzli mermi (BulletTracerParticle)
+        if (len > 1.5) {
+            Vec3 dir = diff.normalize();
+            int count = Math.min(10, Math.max(3, (int) (len / 7.0)));
+            for (int i = 1; i <= count; i++) {
+                double t = (i / (double) (count + 1)) * len;
+                level.addParticle(ModParticles.BULLET_TRACER.get(),
+                        start.x + dir.x * t, start.y + dir.y * t, start.z + dir.z * t,
+                        dir.x * 1.4, dir.y * 1.4, dir.z * 1.4);
+            }
+        }
+        // Fiziksel fırlayan pirinç kovan (ShellCasingParticle)
+        Entity shooter = level.getEntity(p.intA());
+        if (shooter != null) {
+            Vec3 look = shooter.getLookAngle();
+            Vec3 right = look.cross(new Vec3(0, 1, 0));
+            right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
+            double sx = start.x - look.x * 0.45 + right.x * 0.16;
+            double sy = start.y + 0.04;
+            double sz = start.z - look.z * 0.45 + right.z * 0.16;
+            double vx = right.x * (0.14 + level.getRandom().nextDouble() * 0.08) - look.x * 0.04;
+            double vy = 0.14 + level.getRandom().nextDouble() * 0.07;
+            double vz = right.z * (0.14 + level.getRandom().nextDouble() * 0.08) - look.z * 0.04;
+            level.addParticle(ModParticles.SHELL_CASING.get(), sx, sy, sz, vx, vy, vz);
+        }
+    }
+
+    static void clear() {
+        state = GunPayload.OFF;
+        GLOW.clear();
+        hitTicks = 0;
+        KILLFEED.clear();
+        DAMAGE_ARCS.clear();
+        multiKillTicks = 0;
+        flashTicks = 0;
+        flashIntensity = 0F;
+        GunAnimator.clear();
+    }
+
+    public static boolean glows(Entity entity) {
+        return GLOW.contains(entity.getId());
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        if (hitTicks > 0) {
+            hitTicks--;
+        }
+        if (multiKillTicks > 0) {
+            multiKillTicks--;
+        }
+        if (flashTicks > 0) {
+            flashTicks--;
+        }
+        if (!KILLFEED.isEmpty()) {
+            List<KillEntry> next = new ArrayList<>();
+            for (KillEntry e : KILLFEED) {
+                KillEntry t = e.ticked();
+                if (t.ticksLeft() > 0) {
+                    next.add(t);
+                }
+            }
+            KILLFEED.clear();
+            KILLFEED.addAll(next);
+        }
+        if (!DAMAGE_ARCS.isEmpty()) {
+            Iterator<DamageArc> it = DAMAGE_ARCS.iterator();
+            List<DamageArc> next = new ArrayList<>();
+            while (it.hasNext()) {
+                DamageArc a = it.next().ticked();
+                if (a.ticksLeft() > 0) {
+                    next.add(a);
+                }
+            }
+            DAMAGE_ARCS.clear();
+            DAMAGE_ARCS.addAll(next);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCrosshair(RenderGuiLayerEvent.Pre event) {
+        if (!event.getName().equals(VanillaGuiLayers.CROSSHAIR)) {
+            return;
+        }
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && GunItem.of(player.getMainHandItem()) != null) {
+            event.setCanceled(true);
+        }
+    }
+
+    static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) {
+            return;
+        }
+        int w = g.guiWidth();
+        int h = g.guiHeight();
+        int mx = w / 2;
+        int my = h / 2;
+        Font font = mc.font;
+        float pt = delta.getGameTimeDeltaPartialTick(false);
+
+        ItemStack heldStack = player.getMainHandItem();
+        Gun held = GunItem.of(heldStack);
+        GunState st = held == null ? null : GunItem.state(heldStack);
+        float ads = GunAnimator.ads(pt);
+
+        // 1. 4x/8x Keskin Nişancı Dürbün Kaplaması
+        if (held != null && st != null && st.optic().scopeOverlay() && ads > 0.85F) {
+            renderSniperScope(g, w, h, mx, my);
+        } else if (held != null && ads < 0.45F && !isReloading()) {
+            // 2. Dinamik CS Nişangâhı (ADS'de gizlenir)
+            renderDynamicCrosshair(g, mx, my, held, st, pt, 1.0F - ads / 0.45F);
+        }
+
+        // 3. Yönlü Hasar Göstergesi (CoD kırmızı yay)
+        renderDamageArcs(g, player, mx, my);
+
+        // 4. 4 Kademeli CoD Hitmarker
+        if (hitTicks > 0) {
+            renderHitmarker(g, mx, my);
+        }
+
+        // 5. Sağ Üst Killfeed + Çoklu Öldürme Bannerı
+        renderKillfeed(g, font, w);
+        if (multiKillTicks > 0) {
+            String key = multiKillCount == 2 ? "kulesavasi.multikill.double"
+                    : multiKillCount == 3 ? "kulesavasi.multikill.triple" : "kulesavasi.multikill.unstoppable";
+            Component banner = Component.translatable(key);
+            int alpha = Math.min(255, multiKillTicks * 12);
+            g.centeredText(font, banner, mx, h / 4, (alpha << 24) | 0xFFD84A);
+        }
+
+        // 6. Modern Silah / Bomba / Zırh Plakası HUD'u (yalnız elde tutarken!)
+        boolean holdingGear = held != null || heldStack.getItem() instanceof ThrowableItem || heldStack.getItem() instanceof ArmorPlateItem;
+        if (holdingGear || (state.on() && state.shield() < 100)) {
+            renderBottomRightHud(g, font, w, h, player, heldStack, held, st);
+        }
+
+        // 7. CS2 Flaş Bombası Beyazlatması (en üstte!)
+        if (flashTicks > 0 && flashIntensity > 0.02F) {
+            float ratio = (float) flashTicks / Math.max(1, flashMaxTicks);
+            float alphaF = flashIntensity * Math.min(1.0F, ratio * 1.45F);
+            int alpha = Math.clamp((int) (alphaF * 255), 0, 255);
+            g.fill(0, 0, w, h, (alpha << 24) | 0xFFFFFF);
+        }
+    }
+
+    private static void renderDynamicCrosshair(GuiGraphicsExtractor g, int mx, int my, Gun gun, GunState st, float pt, float alphaF) {
+        int a = Math.clamp((int) (alphaF * 225), 0, 255);
+        int col = (a << 24) | (st != null && st.hasLaser() ? 0xFF4444 : 0xF0FFF0);
+        int sh = ((a / 2) << 24) | 0x000000;
+        float spread = GunAnimator.dynamicSpread(pt);
+        int gap = Math.max(3, Math.min(28, (int) (3 + spread * 14)));
+        int len = gun.weaponClass() == Gun.WeaponClass.SHOTGUN ? 4 : 6;
+        // Sol, Sağ, Üst, Alt kollar + merkez nokta
+        g.fill(mx - gap - len - 1, my - 1, mx - gap + 1, my + 2, sh);
+        g.fill(mx - gap - len, my, mx - gap, my + 1, col);
+        g.fill(mx + gap, my - 1, mx + gap + len + 2, my + 2, sh);
+        g.fill(mx + gap + 1, my, mx + gap + len + 1, my + 1, col);
+        g.fill(mx - 1, my - gap - len - 1, mx + 2, my - gap + 1, sh);
+        g.fill(mx, my - gap - len, mx + 1, my - gap, col);
+        g.fill(mx - 1, my + gap, mx + 2, my + gap + len + 2, sh);
+        g.fill(mx, my + gap + 1, mx + 1, my + gap + len + 1, col);
+        g.fill(mx, my, mx + 1, my + 1, col);
+    }
+
+    private static void renderHitmarker(GuiGraphicsExtractor g, int mx, int my) {
+        int color = switch (hitTier) {
+            case CombatEventPayload.HIT_SHIELD_BREAK -> 0xFF38D4FF;
+            case CombatEventPayload.HIT_HEADSHOT -> 0xFFFFB82E;
+            case CombatEventPayload.HIT_KILL -> 0xFFFF2B2B;
+            default -> 0xFFFFFFFF;
         };
-        int gap = Math.round(baseGap + spread * 8.0F);
-        int len = gun == Gun.SHOTGUN ? 4 : 5;
-
-        // İnce, net 1px kalınlığında CS nişangâhı (ince gölgeli).
-        bar(graphics, mx, my - gap - len, 1, len, fg, bg);
-        bar(graphics, mx, my + gap + 1, 1, len, fg, bg);
-        bar(graphics, mx - gap - len, my, len, 1, fg, bg);
-        bar(graphics, mx + gap + 1, my, len, 1, fg, bg);
-        // İnce 1px merkez nokta.
-        graphics.fill(mx, my, mx + 1, my + 1, fg);
+        int thick = hitTier == CombatEventPayload.HIT_KILL ? 2 : 1;
+        int start = 4;
+        int end = hitTier == CombatEventPayload.HIT_KILL ? 12 : 9;
+        for (int i = start; i <= end; i++) {
+            g.fill(mx - i, my - i, mx - i + thick, my - i + thick, color);
+            g.fill(mx + i, my - i, mx + i + thick, my - i + thick, color);
+            g.fill(mx - i, my + i, mx - i + thick, my + i + thick, color);
+            g.fill(mx + i, my + i, mx + i + thick, my + i + thick, color);
+        }
     }
 
-    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, int fg, int bg) {
-        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, bg);
-        g.fill(x, y, x + w, y + h, fg);
+    private static void renderDamageArcs(GuiGraphicsExtractor g, LocalPlayer player, int mx, int my) {
+        for (DamageArc arc : DAMAGE_ARCS) {
+            double dx = arc.attackerX() - player.getX();
+            double dz = arc.attackerZ() - player.getZ();
+            double worldYaw = Math.toDegrees(Math.atan2(-dx, dz));
+            double relDeg = Mth.wrapDegrees(worldYaw - player.getYRot());
+            double rad = Math.toRadians(relDeg);
+            float alphaF = (float) arc.ticksLeft() / Math.max(1, arc.maxTicks());
+            int a = Math.clamp((int) (alphaF * 220), 0, 220);
+            int col = (a << 24) | 0xFF2828;
+            int radius = 44;
+            for (int step = -3; step <= 3; step++) {
+                double sr = rad + Math.toRadians(step * 4.5);
+                int px = mx + (int) (Math.sin(sr) * radius);
+                int py = my - (int) (Math.cos(sr) * radius);
+                g.fill(px - 2, py - 2, px + 3, py + 3, col);
+            }
+        }
     }
 
-    private static void renderSniperScope(GuiGraphicsExtractor graphics, int w, int h, int mx, int my) {
-        int r = Math.min(w, h) / 2 - 22;
-        graphics.fill(0, 0, w, my - r, 0xF005070A);
-        graphics.fill(0, my + r, w, h, 0xF005070A);
-        graphics.fill(0, my - r, mx - r, my + r, 0xF005070A);
-        graphics.fill(mx + r, my - r, w, my + r, 0xF005070A);
-        // İnce keskin nişancı artısı ve mesafe çizgileri.
-        graphics.fill(mx - r, my, mx + r, my + 1, 0xC0101010);
-        graphics.fill(mx, my - r, mx + 1, my + r, 0xC0101010);
-        graphics.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFF3838);
-        for (int step : new int[] {16, 32, 48}) {
-            graphics.fill(mx - 4, my + step, mx + 5, my + step + 1, 0xC0101010);
+    private static void renderKillfeed(GuiGraphicsExtractor g, Font font, int w) {
+        int y = 8;
+        for (KillEntry e : KILLFEED) {
+            String weaponLabel = Component.translatable("item.kulesavasi.gun_" + e.weaponKey()).getString();
+            if (weaponLabel.startsWith("item.kulesavasi.")) {
+                weaponLabel = Component.translatable("item.kulesavasi." + e.weaponKey()).getString();
+            }
+            String mid = " [" + weaponLabel + (e.headshot() ? " 🎯" : "") + "] ";
+            int kw = font.width(e.killer());
+            int mw = font.width(mid);
+            int vw = font.width(e.victim());
+            int totalW = kw + mw + vw + 12;
+            int x = w - totalW - 8;
+            int alpha = Math.min(255, e.ticksLeft() * 10);
+            int bgA = Math.min(175, alpha * 2 / 3);
+            g.fill(x, y, x + totalW, y + 13, (bgA << 24) | 0x0C1018);
+            g.text(font, e.killer(), x + 6, y + 3, (alpha << 24) | (e.killerRgb() & 0xFFFFFF), true);
+            g.text(font, mid, x + 6 + kw, y + 3, (alpha << 24) | (e.headshot() ? 0xFFCC33 : 0xD0D8E0), false);
+            g.text(font, e.victim(), x + 6 + kw + mw, y + 3, (alpha << 24) | (e.victimRgb() & 0xFFFFFF), true);
+            y += 15;
+        }
+    }
+
+    private static void renderBottomRightHud(GuiGraphicsExtractor g, Font font, int w, int h, LocalPlayer player,
+                                             ItemStack heldStack, Gun held, GunState st) {
+        int boxW = 166;
+        int boxH = held != null ? 54 : 30;
+        int x = w - boxW - 10;
+        int y = h - boxH - 10;
+
+        g.fill(x, y, x + boxW, y + boxH, 0xB80B1018);
+        g.fill(x, y, x + boxW, y + 2, 0xFF38C4FF);
+
+        // Kalkan çubuğu (savaşta)
+        if (state.on()) {
+            int sBarY = y - 10;
+            g.fill(x, sBarY, x + boxW, sBarY + 7, 0xB80B1018);
+            int fillW = (int) (boxW * Math.clamp(state.shield() / 100.0F, 0F, 1F));
+            int sCol = state.down() > 0 ? 0xFFFF4040 : state.shield() > 35 ? 0xFF38D4FF : 0xFFFFA838;
+            g.fill(x, sBarY, x + fillW, sBarY + 7, sCol);
+        }
+
+        if (held != null && st != null) {
+            // Silah adı + Ateş Modu rozeti
+            String name = heldStack.getHoverName().getString();
+            String mode = Component.translatable("kulesavasi.firemode." + st.fireMode().key()).getString();
+            g.text(font, name, x + 7, y + 6, 0xFFFFFFFF, true);
+            int mw = font.width(mode) + 6;
+            g.fill(x + boxW - mw - 6, y + 5, x + boxW - 6, y + 15, 0xFF1F2D42);
+            g.text(font, mode, x + boxW - mw - 3, y + 6, 0xFF5CE0FF, false);
+
+            // Mermi sayacı: loaded+1 / reserve
+            String magText = st.chambered() ? (st.loaded() + "+1") : String.valueOf(st.loaded());
+            int reserve = held.isLauncher()
+                    ? player.getInventory().countItem(ModItems.RPG_ROCKET.get())
+                    : player.getInventory().countItem(ModItems.CLIP.get());
+            String ammoStr = magText + " / " + st.effectiveClip(held) + "   [" + reserve + "]";
+            int ammoCol = st.totalRounds() == 0 ? 0xFFFF4444 : st.loaded() <= st.effectiveClip(held) / 4 ? 0xFFFFB838 : 0xFFFFFFFF;
+            g.text(font, ammoStr, x + 7, y + 20, ammoCol, true);
+
+            // Doldurma ilerleme çubuğu
+            if (isReloading()) {
+                int barY = y + 32;
+                g.fill(x + 7, barY, x + boxW - 7, barY + 4, 0xFF202834);
+                g.fill(x + 7, barY, x + 7 + (int) ((boxW - 14) * reloadProgress()), barY + 4, 0xFFFFC845);
+            } else {
+                // Aktif eklentiler + kısayollar
+                String hints = Component.translatable("kulesavasi.hud.gun_keys").getString();
+                g.text(font, hints, x + 7, y + 38, 0xFF8EA0B8, false);
+            }
+        } else {
+            g.text(font, heldStack.getHoverName(), x + 7, y + 6, 0xFFFFFFFF, true);
+            g.text(font, Component.translatable("kulesavasi.hud.item_count", heldStack.getCount()), x + 7, y + 18, 0xFF9AC8FF, false);
+        }
+    }
+
+    private static void renderSniperScope(GuiGraphicsExtractor g, int w, int h, int mx, int my) {
+        int r = Math.min(w, h) * 42 / 100;
+        int dark = 0xF206080C;
+        g.fill(0, 0, w, my - r, dark);
+        g.fill(0, my + r, w, h, dark);
+        g.fill(0, my - r, mx - r, my + r, dark);
+        g.fill(mx + r, my - r, w, my + r, dark);
+        // Keskin mil-dot artı nişangâh
+        g.fill(mx - r, my, mx + r, my + 1, 0xD0101010);
+        g.fill(mx, my - r, mx + 1, my + r, 0xD0101010);
+        g.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFF2424);
+        for (int step = 20; step < r - 10; step += 20) {
+            g.fill(mx - step, my - 3, mx - step + 1, my + 4, 0xC0101010);
+            g.fill(mx + step, my - 3, mx + step + 1, my + 4, 0xC0101010);
+            g.fill(mx - 3, my + step, mx + 4, my + step + 1, 0xC0101010);
         }
     }
 }

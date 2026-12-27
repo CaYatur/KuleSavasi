@@ -4,7 +4,8 @@ package com.cayadev.kulesavasi.core.gun;
  * Mermiyi ilk karşılayan 100 puanlık taktik kalkan.
  *
  * <p>0.8.0: Kalkan ilk isabetleri emer; kırılınca hasar verir ve kalkan kapalıyken gelen mermiler
- * doğrudan cana dengeli ve öldürücü hasar uygular (3 kalp alt sınırı kaldırıldı).
+ * doğrudan cana dengeli ve öldürücü hasar uygular.
+ * <p>0.9.0: Warzone tarzı Zırh Plakası desteği ({@link #addPoints(double, long)}).
  */
 public final class BulletShield {
     public static final double FULL = 100;
@@ -17,8 +18,10 @@ public final class BulletShield {
     public static final int REFILL = 180;
     /** Kalkan kırıldığı anda candan giden sabit darbe hasarı. */
     public static final float BREAK_DAMAGE = 3.0F;
-    /** Kafa vuruşu hasar çarpanı. */
+    /** Kafa vuruşu hasar çarpanı (geriye dönük sabit). */
     public static final double HEADSHOT_MULTIPLIER = 1.45;
+    /** Tek Zırh Plakasının yenilediği kalkan puanı. */
+    public static final double ARMOR_PLATE_RESTORE = 50.0;
 
     public enum Hit {
         /** Kalkan kırık: mermi doğrudan cana öldürücü hasar verir. */
@@ -59,10 +62,23 @@ public final class BulletShield {
         }
     }
 
-    /** Atölyeden dolum: kırık kalkan da hemen dolar. */
+    /** Atölyeden tam dolum: kırık kalkan da hemen dolar. */
     public void refill() {
         points = FULL;
         brokenAt = Long.MIN_VALUE / 2;
+    }
+
+    /** Warzone Zırh Plakası: kalkanı hızla doldurur ve kırıksa tekrar devreye alır. */
+    public boolean addPoints(double amount, long clock) {
+        tick(clock);
+        if (points >= FULL - 0.01 && !down(clock)) {
+            return false;
+        }
+        points = Math.min(FULL, points + amount);
+        if (points > 0.01) {
+            brokenAt = Long.MIN_VALUE / 2;
+        }
+        return true;
     }
 
     public boolean down(long clock) {

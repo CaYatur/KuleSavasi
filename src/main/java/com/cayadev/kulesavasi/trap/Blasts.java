@@ -233,6 +233,14 @@ public final class Blasts {
     }
 
     /** CS2 tarzı hacimsel beyaz sis bulutu: körlük vermez, 10 blokluk yoğun beyaz kubbe + içeride beyaz sis! */
+    /** Sis Bombası ve Sis TNT'si için CS2 hacimsel beyaz sis bulutu oluşturur. */
+    public static void spawnSmokeCloud(ServerLevel level, Vec3 at) {
+        GameService game = GameService.get();
+        if (game != null) {
+            cloud(game, level, at);
+        }
+    }
+
     private static void cloud(GameService game, ServerLevel level, Vec3 at) {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2.8F, 0.65F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.8F, 0.7F);

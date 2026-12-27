@@ -1,44 +1,96 @@
 package com.cayadev.kulesavasi.core.gun;
 
+import com.cayadev.kulesavasi.core.gun.Attachment.Optic;
+import java.util.List;
 import java.util.Locale;
 
 /**
- * Silahların sayıları.
+ * Kule Savaşı v0.9.0 Cephaneliği: 10 ateşli silah (6 sınıf) + RPG-7 Roketatar.
  *
- * <p>Kalkan hasarı 12 bloğa kadar yakın, 32 bloktan sonra uzak değerdir. Kalkan kırıldıktan sonra
- * {@link #healthDamage(double, boolean)} ile dengeli öldürücü can hasarı uygulanır (~4-6 sn TTK).
+ * <p>Eski kayıtlarla %100 geriye dönük uyumluluk için PISTOL (G19 Taktik), RIFLE (M4A1 Karabin),
+ * SHOTGUN (M870 Pompalı) ve SNIPER (AWP Sürgülü) enum adları korunur.
  */
 public enum Gun {
-    PISTOL(13, 8, 3.6, 2.4, 12, 7, 24, 52, 1.4, 0.35),
-    RIFLE(19, 13, 4.6, 3.4, 24, 8, 52, 104, 2.2, 0.25),
-    SHOTGUN(52, 14, 11.0, 3.0, 6, 34, 64, 44, 5.2, 0.65),
-    SNIPER(48, 62, 11.0, 14.0, 5, 40, 66, 176, 3.4, 0.08);
+    //             class            caliber   near  far   hpN   hpF   clip int  tRel eRel sRel rng  vel   grav  spr   adsF  pel  hsM   rPit  rYaw  rpm   price  chamber modes                              defOptic
+    PISTOL(        WeaponClass.PISTOL,  "9mm",    14,   9,   3.6,  2.4,  15,  5,   26,  34,   0,  64,  140,  4.5,  1.4, 0.32,  1, 1.85, 1.05F, 0.28F,  420,   0,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
+    DEAGLE(        WeaponClass.PISTOL,  ".50 AE", 34,  22,   7.8,  5.0,   7, 10,   32,  42,   0,  84,  175,  4.2,  1.8, 0.28,  1, 2.15, 2.85F, 0.65F,  220,  25,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
+    MP5(           WeaponClass.SMG,     "9mm",    16,   9,   3.5,  2.1,  30,  2,   36,  46,   0,  76,  155,  5.0,  2.1, 0.30,  1, 1.80, 0.90F, 0.38F,  750,  35,  true,  List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), Optic.RED_DOT),
+    VECTOR(        WeaponClass.SMG,     ".45 ACP",15,   8,   3.1,  1.8,  25,  1,   34,  44,   0,  68,  145,  5.5,  2.4, 0.32,  1, 1.80, 0.72F, 0.42F, 1100,  45,  true,  List.of(FireMode.AUTO, FireMode.BURST),           Optic.HOLO),
+    RIFLE(         WeaponClass.RIFLE,   "5.56mm", 21,  14,   4.8,  3.4,  30,  3,   40,  52,   0, 128,  240,  3.8,  2.2, 0.22,  1, 1.90, 1.18F, 0.36F,  660,  45,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.HOLO),
+    AK47(          WeaponClass.RIFLE,   "7.62mm", 27,  19,   5.9,  4.3,  30,  3,   44,  58,   0, 132,  230,  4.0,  2.7, 0.24,  1, 1.95, 1.75F, 0.58F,  560,  50,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.IRON),
+    SHOTGUN(       WeaponClass.SHOTGUN, "12G",    56,  14,  11.5,  3.0,   6, 18,   56,  64,  10,  48,  130,  6.5,  5.4, 0.62,  8, 1.80, 3.60F, 0.75F,   75,  40,  false, List.of(FireMode.SEMI),                           Optic.IRON),
+    MK14(          WeaponClass.DMR,     "7.62mm", 38,  32,   8.2,  6.8,  14,  7,   44,  56,   0, 168,  290,  3.2,  2.4, 0.14,  1, 2.05, 2.25F, 0.42F,  280,  55,  true,  List.of(FireMode.SEMI),                           Optic.ACOG_2X),
+    SNIPER(        WeaponClass.SNIPER,  ".338",   68,  82,  14.0, 17.5,   5, 28,   54,  68,   0, 220,  380,  2.4,  3.6, 0.05,  1, 2.20, 4.20F, 0.50F,   46,  65,  true,  List.of(FireMode.SEMI),                           Optic.SCOPE_8X),
+    M249(          WeaponClass.LMG,     "5.56mm", 20,  14,   4.4,  3.2,  75,  3,   74,  92,   0, 136,  245,  3.8,  3.1, 0.28,  1, 1.80, 1.32F, 0.56F,  720,  75,  false, List.of(FireMode.AUTO),                           Optic.HOLO),
+    RPG7(          WeaponClass.LAUNCHER,"85mm",  100, 100,  18.0, 14.0,   1, 40,   64,  64,   0, 140,   44,  4.8,  1.2, 0.45,  1, 1.00, 5.20F, 0.85F,   20, 100,  false, List.of(FireMode.SEMI),                           Optic.IRON);
+
+    public enum WeaponClass {
+        PISTOL, SMG, RIFLE, SHOTGUN, DMR, SNIPER, LMG, LAUNCHER;
+
+        public String key() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
 
     public static final int NEAR = 12;
     public static final int FAR = 32;
 
+    private final WeaponClass weaponClass;
+    private final String caliber;
     private final double near;
     private final double far;
     private final double hpNear;
     private final double hpFar;
     private final int clip;
     private final int interval;
-    private final int reload;
+    private final int tacticalReload;
+    private final int emptyReload;
+    private final int shellReload;
     private final int range;
+    private final double muzzleVelocity;
+    private final double gravityDrop;
     private final double spread;
     private final double adsSpreadFactor;
+    private final int pellets;
+    private final double headshotMultiplier;
+    private final float recoilPitch;
+    private final float recoilYaw;
+    private final int rpm;
+    private final int shopPrice;
+    private final boolean chamberable;
+    private final List<FireMode> fireModes;
+    private final Optic defaultOptic;
 
-    Gun(double near, double far, double hpNear, double hpFar, int clip, int interval, int reload, int range, double spread, double adsSpreadFactor) {
+    Gun(WeaponClass weaponClass, String caliber, double near, double far, double hpNear, double hpFar,
+        int clip, int interval, int tacticalReload, int emptyReload, int shellReload, int range,
+        double muzzleVelocity, double gravityDrop, double spread, double adsSpreadFactor, int pellets,
+        double headshotMultiplier, float recoilPitch, float recoilYaw, int rpm, int shopPrice,
+        boolean chamberable, List<FireMode> fireModes, Optic defaultOptic) {
+        this.weaponClass = weaponClass;
+        this.caliber = caliber;
         this.near = near;
         this.far = far;
         this.hpNear = hpNear;
         this.hpFar = hpFar;
         this.clip = clip;
         this.interval = interval;
-        this.reload = reload;
+        this.tacticalReload = tacticalReload;
+        this.emptyReload = emptyReload;
+        this.shellReload = shellReload;
         this.range = range;
+        this.muzzleVelocity = muzzleVelocity;
+        this.gravityDrop = gravityDrop;
         this.spread = spread;
         this.adsSpreadFactor = adsSpreadFactor;
+        this.pellets = pellets;
+        this.headshotMultiplier = headshotMultiplier;
+        this.recoilPitch = recoilPitch;
+        this.recoilYaw = recoilYaw;
+        this.rpm = rpm;
+        this.shopPrice = shopPrice;
+        this.chamberable = chamberable;
+        this.fireModes = fireModes;
+        this.defaultOptic = defaultOptic;
     }
 
     /** Kalkan hasarı (mesafeye göre). */
@@ -49,30 +101,73 @@ public enum Gun {
 
     /** Kalkan kırıkken doğrudan cana uygulanan öldürücü hasar. */
     public float healthDamage(double distance, boolean headshot) {
+        return healthDamage(distance, headshot ? BallisticsMath.HitZone.HEAD : BallisticsMath.HitZone.BODY);
+    }
+
+    /** İsabet bölgesine göre (Kafa / Gövde / Uzuv) can hasarı. */
+    public float healthDamage(double distance, BallisticsMath.HitZone zone) {
         double at = Math.clamp((distance - NEAR) / (FAR - NEAR), 0, 1);
         double base = hpNear + (hpFar - hpNear) * at;
-        if (headshot) {
-            base *= BulletShield.HEADSHOT_MULTIPLIER;
-        }
-        return (float) base;
+        return (float) (base * BallisticsMath.zoneMultiplier(this, zone));
+    }
+
+    public WeaponClass weaponClass() {
+        return weaponClass;
+    }
+
+    public String caliber() {
+        return caliber;
     }
 
     public int clip() {
         return clip;
     }
 
-    /** İki atış arası, tick. */
+    /** İki atış arası, tam tick. */
     public int interval() {
         return interval;
     }
 
-    /** Eksik mermiyi doldurma süresi. Pompalı fişek fişek dolar. */
+    /** Dakikadaki atış sayısı (RPM). */
+    public int rpm() {
+        return rpm;
+    }
+
+    /** Kesirli tick aralığı (Vector .45 gibi 1100 RPM silahlarda pürüzsüz tarama için). */
+    public double ticksPerShot() {
+        return Math.max(1.0, 1200.0 / Math.max(1, rpm));
+    }
+
+    /** Eksik mermiyi doldurma süresi (geriye dönük uyumlu). */
     public int reload(int left) {
-        return this == SHOTGUN ? Math.max(12, (clip - left) * 11) : reload;
+        if (shellByShell()) {
+            return Math.max(shellReload, (clip - left) * shellReload);
+        }
+        return left > 0 ? tacticalReload : emptyReload;
+    }
+
+    public int tacticalReloadTicks() {
+        return tacticalReload;
+    }
+
+    public int emptyReloadTicks() {
+        return emptyReload;
+    }
+
+    public int shellReloadTicks() {
+        return shellReload;
     }
 
     public int range() {
         return range;
+    }
+
+    public double muzzleVelocity() {
+        return muzzleVelocity;
+    }
+
+    public double gravityDrop() {
+        return gravityDrop;
     }
 
     /** Nişan almadan atışın sapması, derece. */
@@ -80,14 +175,92 @@ public enum Gun {
         return spread;
     }
 
-    /** Nişan alırken (ADS) sapma çarpanı. */
+    /** Nişan alırken (ADS) sapma, derece. */
     public double adsSpread() {
         return spread * adsSpreadFactor;
     }
 
-    /** Oyuncunun seçtiği uzun silahlardan mı. */
+    public int pellets() {
+        return pellets;
+    }
+
+    public double headshotMultiplier() {
+        return headshotMultiplier;
+    }
+
+    public float recoilPitch() {
+        return recoilPitch;
+    }
+
+    public float recoilYaw() {
+        return recoilYaw;
+    }
+
+    public int shopPrice() {
+        return shopPrice;
+    }
+
+    public boolean chamberable() {
+        return chamberable;
+    }
+
+    public boolean shellByShell() {
+        return this == SHOTGUN;
+    }
+
+    public boolean isBoltAction() {
+        return this == SNIPER;
+    }
+
+    public boolean isPumpAction() {
+        return this == SHOTGUN;
+    }
+
+    public boolean isLauncher() {
+        return this == RPG7;
+    }
+
+    public boolean supportsSuppressor() {
+        return this != RPG7 && this != SHOTGUN && this != M249;
+    }
+
+    public boolean supportsUnderbarrel() {
+        return weaponClass != WeaponClass.PISTOL && this != RPG7;
+    }
+
+    public boolean supportsOptic(Optic optic) {
+        if (this == RPG7) {
+            return optic == Optic.IRON;
+        }
+        if (weaponClass == WeaponClass.PISTOL) {
+            return optic == Optic.IRON || optic == Optic.RED_DOT;
+        }
+        if (weaponClass == WeaponClass.SHOTGUN || weaponClass == WeaponClass.SMG) {
+            return optic == Optic.IRON || optic == Optic.RED_DOT || optic == Optic.HOLO || optic == Optic.ACOG_2X;
+        }
+        return true;
+    }
+
+    public List<FireMode> fireModes() {
+        return fireModes;
+    }
+
+    public FireMode defaultFireMode() {
+        return fireModes.get(0);
+    }
+
+    public Optic defaultOptic() {
+        return defaultOptic;
+    }
+
+    /** Oyuncunun yapım aşamasında seçebileceği ana silah mı (başlangıç ücretsiz seçim havuzu). */
     public boolean primary() {
-        return this != PISTOL;
+        return this == RIFLE || this == SHOTGUN || this == SNIPER || this == MP5 || this == AK47 || this == MK14;
+    }
+
+    /** Savaş başında yedek tabanca olarak verilen silah mı. */
+    public boolean sidearm() {
+        return weaponClass == WeaponClass.PISTOL;
     }
 
     public String key() {
@@ -95,11 +268,30 @@ public enum Gun {
     }
 
     public static Gun parse(String text) {
-        for (Gun gun : values()) {
-            if (gun.key().equals(text)) {
-                return gun;
-            }
+        if (text == null) {
+            return null;
         }
-        return null;
+        String norm = text.toLowerCase(Locale.ROOT).trim();
+        return switch (norm) {
+            case "pistol_g19", "g19" -> PISTOL;
+            case "pistol_deagle" -> DEAGLE;
+            case "smg_mp5" -> MP5;
+            case "smg_vector" -> VECTOR;
+            case "rifle_m4a1", "m4a1" -> RIFLE;
+            case "rifle_ak47" -> AK47;
+            case "shotgun_m870", "m870" -> SHOTGUN;
+            case "dmr_mk14" -> MK14;
+            case "sniper_awp", "awp" -> SNIPER;
+            case "lmg_m249" -> M249;
+            case "rpg", "rpg_7" -> RPG7;
+            default -> {
+                for (Gun gun : values()) {
+                    if (gun.key().equals(norm)) {
+                        yield gun;
+                    }
+                }
+                yield null;
+            }
+        };
     }
 }

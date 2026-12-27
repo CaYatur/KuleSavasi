@@ -31,13 +31,14 @@ public final class ModPayloads {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("7");
+        PayloadRegistrar registrar = event.registrar("8");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
         registrar.playToClient(LinesPayload.TYPE, LinesPayload.CODEC);
         registrar.playToClient(ScreenPayload.TYPE, ScreenPayload.CODEC);
         registrar.playToClient(GunPayload.TYPE, GunPayload.CODEC);
+        registrar.playToClient(CombatEventPayload.TYPE, CombatEventPayload.CODEC);
         registrar.playToClient(GlowPayload.TYPE, GlowPayload.CODEC);
         registrar.playToClient(ControlPayload.TYPE, ControlPayload.CODEC);
         registrar.playToClient(MapPayload.TYPE, MapPayload.CODEC);
@@ -52,6 +53,7 @@ public final class ModPayloads {
         registrar.playToClient(ImagePayloads.Data.TYPE, ImagePayloads.Data.CODEC);
         registrar.playToServer(SteerPayload.TYPE, SteerPayload.CODEC, SteerPayload::handle);
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ActionPayload::handle);
+        registrar.playToServer(RefitPayload.TYPE, RefitPayload.CODEC, RefitPayload::handle);
         registrar.playToServer(SabotagePayload.Result.TYPE, SabotagePayload.Result.CODEC, SabotagePayload.Result::handle);
         registrar.playToServer(ImagePayloads.Config.TYPE, ImagePayloads.Config.CODEC, ImagePayloads.Config::handle);
         registrar.playToServer(ImagePayloads.Upload.TYPE, ImagePayloads.Upload.CODEC, ImagePayloads.Upload::handle);

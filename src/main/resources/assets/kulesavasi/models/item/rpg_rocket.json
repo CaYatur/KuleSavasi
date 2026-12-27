@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "kulesavasi:item/rpg_rocket"
+  }
+}
