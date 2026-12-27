@@ -23,12 +23,13 @@ public final class ModPayloads {
     private static final Map<ServerPlayer, HudPayload> LAST = new WeakHashMap<>();
 
     private static final Map<ServerPlayer, LinesPayload> LAST_LINES = new WeakHashMap<>();
+    private static final Map<ServerPlayer, BoundsPayload> LAST_BOUNDS = new WeakHashMap<>();
 
     private ModPayloads() {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("6");
+        PayloadRegistrar registrar = event.registrar("7");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);
@@ -38,8 +39,16 @@ public final class ModPayloads {
         registrar.playToClient(GlowPayload.TYPE, GlowPayload.CODEC);
         registrar.playToClient(ControlPayload.TYPE, ControlPayload.CODEC);
         registrar.playToClient(MapPayload.TYPE, MapPayload.CODEC);
+        registrar.playToClient(BoundsPayload.TYPE, BoundsPayload.CODEC);
+        registrar.playToClient(SmokePayload.TYPE, SmokePayload.CODEC);
+        registrar.playToClient(RepairPayload.TYPE, RepairPayload.CODEC);
+        registrar.playToClient(ImagePayloads.Open.TYPE, ImagePayloads.Open.CODEC);
+        registrar.playToClient(ImagePayloads.Data.TYPE, ImagePayloads.Data.CODEC);
         registrar.playToServer(SteerPayload.TYPE, SteerPayload.CODEC, SteerPayload::handle);
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ActionPayload::handle);
+        registrar.playToServer(ImagePayloads.Config.TYPE, ImagePayloads.Config.CODEC, ImagePayloads.Config::handle);
+        registrar.playToServer(ImagePayloads.Upload.TYPE, ImagePayloads.Upload.CODEC, ImagePayloads.Upload::handle);
+        registrar.playToServer(ImagePayloads.Request.TYPE, ImagePayloads.Request.CODEC, ImagePayloads.Request::handle);
     }
 
     /** Yalnız değişen bilgi gönderilir. */
@@ -56,6 +65,12 @@ public final class ModPayloads {
             if (!hud.equals(LAST.put(player, hud))) {
                 PacketDistributor.sendToPlayer(player, hud);
             }
+            if (player.connection.hasChannel(BoundsPayload.TYPE)) {
+                BoundsPayload bounds = boundsFor(game, player);
+                if (!bounds.equals(LAST_BOUNDS.put(player, bounds))) {
+                    PacketDistributor.sendToPlayer(player, bounds);
+                }
+            }
         }
     }
 
@@ -70,6 +85,22 @@ public final class ModPayloads {
         if (player.connection.hasChannel(PagePayload.TYPE)) {
             PacketDistributor.sendToPlayer(player, page);
         }
+    }
+
+    public static BoundsPayload boundsFor(GameService game, ServerPlayer player) {
+        Match match = game.match();
+        if (match == null || !com.cayadev.kulesavasi.rules.WorldGuard.isArena(player.level())) {
+            return BoundsPayload.OFF;
+        }
+        com.cayadev.kulesavasi.core.ArenaLayout layout = match.layout();
+        List<TeamColor> slots = new ArrayList<>(layout.slots());
+        for (int i = 0; i < layout.slots(); i++) {
+            slots.add(layout.owner(i));
+        }
+        PlayerState st = match.player(player.getUUID());
+        return new BoundsPayload(true, match.phase(), st == null ? null : st.team(), st != null && st.alive(),
+                com.cayadev.kulesavasi.rules.WorldGuard.actorOf(player).editor(), !match.wallDown(),
+                layout.originX(), layout.originZ(), layout.settings(), slots);
     }
 
     public static HudPayload hudFor(GameService game, ServerPlayer player) {

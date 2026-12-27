@@ -82,3 +82,14 @@ Yalnız gerçek oyuncularla görülebilecekler:
 ## Çalışma kuralı
 
 Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
+
+## 0.8.0 Güncellemesi
+
+- **Silah & FPS Sistemi:** 4 silah için çok parçalı 3B taktik modeller, ADS/dürbün animasyonları, geri tepme, şarjör yenileme animasyonu, çok katmanlı gerçekçi OGG sesler, ölümcül kalkan-sonrası can hasarı, kafadan vuruş bonusu, alt-sol kompakt kalkan HUD'u ve silah elde değilken gizlenen cephane HUD'u.
+- **Arena & Orta Bölge:** 31 blokluk geniş tarafsız şerit, kırılmaz zemin katman kayası merkez çizgisi, yenilenmiş mimari orta duvar ve 16×16 bekleme platformu, kuzeyde Orta Sığınak ve güneyde Gözetleme Kulesi yan kanatları, dış duvara içten blok yerleştirme ve arena dışında serbest yürüyüş.
+- **Hedefler & Sandıklar:** Sıfırlanmayan çekişmeli (tug-of-war) basılı tutarak sandık/kule/sığınak ele geçirme mekaniği.
+- **Özel TNT'ler:** Kullanım sınırı kaldırıldı, tam vanilya ateş/kızıltaş/fırlatıcı fiziği ve TNT topu fırlatma itkisi eklendi, CS2 tipi 10 blokluk hacimsel beyaz sis bulutu (körlük efekti olmadan), büyütülmüş patlama/itme/alev/gedik efektleri ve Savaş Atölyesi'nde satın alınabilir Kule Delici TNT.
+- **Onarım Kiti (10×10×10):** Bloğa veya patlamış hava boşluğuna sağ tıklayarak 10×10×10 alanı onarma, eldeyken 3B çerçeve önizlemesi ve canlı onarım ilerleme HUD çubuğu.
+- **Klon & POV Kontrolü:** Klon cihazı aktif klon varken silinmez (kısa sağ tık yönlendirir, Shift+sağ tık klon POV'a girer/çıkar, basılı tutma komut menüsünü açar, klon bitince tüketilir); 1. şahısta kafa kırpılması giderildi, 1:1 akıcı WASD+eğilme+zıplama, klon gözünden yakın dövüş saldırısı ve üstte KLON KONTROLÜ HUD'u eklendi.
+- **Resim Panosu:** 1×1–8×8 boyutlanabilir, URL veya yerel dosyadan (SSRF korumalı, 1024px / 2MB sınırlı) özel resim yükleme bloğu.
+- **Kurallar, Menü & Görseller:** 3–8 takım otomatik oluşturma, varsayılan kapalı iksir yasağı, oylamayla eşya yasaklama/kaldırma, aktif maçta F3+F4/F3+N oyun modu kilidi, ghost-block tırmanma koruması, Savaş Atölyesi sekme/ekran kırpılması düzeltmesi, K-menü Eşya Rehberi + tüm eşya ipuçları, H tuşuyla savaş HUD aç/kapat, Türkçe mod listesi düzeltmesi ve haç/artı simgesi içermeyen modern taktik askeri zırh dokuları.

@@ -10,17 +10,29 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 
-/** Kalkan çubuğu, mermi, doldurma, isabet işareti, geri tepme ve dürbün. */
+/**
+ * Yenilenmiş kalkan çubuğu ve silah HUD'u.
+ *
+ * <p>0.8.0: Silah/mermi/doldurma göstergeleri YALNIZ elde silah varken görünür (#18).
+ * Kalkan çubuğu ekran ortasını kapatmadan sol alt köşede sade ve modern bir şerit olarak durur (#9).
+ */
 public final class GunHud {
     private static GunPayload state = GunPayload.OFF;
     private static List<Integer> glowing = List.of();
     private static long hitAt;
     private static Gun held;
+    private static float smoothShield = 100F;
 
     private GunHud() {
+    }
+
+    static boolean isReloading() {
+        return state.on() && state.reload() >= 0;
+    }
+
+    static int reloadPercent() {
+        return state.on() ? state.reload() : -1;
     }
 
     static void update(GunPayload next) {
@@ -30,11 +42,13 @@ public final class GunHud {
         }
         Gun gun = player == null ? null : GunItem.of(player.getMainHandItem());
         if (gun != null && gun == held && next.loaded() >= 0 && next.loaded() == state.loaded() - 1) {
-            player.setXRot(player.getXRot() - switch (gun) {
-                case PISTOL -> 0.8F;
-                case RIFLE -> 1.1F;
-                case SHOTGUN -> 3.5F;
-                case SNIPER -> 4;
+            GunAnimator.triggerRecoil(gun);
+            float adsDamp = GunAnimator.isAiming() ? 0.65F : 1.0F;
+            player.setXRot(player.getXRot() - adsDamp * switch (gun) {
+                case PISTOL -> 0.85F;
+                case RIFLE -> 1.15F;
+                case SHOTGUN -> 3.4F;
+                case SNIPER -> 3.8F;
             });
         }
         held = gun;
@@ -49,6 +63,8 @@ public final class GunHud {
         state = GunPayload.OFF;
         glowing = List.of();
         held = null;
+        smoothShield = 100F;
+        GunAnimator.clear();
     }
 
     public static boolean glows(Entity entity) {
@@ -57,49 +73,90 @@ public final class GunHud {
 
     static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft game = Minecraft.getInstance();
-        if (!state.on() || game.player == null || game.player.isSpectator()) {
+        LocalPlayer player = game.player;
+        if (!state.on() || player == null || player.isSpectator()) {
             return;
         }
-        int middle = graphics.guiWidth() / 2;
-        int bottom = graphics.guiHeight();
-        // Kalkan: zırh ve can sıralarının üstünde.
-        int x = middle - 91;
-        int y = bottom - 58;
-        graphics.fill(x, y, x + 83, y + 6, 0xC0101418);
+        int w = graphics.guiWidth();
+        int h = graphics.guiHeight();
+        int middle = w / 2;
+        int centre = h / 2;
+
+        // 1. Keskin nişancı tam dürbün kaplaması (yalnız elde Sniper ve ADS varken).
+        Gun mainGun = GunItem.of(player.getMainHandItem());
+        Gun offGun = GunItem.of(player.getOffhandItem());
+        Gun activeGun = mainGun != null ? mainGun : offGun;
+        boolean holdingGun = activeGun != null;
+
+        if (mainGun == Gun.SNIPER && GunAnimator.ads(delta.getGameTimeDeltaPartialTick(false)) > 0.85F) {
+            renderSniperScope(graphics, w, h, middle, centre);
+        }
+
+        // 2. Yenilenmiş taktik kalkan çubuğu: sol alt köşede kompakt, ekran ortasını asla kapatmaz (#9 & #18).
+        smoothShield += (state.shield() - smoothShield) * 0.25F;
+        int sx = 10;
+        int sy = h - 26;
+        int sw = 96;
+        int sh = 14;
+        graphics.fill(sx, sy, sx + sw, sy + sh, 0xB810161E);
+        graphics.fill(sx, sy, sx + sw, sy + 1, 0x8040B8E8);
+        graphics.fill(sx, sy + sh - 1, sx + sw, sy + sh, 0x6010161E);
         if (state.down() > 0) {
-            graphics.fill(x + 1, y + 1, x + 1 + 81 * (20 - Math.min(20, state.down())) / 20, y + 5, 0xFF7A3030);
-            graphics.text(game.font, String.valueOf(state.down()), x + 86, y - 1, 0xFFFF7070, true);
+            int pct = Math.clamp((12 - Math.min(12, state.down())) * (sw - 4) / 12, 0, sw - 4);
+            graphics.fill(sx + 2, sy + 3, sx + 2 + pct, sy + sh - 3, 0xFF9C2C2C);
+            graphics.text(game.font, Component.translatable("kulesavasi.hud.shield_down", state.down()), sx + 6, sy + 3, 0xFFFF8888, true);
         } else {
-            graphics.fill(x + 1, y + 1, x + 1 + 81 * state.shield() / 100, y + 5, state.shield() > 30 ? 0xFF4AB8E8 : 0xFFE8A040);
+            int fill = Math.clamp(Math.round((sw - 4) * smoothShield / 100F), 0, sw - 4);
+            int barCol = smoothShield > 35 ? 0xFF32C8F4 : 0xFFF09830;
+            graphics.fill(sx + 2, sy + 3, sx + 2 + fill, sy + sh - 3, barCol);
+            graphics.text(game.font, Component.literal(Math.round(smoothShield) + "%"), sx + 6, sy + 3, 0xFFFFFFFF, true);
+        }
+
+        // 3. Silah/mermi/doldurma/özel atış göstergeleri: YALNIZ elde silah varken görünür (#18)!
+        if (!holdingGun) {
+            return;
         }
         if (state.loaded() >= 0) {
-            Component ammo = Component.literal(state.loaded() + "/" + state.clip() + "  +" + state.clips());
-            graphics.text(game.font, ammo, middle + 100, bottom - 18, state.loaded() == 0 ? 0xFFFF6060 : 0xFFFFFFFF, true);
-            Component special = state.rest() > 0 ? Component.literal(state.rest() + " s") : Component.translatable("kulesavasi.gun.ready", KuleClient.SPECIAL.getTranslatedKeyMessage());
-            graphics.text(game.font, special, middle + 100, bottom - 30, state.rest() > 0 ? 0xFF909090 : 0xFF70E0A0, true);
+            int ax = w - 108;
+            int ay = h - 34;
+            graphics.fill(ax, ay, w - 10, h - 10, 0xB810161E);
+            graphics.fill(ax, ay, w - 10, ay + 1, 0x80E0B850);
+            Component ammo = Component.literal(state.loaded() + " / " + state.clip() + "  (+" + state.clips() + ")");
+            graphics.text(game.font, ammo, ax + 6, ay + 4, state.loaded() == 0 ? 0xFFFF6060 : 0xFFFFFFFF, true);
+            Component special = state.rest() > 0
+                    ? Component.literal(state.rest() + " s")
+                    : Component.translatable("kulesavasi.gun.ready", KuleClient.SPECIAL.getTranslatedKeyMessage());
+            graphics.text(game.font, special, ax + 6, ay + 14, state.rest() > 0 ? 0xFF9098A4 : 0xFF6CE8A4, true);
         }
-        int centre = graphics.guiHeight() / 2;
+
         if (state.reload() >= 0) {
-            graphics.fill(middle - 21, centre + 12, middle + 21, centre + 16, 0xC0101418);
-            graphics.fill(middle - 20, centre + 13, middle - 20 + 40 * state.reload() / 100, centre + 15, 0xFFFFFFFF);
+            graphics.fill(middle - 28, centre + 14, middle + 28, centre + 19, 0xC810161E);
+            graphics.fill(middle - 27, centre + 15, middle - 27 + 54 * state.reload() / 100, centre + 18, 0xFF56E0FF);
         }
+
+        // 4. İsabet işareti (hitmarker).
         if (System.currentTimeMillis() - hitAt < 180) {
-            for (int i = 3; i < 7; i++) {
-                for (int side = 0; side < 4; side++) {
-                    int px = middle + (side % 2 == 0 ? i : -i);
-                    int py = centre + (side < 2 ? i : -i);
-                    graphics.fill(px, py, px + 1, py + 1, 0xFFFFFFFF);
-                }
+            for (int i = 3; i < 8; i++) {
+                graphics.fill(middle + i, centre + i, middle + i + 1, centre + i + 1, 0xFFFFE040);
+                graphics.fill(middle - i, centre + i, middle - i + 1, centre + i + 1, 0xFFFFE040);
+                graphics.fill(middle + i, centre - i, middle + i + 1, centre - i + 1, 0xFFFFE040);
+                graphics.fill(middle - i, centre - i, middle - i + 1, centre - i + 1, 0xFFFFE040);
             }
         }
     }
 
-    /** Eğilince nişan alınır; nişancıda dürbün gibi yaklaşır. */
-    @SubscribeEvent
-    public static void onFov(ComputeFovModifierEvent event) {
-        Gun gun = GunItem.of(event.getPlayer().getMainHandItem());
-        if (state.on() && gun != null && event.getPlayer().isShiftKeyDown()) {
-            event.setNewFovModifier(event.getNewFovModifier() * (gun == Gun.SNIPER ? 0.25F : 0.75F));
+    private static void renderSniperScope(GuiGraphicsExtractor graphics, int w, int h, int mx, int my) {
+        int r = Math.min(w, h) / 2 - 22;
+        graphics.fill(0, 0, w, my - r, 0xF005070A);
+        graphics.fill(0, my + r, w, h, 0xF005070A);
+        graphics.fill(0, my - r, mx - r, my + r, 0xF005070A);
+        graphics.fill(mx + r, my - r, w, my + r, 0xF005070A);
+        // İnce keskin nişancı artısı ve mesafe çizgileri.
+        graphics.fill(mx - r, my, mx + r, my + 1, 0xC0101010);
+        graphics.fill(mx, my - r, mx + 1, my + r, 0xC0101010);
+        graphics.fill(mx - 1, my - 1, mx + 2, my + 2, 0xFFFF3838);
+        for (int step : new int[] {16, 32, 48}) {
+            graphics.fill(mx - 4, my + step, mx + 5, my + step + 1, 0xC0101010);
         }
     }
 }

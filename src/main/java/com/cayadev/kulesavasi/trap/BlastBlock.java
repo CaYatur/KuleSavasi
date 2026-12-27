@@ -8,14 +8,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-/** Yeni patlayıcı türleri; TNT gibi çakmakla, redstone ile ve patlamayla ateşlenir. */
+/**
+ * Yeni patlayıcı türleri; normal TNT ile aynı fizik ve yanıcılığa sahiptir:
+ * çakmak, ateş topu, alevli ok, yakındaki ateş/lav, redstone, fırlatıcı ve patlamayla ateşlenir.
+ */
 public class BlastBlock extends TntBlock {
+    /** Normal TNT ile aynı NeoForge yanıcılık değerleri. */
+    public static final int FLAMMABILITY = 100;
+    public static final int FIRE_SPREAD = 15;
+
     private final Blast kind;
 
     public BlastBlock(Blast kind, Properties properties) {
@@ -25,6 +33,21 @@ public class BlastBlock extends TntBlock {
 
     public Blast kind() {
         return kind;
+    }
+
+    @Override
+    public boolean isFlammable(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return true;
+    }
+
+    @Override
+    public int getFlammability(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return FLAMMABILITY;
+    }
+
+    @Override
+    public int getFireSpreadSpeed(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return FIRE_SPREAD;
     }
 
     @Override

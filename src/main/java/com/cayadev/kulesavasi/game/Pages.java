@@ -45,8 +45,10 @@ public final class Pages {
         PAGES.put("atolye", com.cayadev.kulesavasi.war.Shop::page);
         PAGES.put("roller", com.cayadev.kulesavasi.war.Shop::roles);
         PAGES.put("klon", com.cayadev.kulesavasi.clone.Clones::page);
+        PAGES.put("yardim", Pages::guide);
         PAGES.put("silahlar", com.cayadev.kulesavasi.gun.Guns::page);
         PAGES.put("tuzak", com.cayadev.kulesavasi.trap.TrapPages::core);
+        PAGES.put("tuzaksec", com.cayadev.kulesavasi.trap.TrapPages::core);
         PAGES.put("tuzaklar", com.cayadev.kulesavasi.trap.TrapPages::list);
     }
 
@@ -78,7 +80,7 @@ public final class Pages {
 
     public static MutableComponent describe(Match match, Vote vote) {
         Object what = switch (vote.kind()) {
-            case ITEM -> GameService.itemName(vote.payload());
+            case ITEM, BAN_ITEM -> GameService.itemName(vote.payload());
             case RESTORE -> vote.payload().replaceFirst("\\|.*", "");
             case FORFEIT -> {
                 TeamState team = match.team(TeamColor.valueOf(vote.payload()));
@@ -127,9 +129,14 @@ public final class Pages {
             text.add(GameService.itemName(entry.getKey()).append(": ").append(Component.translatable(entry.getValue() ? "kulesavasi.ban.on" : "kulesavasi.ban.off")));
         }
         if (match != null && !match.askedItems().isEmpty()) {
-            MutableComponent asked = text("rules.asked");
+            MutableComponent asked = text("rules.asked").withStyle(ChatFormatting.GREEN);
             match.askedItems().forEach(item -> asked.append(" ").append(GameService.itemName(item)));
             text.add(asked);
+        }
+        if (match != null && !match.voteBannedItems().isEmpty()) {
+            MutableComponent vb = text("rules.vote_banned").withStyle(ChatFormatting.RED);
+            match.voteBannedItems().forEach(item -> vb.append(" ").append(GameService.itemName(item)));
+            text.add(vb);
         }
         List<PagePayload.Entry> buttons = new ArrayList<>();
         for (BanGroup group : BanGroup.values()) {
@@ -138,6 +145,21 @@ public final class Pages {
                     .append(Component.translatable(banned ? "kulesavasi.ban.on" : "kulesavasi.ban.off").withStyle(banned ? ChatFormatting.RED : ChatFormatting.GREEN));
             buttons.add(new PagePayload.Entry(label, "yasak " + group.key() + (banned ? " ac" : " kapat"), group.items().getFirst(),
                     Component.translatable("kulesavasi.ban." + group.key() + ".hint"), organizer && !locked, false));
+        }
+        if (match != null && match.phase().running() && match.player(player.getUUID()) != null) {
+            boolean hasHand = !player.getMainHandItem().isEmpty();
+            buttons.add(new PagePayload.Entry(text("rules.ask_allow_hand"), "sor el izin", "", text("rules.ask_allow_hand.hint"), hasHand, false));
+            buttons.add(new PagePayload.Entry(text("rules.ask_ban_hand"), "sor el yasakla", "", text("rules.ask_ban_hand.hint"), hasHand, false));
+        }
+        if (match != null) {
+            for (String item : match.askedItems()) {
+                Component lbl = Component.literal("✕ [+] ").withStyle(ChatFormatting.GREEN).append(GameService.itemName(item));
+                buttons.add(new PagePayload.Entry(lbl, "sor kaldir " + item, item, text("rules.remove_voted.hint"), organizer, false));
+            }
+            for (String item : match.voteBannedItems()) {
+                Component lbl = Component.literal("✕ [-] ").withStyle(ChatFormatting.RED).append(GameService.itemName(item));
+                buttons.add(new PagePayload.Entry(lbl, "sor kaldir " + item, item, text("rules.remove_voted.hint"), organizer, false));
+            }
         }
         return new PagePayload("kurallar", text("rules"), text, buttons, 2, open);
     }
@@ -367,5 +389,18 @@ public final class Pages {
             }
         }
         return new PagePayload("kayit", text("log"), text, List.of(), 1, open);
+    }
+
+    private static PagePayload guide(GameService game, ServerPlayer player, boolean open) {
+        List<Component> lines = List.of(
+                text("guide.guns").withStyle(ChatFormatting.GOLD),
+                text("guide.traps").withStyle(ChatFormatting.AQUA),
+                text("guide.tnt").withStyle(ChatFormatting.RED),
+                text("guide.capture").withStyle(ChatFormatting.GREEN),
+                text("guide.wings").withStyle(ChatFormatting.YELLOW),
+                text("guide.image").withStyle(ChatFormatting.LIGHT_PURPLE),
+                text("guide.hud").withStyle(ChatFormatting.GRAY)
+        );
+        return new PagePayload("yardim", Component.translatable("kulesavasi.menu.page.yardim"), lines, List.of(), 1, open);
     }
 }

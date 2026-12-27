@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "kulesavasi:block/image_frame"
+    },
+    "facing=south": {
+      "model": "kulesavasi:block/image_frame",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "kulesavasi:block/image_frame",
+      "y": 270
+    },
+    "facing=east": {
+      "model": "kulesavasi:block/image_frame",
+      "y": 90
+    }
+  }
+}

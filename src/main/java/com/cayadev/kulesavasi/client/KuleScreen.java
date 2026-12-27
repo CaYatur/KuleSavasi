@@ -33,9 +33,9 @@ final class KuleScreen extends Screen {
         int width = Math.min(300, this.width - 20);
         int left = (this.width - width) / 2;
         // Kalabalık menü küçük ekrana da sığar.
-        int step = Math.clamp((this.height - 34) / Math.max(1, rows.size()), 15, 24);
-        int top = Math.max(30, (this.height - rows.size() * step) / 2);
-        heading = top - 26;
+        int step = Math.clamp((this.height - 42) / Math.max(1, rows.size()), 16, 22);
+        int top = Math.max(34, (this.height - rows.size() * step) / 2);
+        heading = Math.max(8, top - 24);
         for (Entry[] row : rows) {
             int each = (width - (row.length - 1) * 4) / row.length;
             for (int i = 0; i < row.length; i++) {
@@ -101,7 +101,15 @@ final class KuleScreen extends Screen {
         } else {
             rows.add(row(page("kurallar", true), page("ayarlar", true), page("arsiv", true)));
         }
-        rows.add(row(new Entry(Component.translatable("gui.done"), this::onClose, true)));
+        boolean hudOn = com.cayadev.kulesavasi.KuleConfig.SHOW_WAR_HUD.get();
+        rows.add(row(
+                page("yardim", true),
+                new Entry(Component.translatable(hudOn ? "kulesavasi.menu.hud_on" : "kulesavasi.menu.hud_off"), () -> {
+                    KuleClient.toggleWarHud();
+                    rebuildWidgets();
+                }, true),
+                new Entry(Component.translatable("gui.done"), this::onClose, true)
+        ));
         return rows;
     }
 

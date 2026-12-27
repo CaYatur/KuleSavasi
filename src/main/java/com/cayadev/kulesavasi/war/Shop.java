@@ -38,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 /** Savaş atölyesi: menüsü ve malların verilmesi. */
 public final class Shop {
     private static final double REACH = 8;
+    private static final java.util.Map<java.util.UUID, Good.Shelf> SELECTED = new java.util.concurrent.ConcurrentHashMap<>();
 
     private Shop() {
     }
@@ -53,10 +54,13 @@ public final class Shop {
     }
 
     public static PagePayload page(GameService game, ServerPlayer player, boolean open) {
-        return page(game, player, Good.Shelf.AMMO, open);
+        return page(game, player, SELECTED.getOrDefault(player.getUUID(), Good.Shelf.AMMO), open);
     }
 
     public static PagePayload page(GameService game, ServerPlayer player, Good.Shelf shelf, boolean open) {
+        Good.Shelf chosen = shelf == null ? Good.Shelf.AMMO : shelf;
+        SELECTED.put(player.getUUID(), chosen);
+        shelf = chosen;
         Match match = game.match();
         PlayerState state = match == null ? null : match.player(player.getUUID());
         if (state == null || !match.rules().shop) {
@@ -173,6 +177,9 @@ public final class Shop {
             case BIG_TNT -> {
                 team.addBlasts(Blast.BIG, 1, match.rules());
                 give(player, ModBlocks.BIG_TNT.get(), 1);
+            }
+            case BREACH_TNT -> {
+                give(player, ModBlocks.BREACH_TNT.get(), 1);
             }
             case APPLES -> give(player, Items.GOLDEN_APPLE, 8);
             case COVER -> give(player, ModItems.COVER.get(), 1);

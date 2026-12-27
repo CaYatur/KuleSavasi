@@ -13,6 +13,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record ActionPayload(int action) implements CustomPacketPayload {
     public static final int RELOAD = 0;
     public static final int SPECIAL = 1;
+    public static final int ADS_ON = 2;
+    public static final int ADS_OFF = 3;
     public static final Type<ActionPayload> TYPE = new Type<>(KuleSavasi.id("action"));
     public static final StreamCodec<ByteBuf, ActionPayload> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ActionPayload::action, ActionPayload::new);
 
@@ -26,6 +28,8 @@ public record ActionPayload(int action) implements CustomPacketPayload {
             switch (payload.action()) {
                 case RELOAD -> GameService.get().guns().reload(player);
                 case SPECIAL -> GameService.get().guns().special(player);
+                case ADS_ON -> GameService.get().guns().setAds(player, true);
+                case ADS_OFF -> GameService.get().guns().setAds(player, false);
                 default -> {
                 }
             }

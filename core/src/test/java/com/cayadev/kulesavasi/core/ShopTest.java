@@ -150,7 +150,7 @@ class ShopTest {
             match.holdWatch(Set.of(TeamColor.BLUE));
         }
         match.holdWatch(Set.of(TeamColor.BLUE, TeamColor.RED));
-        assertEquals(0, match.watchWork());
+        assertEquals(1199, match.watchWork());
         for (int i = 0; i < 1201; i++) {
             match.holdWatch(Set.of(TeamColor.BLUE));
         }

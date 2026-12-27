@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Sunucunun gönderdiği sayfayı çizer. Sığmayan düğmeler alt sayfalara bölünür. */
+/** Sunucunun gönderdiği sayfayı çizer. Tüm GUI ölçeklerinde taşma/kesilme olmadan sığar. */
 public final class PageScreen extends Screen {
     private record Icon(ItemStack stack, int x, int y) {
     }
@@ -49,33 +49,50 @@ public final class PageScreen extends Screen {
     @Override
     protected void init() {
         icons.clear();
-        int columns = Math.max(1, Math.min(page.columns(), Math.max(1, (width - 20) / 90)));
-        int wide = Math.min(columns == 1 ? 300 : 130 * columns, width - 20);
+        int columns = Math.max(1, Math.min(page.columns(), Math.max(1, (width - 24) / 96)));
+        int wide = Math.min(columns == 1 ? 300 : 136 * columns, width - 24);
         left = (width - wide) / 2;
+
         List<FormattedCharSequence> wrapped = new ArrayList<>();
         for (Component line : page.text()) {
             wrapped.addAll(font.split(line, wide));
         }
-        int room = height - 24 - 28;
-        int textRoom = page.buttons().isEmpty() ? room : Math.max(font.lineHeight * 2, room / 2);
-        int textLines = Math.min(wrapped.size(), textRoom / 10);
-        int textParts = textLines == 0 ? 1 : (wrapped.size() + textLines - 1) / textLines;
-        top = 24;
-        textBottom = top + textLines * 10 + (textLines > 0 ? 6 : 0);
-        int rows = Math.max(1, (height - 28 - textBottom) / 22);
+
+        int titleY = 12;
+        top = titleY + 14;
+        int bottomBarY = height - 28;
+        int availableH = Math.max(40, bottomBarY - top - 6);
+        int textRoom = page.buttons().isEmpty() ? availableH : Math.min(availableH / 3, Math.max(20, wrapped.size() * 10));
+        int textLines = Math.min(wrapped.size(), Math.max(1, textRoom / 10));
+        int textParts = wrapped.isEmpty() ? 1 : (wrapped.size() + textLines - 1) / textLines;
+        int shownTextLines = wrapped.isEmpty() ? 0 : Math.min(textLines, wrapped.size());
+        textBottom = top + shownTextLines * 10 + (shownTextLines > 0 ? 6 : 0);
+
+        int btnAreaH = Math.max(22, bottomBarY - textBottom - 4);
+        int rowStep = btnAreaH >= 110 ? 22 : 20;
+        int btnH = rowStep - 2;
+        int rows = Math.max(1, btnAreaH / rowStep);
         int perPart = rows * columns;
+
         parts = Math.max(textParts, Math.max(1, (page.buttons().size() + perPart - 1) / perPart));
-        part = Math.min(part, parts - 1);
+        part = Math.clamp(part, 0, parts - 1);
         int textPart = Math.min(part, textParts - 1);
-        lines = wrapped.subList(textPart * textLines, Math.min(wrapped.size(), (textPart + 1) * textLines));
+        lines = wrapped.isEmpty() ? List.of()
+                : wrapped.subList(textPart * textLines, Math.min(wrapped.size(), (textPart + 1) * textLines));
+
         int each = (wide - (columns - 1) * 4) / columns;
         for (int i = part * perPart; i < Math.min(page.buttons().size(), (part + 1) * perPart); i++) {
             PagePayload.Entry entry = page.buttons().get(i);
             int place = i - part * perPart;
-            int x = left + place % columns * (each + 4);
-            int y = textBottom + place / columns * 22;
+            int x = left + (place % columns) * (each + 4);
+            int y = textBottom + (place / columns) * rowStep;
+            if (y + btnH > bottomBarY - 2) {
+                continue;
+            }
             boolean icon = !entry.icon().isEmpty();
-            Button button = Button.builder(entry.label(), ignored -> press(entry)).bounds(icon ? x + 20 : x, y, icon ? each - 20 : each, 20).build();
+            Button button = Button.builder(entry.label(), ignored -> press(entry))
+                    .bounds(icon ? x + 20 : x, y, icon ? Math.max(24, each - 20) : each, btnH)
+                    .build();
             button.active = entry.enabled();
             if (!entry.hint().getString().isEmpty()) {
                 button.setTooltip(Tooltip.create(entry.hint()));
@@ -84,27 +101,33 @@ public final class PageScreen extends Screen {
             if (icon) {
                 Identifier id = Identifier.tryParse(entry.icon());
                 Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(id);
-                icons.add(new Icon(new ItemStack(item), x, y + 2));
+                icons.add(new Icon(new ItemStack(item), x, y + Math.max(0, (btnH - 16) / 2)));
             }
         }
-        int bottom = height - 24;
-        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.menu.back"), ignored -> back()).bounds(left, bottom, 80, 20).build());
+
+        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.menu.back"), ignored -> back())
+                .bounds(left, bottomBarY, 84, 20).build());
         if (parts > 1) {
             addRenderableWidget(Button.builder(Component.translatable("kulesavasi.menu.page", part + 1, parts), ignored -> {
                 part = (part + 1) % parts;
                 rebuildWidgets();
-            }).bounds(left + wide - 110, bottom, 110, 20).build());
+            }).bounds(left + wide - 110, bottomBarY, 110, 20).build());
         }
     }
 
     private void press(PagePayload.Entry entry) {
-        if (minecraft.player == null) {
+        if (minecraft.player == null || entry.command().isEmpty()) {
             return;
         }
-        minecraft.player.connection.sendCommand("kule " + entry.command());
+        String cmd = entry.command();
+        if (cmd.startsWith("atolye raf ") || cmd.startsWith("tuzak sec ")) {
+            part = 0;
+        }
+        minecraft.player.connection.sendCommand("kule " + cmd);
         if (entry.closes()) {
             onClose();
-        } else if (!entry.command().startsWith("sayfa ")) {
+        } else if (!cmd.startsWith("sayfa ") && !cmd.startsWith("atolye ") && !cmd.startsWith("tuzak ")) {
+            // atolye ve tuzak komutları sunucudan kendi güncel sayfasını doğrudan gönderir (#27, #36).
             minecraft.player.connection.sendCommand("kule sayfa " + page.id() + " yenile");
         }
     }
@@ -116,7 +139,7 @@ public final class PageScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        graphics.centeredText(font, title(), width / 2, 9, 0xFFFFFFFF);
+        graphics.centeredText(font, title(), width / 2, 12, 0xFFFFFFFF);
         for (int i = 0; i < lines.size(); i++) {
             graphics.text(font, lines.get(i), left, top + i * 10, 0xFFD8DEE6, true);
         }

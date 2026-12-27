@@ -37,6 +37,8 @@ public final class KuleConfig {
     private static final ModConfigSpec.IntValue AUTO_RESPAWN;
     public static final ModConfigSpec.BooleanValue IRON_SET;
     public static final ModConfigSpec.BooleanValue HIDE_CHUNKS;
+    public static final ModConfigSpec.BooleanValue CUSTOM_IMAGES;
+    public static final ModConfigSpec.BooleanValue SHOW_WAR_HUD;
     public static final ModConfigSpec.BooleanValue HIDE_CLOSED;
     public static final ModConfigSpec.IntValue BACKUP_INTERVAL;
     public static final ModConfigSpec.IntValue BACKUP_KEEP;
@@ -55,7 +57,7 @@ public final class KuleConfig {
         B.pop().push("arena");
         AREA_LENGTH = B.comment("Takım alanının orta duvara dik uzunluğu (orta boy)").defineInRange("area_length", 51, 9, 256);
         AREA_WIDTH = B.comment("Takım alanının orta duvar boyunca genişliği (orta boy)").defineInRange("area_width", 83, 9, 256);
-        STRIP_WIDTH = B.comment("Boş şerit. 15 değeri takım alanlarını oyunun 16'lık parçalarına oturtur").defineInRange("strip_width", 15, 4, 64);
+        STRIP_WIDTH = B.comment("Boş şerit. 31 (veya 15) değeri takım alanlarını oyunun 16'lık parçalarına oturtur").defineInRange("strip_width", 31, 4, 64);
         OUTER_WALL = B.defineInRange("outer_wall_height", 64, 8, 200);
         MIDDLE_WALL = B.defineInRange("middle_wall_height", 96, 8, 255);
         FLIGHT_CEILING = B.comment("Yapımda uçuş tavanı, orta duvardan alçak olmalı").defineInRange("build_flight_ceiling", 90, 8, 250);
@@ -78,6 +80,8 @@ public final class KuleConfig {
                 () -> "minecraft:stone 1", value -> value instanceof String text && text.matches("\\S+ \\d+"));
         B.pop().push("build");
         HIDE_CHUNKS = B.comment("Yapımda rakip alan oyuncunun bilgisayarına hiç gönderilmez").define("hide_enemy_chunks", true);
+        CUSTOM_IMAGES = B.comment("Oyun içi Resim Panosu bloklarında özel görsel yüklemeye izin verir").define("custom_images", true);
+        SHOW_WAR_HUD = B.comment("Sol üstteki savaş durum panelini bu istemcide gösterir").define("show_war_hud", true);
         HIDE_CLOSED = B.comment("Savaşta rakip alandaki her yanı kapalı bloklar taş olarak gönderilir").define("hide_closed_blocks", true);
         BACKUP_INTERVAL = B.comment("Yapımda kendiliğinden yedek aralığı").defineInRange("backup_interval", 600, 30, 7200);
         BACKUP_KEEP = B.comment("Saklanan yedek sayısı, en eskisi silinir. Arşiv bu sayıya girmez, hiç silinmez").defineInRange("backup_keep", 100, 5, 1000);

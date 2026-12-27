@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.clone;
 
+import com.cayadev.kulesavasi.core.CloneDeviceLogic;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.PlayerState;
@@ -36,6 +37,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.DoorBlock;
@@ -77,6 +79,7 @@ public final class Clones {
         FakePlayer enemyFace;
         FakePlayer teamFace;
         double shield;
+        int attackCooldown;
 
         Clone(Clones clones, CloneEntity entity) {
             this.clones = clones;
@@ -180,20 +183,28 @@ public final class Clones {
         return of(player.getUUID()).stream().filter(clone -> clone.box().inflate(0.2).clip(eye, end).isPresent()).findFirst().orElse(null);
     }
 
-    /** Kısa sağ tık: bakılan klonu kaldırır, yoksa yenisini çıkarır, çıkaramıyorsa sonuncuyu oraya yollar. */
+    /** Kısa sağ tık: bakılan klonu kaldırır; aktif klon varsa oraya yönlendirir; yoksa yeni klon çıkarır (cihaz aktif kalır). */
     void click(ServerPlayer player, ItemStack stack) {
         if (ready(player) == null) {
             say(player, "not_now");
             return;
         }
         Clone looked = looked(player);
-        if (looked != null) {
-            remove(looked, false);
-            return;
-        }
-        if (spawn(player, stack, aim(player)) == null && !of(player.getUUID()).isEmpty()) {
-            order(of(player.getUUID()).getLast(), Task.GO, aim(player));
-            say(player, "sent");
+        List<Clone> own = of(player.getUUID());
+        switch (CloneDeviceLogic.decideClick(looked != null, own.size(), player.isShiftKeyDown())) {
+            case CONTROL -> {
+                if (controlling(player.getUUID())) {
+                    release(player.getUUID(), controlled.get(player.getUUID()));
+                } else {
+                    control(player, own.getLast());
+                }
+            }
+            case DISMISS -> remove(looked, false);
+            case DIRECT -> {
+                order(own.getLast(), Task.GO, aim(player));
+                say(player, "sent");
+            }
+            case SPAWN -> spawn(player, stack, aim(player));
         }
     }
 
@@ -236,7 +247,11 @@ public final class Clones {
         }
         game.arena().addFreshEntity(entity);
         state.cloned(match.rules().cloneWait);
-        stack.shrink(1);
+        if (CloneDeviceLogic.consumeOnSpawn()) {
+            stack.shrink(1);
+        } else {
+            markDevice(player, true);
+        }
         game.arena().playSound(null, player.blockPosition(), SoundEvents.ILLUSIONER_MIRROR_MOVE, SoundSource.PLAYERS, 0.5F, 1.2F);
         return clone;
     }
@@ -300,8 +315,35 @@ public final class Clones {
         game.server().getPlayerList().broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(entity.getUUID())));
         ServerPlayer owner = game.server().getPlayerList().getPlayer(entity.owner);
         if (owner != null) {
+            consumeDevice(owner);
+            markDevice(owner, !of(owner.getUUID()).isEmpty());
             // Nedenini söylemez.
             say(owner, "gone", entity.blockPosition().toShortString());
+        }
+    }
+
+    /** Klon sona erdiğinde sahibinin envanterinden 1 klon cihazı tüketir. */
+    private static void consumeDevice(ServerPlayer owner) {
+        for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
+            ItemStack item = owner.getInventory().getItem(i);
+            if (item.is(ModItems.CLONE.get())) {
+                item.shrink(1);
+                return;
+            }
+        }
+    }
+
+    /** Aktif klon varken cihazda parıltı gösterir; yoksa parıltıyı kaldırır. */
+    private static void markDevice(ServerPlayer owner, boolean active) {
+        for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
+            ItemStack item = owner.getInventory().getItem(i);
+            if (item.is(ModItems.CLONE.get())) {
+                if (active) {
+                    item.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                } else {
+                    item.remove(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+                }
+            }
         }
     }
 
@@ -445,8 +487,15 @@ public final class Clones {
             }
             boolean steering = controlled.get(owner.id()) == clone;
             clone.left--;
+            if (clone.attackCooldown > 0) {
+                clone.attackCooldown--;
+            }
             if (steering) {
                 clone.controlLeft--;
+                if (game.server().getTickCount() % 5 == 0 && player.connection.hasChannel(ControlPayload.TYPE)) {
+                    PacketDistributor.sendToPlayer(player, new ControlPayload(clone.entity.getId(), player.getYRot(), player.getXRot(),
+                            Math.min(clone.left, clone.controlLeft), match.rules().cloneControl, clone.entity.getHealth(), clone.entity.getMaxHealth()));
+                }
             } else {
                 clone.autoLeft--;
             }
@@ -546,7 +595,10 @@ public final class Clones {
         controlled.put(player.getUUID(), clone);
         // Sunucudaki kamera değişmez, yoksa oyun bedeni klonun yanına taşır.
         player.connection.send(new ClientboundSetCameraPacket(clone.entity));
-        PacketDistributor.sendToPlayer(player, new ControlPayload(clone.entity.getId(), player.getYRot(), player.getXRot()));
+        Match m = game.match();
+        int maxCtrl = m == null ? 600 : m.rules().cloneControl;
+        PacketDistributor.sendToPlayer(player, new ControlPayload(clone.entity.getId(), player.getYRot(), player.getXRot(),
+                Math.min(clone.left, clone.controlLeft), maxCtrl, clone.entity.getHealth(), clone.entity.getMaxHealth()));
         return true;
     }
 
@@ -570,7 +622,7 @@ public final class Clones {
         if (player != null) {
             player.connection.send(new ClientboundSetCameraPacket(player));
             if (player.connection.hasChannel(ControlPayload.TYPE)) {
-                PacketDistributor.sendToPlayer(player, new ControlPayload(-1, player.getYRot(), player.getXRot()));
+                PacketDistributor.sendToPlayer(player, new ControlPayload(-1, player.getYRot(), player.getXRot(), 0, 0, 0, 0));
             }
         }
     }
@@ -589,14 +641,16 @@ public final class Clones {
             return;
         }
         if (keys.leave()) {
-            remove(clone, false);
+            release(player.getUUID(), clone);
             return;
         }
         CloneEntity entity = clone.entity;
-        entity.steer = new CloneEntity.Steer(Math.clamp(keys.forward(), -1, 1), Math.clamp(keys.strafe(), -1, 1), keys.jump(), false, keys.sprint(),
+        entity.steer = new CloneEntity.Steer(Math.clamp(keys.forward(), -1, 1), Math.clamp(keys.strafe(), -1, 1), keys.jump(), keys.sneak(), keys.sprint(),
                 net.minecraft.util.Mth.wrapDegrees(keys.yaw()), Math.clamp(keys.pitch(), -90, 90));
-        if (keys.swing()) {
+        if (keys.swing() && clone.attackCooldown <= 0) {
+            clone.attackCooldown = 8;
             entity.swing(InteractionHand.MAIN_HAND, entity.getMainHandItem().getAttackAnimation(), false);
+            strikeFromClone(player, clone);
         }
         if (keys.use()) {
             BlockPos pos = entity.lookedAt(4);
@@ -606,6 +660,56 @@ public final class Clones {
                 boolean open = !state.getValue(DoorBlock.OPEN);
                 com.cayadev.kulesavasi.rules.Context.asSystem(() -> door.setOpen(entity, entity.level(), state, pos, open));
                 game.traps().touched(entity, pos);
+            }
+        }
+    }
+
+
+    /** Klon gözünden 3.6 blokluk yakın dövüş saldırısı (#35). */
+    private void strikeFromClone(ServerPlayer owner, Clone clone) {
+        Match match = game.match();
+        if (match == null || match.phase() != Phase.BATTLE || match.paused()) {
+            return;
+        }
+        CloneEntity entity = clone.entity;
+        ServerLevel level = game.arena();
+        Vec3 eye = entity.getEyePosition();
+        Vec3 look = entity.getLookAngle();
+        Vec3 end = eye.add(look.scale(3.6));
+        level.playSound(null, entity.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7F, 1.15F);
+        net.minecraft.world.entity.LivingEntity best = null;
+        double bestDist = 3.7;
+        for (net.minecraft.world.entity.LivingEntity candidate : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, entity.getBoundingBox().expandTowards(look.scale(3.8)).inflate(0.8))) {
+            if (candidate == entity || candidate == owner || !candidate.isAlive()) {
+                continue;
+            }
+            if (candidate instanceof ServerPlayer targetPlayer) {
+                PlayerState ts = match.player(targetPlayer.getUUID());
+                if (ts == null || !ts.alive() || ts.team() == entity.team || match.truceBetween(entity.team, ts.team())) {
+                    continue;
+                }
+            } else if (candidate instanceof CloneEntity targetClone) {
+                if (targetClone.team == entity.team || match.truceBetween(entity.team, targetClone.team)) {
+                    continue;
+                }
+            }
+            var hit = candidate.getBoundingBox().inflate(0.35).clip(eye, end);
+            if (hit.isPresent()) {
+                double d = eye.distanceTo(hit.get());
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = candidate;
+                }
+            }
+        }
+        if (best != null) {
+            boolean hurt = best.hurtServer(level, level.damageSources().playerAttack(owner), 3.0F);
+            if (hurt) {
+                Vec3 push = new Vec3(look.x, 0.25, look.z).normalize().scale(0.38);
+                best.push(push.x, push.y, push.z);
+                level.playSound(null, best.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.9F, 1.05F);
+                level.sendParticles(ParticleTypes.CRIT, best.getX(), best.getEyeY() - 0.3, best.getZ(), 10, 0.3, 0.3, 0.3, 0.12);
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, best.getX(), best.getEyeY() - 0.2, best.getZ(), 3, 0.25, 0.25, 0.25, 0.05);
             }
         }
     }

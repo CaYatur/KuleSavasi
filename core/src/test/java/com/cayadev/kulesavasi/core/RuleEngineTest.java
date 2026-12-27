@@ -145,17 +145,16 @@ class RuleEngineTest {
     @Test
     void oyuncununDurabilecegiYer() {
         ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(2), 0, 0, List.of(TeamColor.RED, TeamColor.BLUE));
-        assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 16, 41, 0));
-        assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 16, -60, 0));
+        assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 32, 41, 0));
+        assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 32, -60, 0));
         assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 40, 130, 40));
         assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 40, 131, 40));
-        assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 15, 41, 0));
-        assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 15, -50, 0));
-        assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, -20, 41, 0));
+        assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, -40, 41, 0)); // enemy BLUE area blocked in BUILD
         assertFalse(RuleEngine.mayStand(Phase.BUILD, layout, null, 40, 41, 0));
-        assertTrue(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, -20, 41, 0));
+        assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, 15, 41, 0));   // #7 outside/strip walkable
+        assertTrue(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, -40, 41, 0));
         assertTrue(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, 0, 41, 0));
-        assertFalse(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, 67, 105, 0));
-        assertFalse(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, 0, 41, -1));
+        assertTrue(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, 120, 41, -10)); // #7 outside arena walkable
+        assertFalse(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, 0, -62, 0));   // void blocked
     }
 }

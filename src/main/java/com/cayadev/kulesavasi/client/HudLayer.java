@@ -21,6 +21,9 @@ final class HudLayer {
     }
 
     static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+        if (!com.cayadev.kulesavasi.KuleConfig.SHOW_WAR_HUD.get()) {
+            return;
+        }
         HudPayload hud = KuleClient.hud();
         if (!hud.active() || hud.phase() == Phase.LOBBY && hud.building() < 0) {
             return;

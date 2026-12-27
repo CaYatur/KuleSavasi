@@ -5,18 +5,27 @@ import java.util.List;
 /**
  * Arenanın geometrisi. Bütün bölge soruları buradan yanıtlanır.
  *
- * <p>Orta duvar iki blok kalındır ve eksenin -1 ile 0 sütunlarındadır. Şerit 15 blok olunca takım
- * alanları 16'nın katında başlar. Rakip alanları gizleyen sonraki adım buna dayanır.
+ * <p>Orta duvar iki blok kalındır ve eksenin -1 ile 0 sütunlarındadır. Şerit 31 (veya 15) blok olunca takım
+ * alanları 16'nın katında başlar. Rakip alanları gizleyen {@code Veil} buna dayanır.
+ *
+ * <p>Tarafsız şeridin kuzey ve güney dış duvarlarının ötesine iki yeni yan kanat açılır:
+ * kuzey kanadında içine girilebilir hedef karakolu, güney kanadında tırmanılabilir gözetleme kulesi bulunur.
  */
 public final class ArenaLayout {
     private static final int WALL_MIN = -1;
     private static final int WALL_MAX = 0;
+    /** Yan kanat yarı genişliği (toplam 15 blok: centerX - 7 .. centerX + 7). */
+    public static final int WING_HALF = 7;
+    /** Yan kanat dışa uzanma derinliği (blok). */
+    public static final int WING_DEPTH = 14;
 
     private final ArenaSettings settings;
     private final int originX;
     private final int originZ;
     private final Box[] areas;
     private final Box inner;
+    private final Box objectiveWing;
+    private final Box watchWing;
     private final int[] wallsX;
     private final int[] wallsZ;
     private final Zone[] areaZones;
@@ -37,6 +46,12 @@ public final class ArenaLayout {
         this.inner = computeInner(settings, originX, originZ);
         this.wallsX = walls(starts(settings, columns(settings), settings.length()), settings.length(), settings.strip());
         this.wallsZ = walls(starts(settings, rows(settings), settings.width()), settings.width(), settings.strip());
+        int cx = wallsX.length == 1 ? originX : inner.centerX();
+        int wingHalf = Math.min(WING_HALF, Math.max(4, settings.strip() - 1));
+        this.objectiveWing = new Box(cx - wingHalf, inner.minY(), inner.minZ() - WING_DEPTH,
+                cx + wingHalf, inner.maxY(), inner.minZ() - 1);
+        this.watchWing = new Box(cx - wingHalf, inner.minY(), inner.maxZ() + 1,
+                cx + wingHalf, inner.maxY(), inner.maxZ() + WING_DEPTH);
         this.areaZones = new Zone[areas.length];
         this.bufferZones = new Zone[areas.length];
         for (int i = 0; i < areas.length; i++) {
@@ -51,21 +66,15 @@ public final class ArenaLayout {
         return teams <= 2 ? 2 : teams <= 4 ? 4 : teams <= 6 ? 6 : 8;
     }
 
-    /** x ekseninde kaç bölme yan yana. */
     private static int columns(ArenaSettings s) {
         return slotCount(s.teams()) == 8 ? 3 : 2;
     }
 
-    /** z ekseninde kaç bölme art arda. */
     private static int rows(ArenaSettings s) {
         int slots = slotCount(s.teams());
         return slots == 2 ? 1 : slots == 4 ? 2 : 3;
     }
 
-    /**
-     * Bir eksende bölmelerin başladığı yerler. İki bölmede ortadaki duvar -1 ile 0 arasındadır, üç bölmede ortadaki
-     * bölme 16'nın katında başlar. Böylece hazır ölçülerde her takım alanı parça sınırına oturur.
-     */
     private static int[] starts(ArenaSettings s, int count, int size) {
         int step = size + 2 * s.strip() + 2;
         return switch (count) {
@@ -75,7 +84,6 @@ public final class ArenaLayout {
         };
     }
 
-    /** Yan yana iki bölmenin arasındaki iki blokluk duvarların ilk sıraları. */
     private static int[] walls(int[] starts, int size, int strip) {
         int[] result = new int[starts.length - 1];
         for (int i = 0; i < result.length; i++) {
@@ -94,7 +102,6 @@ public final class ArenaLayout {
     private static Box[] computeAreas(ArenaSettings s, int ox, int oz) {
         int[] xs = starts(s, columns(s), s.length());
         int[] zs = starts(s, rows(s), s.width());
-        // Önce komşu olmayan bölmeler dolar; eksik takımda karşılıklı oturulur.
         int[][] cells = switch (slotCount(s.teams())) {
             case 2 -> new int[][] {{1, 0}, {0, 0}};
             case 4 -> new int[][] {{1, 1}, {0, 0}, {0, 1}, {1, 0}};
@@ -149,16 +156,52 @@ public final class ArenaLayout {
         return -1;
     }
 
-    /** Dış duvarın içinde kalan hacim. */
+    /** Ana dış duvarın içinde kalan hacim. */
     public Box inner() {
         return inner;
+    }
+
+    /** Kuzey yan kanadı: içine girilebilir hedef karakolu. */
+    public Box objectiveWing() {
+        return objectiveWing;
+    }
+
+    /** Güney yan kanadı: tırmanılabilir gözetleme kulesi. */
+    public Box watchWing() {
+        return watchWing;
+    }
+
+    /** Ana arena ve iki yan kanadı kapsayan toplam sınırlayıcı kutu. */
+    public Box totalBounds() {
+        return new Box(
+                Math.min(inner.minX(), Math.min(objectiveWing.minX(), watchWing.minX())),
+                inner.minY(),
+                objectiveWing.minZ(),
+                Math.max(inner.maxX(), Math.max(objectiveWing.maxX(), watchWing.maxX())),
+                inner.maxY(),
+                watchWing.maxZ()
+        );
+    }
+
+    /** Hedef karakolunun merkez koordinatı (x, y, z). */
+    public int[] objectiveCenter() {
+        return new int[] {objectiveWing.centerX(), settings.groundY() + 1, objectiveWing.centerZ()};
+    }
+
+    /** Gözetleme kulesinin merkez koordinatı (x, y, z). */
+    public int[] watchCenter() {
+        return new int[] {watchWing.centerX(), settings.groundY() + 1, watchWing.centerZ()};
+    }
+
+    /** Bu (x, z) sütunu ana arena veya yan kanatlardan birinin içinde mi. */
+    public boolean inArenaColumn(int x, int z) {
+        return inner.containsColumn(x, z) || objectiveWing.containsColumn(x, z) || watchWing.containsColumn(x, z);
     }
 
     public int bottomY() {
         return inner.minY();
     }
 
-    /** Blok konabilen en üst yükseklik. */
     public int buildTopY() {
         return inner.maxY();
     }
@@ -167,12 +210,10 @@ public final class ArenaLayout {
         return settings.groundY();
     }
 
-    /** Orta duvarın en üst bloğu. */
     public int middleWallTopY() {
         return settings.groundY() + settings.middleWall();
     }
 
-    /** Yapımda oyuncunun çıkabildiği en üst yükseklik. */
     public int flightTopY() {
         return settings.groundY() + settings.flightCeiling();
     }
@@ -187,6 +228,11 @@ public final class ArenaLayout {
         return along(wallsX, lx) || along(wallsZ, lz);
     }
 
+    /** Tarafsız şeridin tam ortasındaki kırılmaz zemin katman kayası çizgisi mi (yalnız groundY yüksekliğinde). */
+    public boolean isCenterLine(int x, int y, int z) {
+        return y == settings.groundY() && isMiddleWallColumn(x, z);
+    }
+
     private static boolean along(int[] walls, int at) {
         for (int wall : walls) {
             if (at == wall || at == wall + 1) {
@@ -196,25 +242,39 @@ public final class ArenaLayout {
         return false;
     }
 
-    /** Dış duvarın sütunu mu: iç hacmin hemen çevresindeki tek sıra. */
+    /** Dış duvarın sütunu mu: ana arena ve yan kanatların hemen çevresindeki tek sıra. */
     public boolean isOuterWallColumn(int x, int z) {
-        return !inner.containsColumn(x, z)
-                && x >= inner.minX() - 1 && x <= inner.maxX() + 1
-                && z >= inner.minZ() - 1 && z <= inner.maxZ() + 1;
+        if (inArenaColumn(x, z)) {
+            return false;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx != 0 || dz != 0) && inArenaColumn(x + dx, z + dz)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public Zone zoneAt(int x, int y, int z, boolean wallStanding) {
-        if (!inner.containsColumn(x, z)) {
+        if (!inArenaColumn(x, z)) {
             return isOuterWallColumn(x, z) && y < inner.maxY() + 1 ? Zone.OUTER_WALL : Zone.OUTSIDE;
         }
         if (y < inner.minY()) {
             return Zone.FLOOR;
+        }
+        if (isCenterLine(x, y, z)) {
+            return Zone.CENTER_LINE;
         }
         if (wallStanding && y > settings.groundY() && y <= middleWallTopY() && isMiddleWallColumn(x, z)) {
             return Zone.MIDDLE_WALL;
         }
         if (y > inner.maxY()) {
             return Zone.ABOVE;
+        }
+        if (objectiveWing.containsColumn(x, z) || watchWing.containsColumn(x, z)) {
+            return y > settings.groundY() ? Zone.STRIP : Zone.STRIP_UNDERGROUND;
         }
         for (int i = 0; i < areas.length; i++) {
             if (areaZones[i] == null) {

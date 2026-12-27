@@ -10,6 +10,8 @@ public final class Vote {
     public enum Kind {
         /** Yasak bir eşyayı bu maçta serbest bırakmak. */
         ITEM,
+        /** Serbest bir eşyayı bu maçta oylamayla yasaklamak. */
+        BAN_ITEM,
         /** Yedeğe dönmek. */
         RESTORE,
         PAUSE,

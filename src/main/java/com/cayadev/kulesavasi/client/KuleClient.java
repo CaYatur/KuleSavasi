@@ -1,24 +1,48 @@
 package com.cayadev.kulesavasi.client;
 
+import com.cayadev.kulesavasi.KuleConfig;
 import com.cayadev.kulesavasi.KuleSavasi;
+import com.cayadev.kulesavasi.block.ModBlocks;
+import com.cayadev.kulesavasi.core.ActionType;
+import com.cayadev.kulesavasi.core.Actor;
+import com.cayadev.kulesavasi.core.ArenaLayout;
+import com.cayadev.kulesavasi.core.Reason;
+import com.cayadev.kulesavasi.core.RuleEngine;
+import com.cayadev.kulesavasi.item.ModParticles;
 import com.cayadev.kulesavasi.net.ActionPayload;
+import com.cayadev.kulesavasi.net.BoundsPayload;
 import com.cayadev.kulesavasi.net.ControlPayload;
 import com.cayadev.kulesavasi.net.GlowPayload;
 import com.cayadev.kulesavasi.net.GunPayload;
 import com.cayadev.kulesavasi.net.HudPayload;
+import com.cayadev.kulesavasi.net.ImagePayloads;
 import com.cayadev.kulesavasi.net.LinesPayload;
 import com.cayadev.kulesavasi.net.MapPayload;
 import com.cayadev.kulesavasi.net.OpenMenuPayload;
 import com.cayadev.kulesavasi.net.PagePayload;
 import com.cayadev.kulesavasi.net.ScreenPayload;
+import com.cayadev.kulesavasi.net.RepairPayload;
+import com.cayadev.kulesavasi.net.SmokePayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.debug.GameModeSwitcherScreen;
+import net.minecraft.locale.Language;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.TriState;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
@@ -26,20 +50,28 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.minecraft.util.TriState;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** İstemci tarafı: ekran bilgisi, menü, isimlikler. Karar vermez, sunucunun gönderdiğini gösterir. */
+/** İstemci tarafı: ekran bilgisi, menü, isimlikler, FPS animasyon, beyaz sis, resim panosu ve hayalet blok koruması. */
 @Mod(value = KuleSavasi.ID, dist = Dist.CLIENT)
 public final class KuleClient {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(KuleSavasi.id("main"));
     private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
     private static final KeyMapping RELOAD = new KeyMapping("key.kulesavasi.reload", InputConstants.KEY_R, CATEGORY);
     static final KeyMapping SPECIAL = new KeyMapping("key.kulesavasi.special", InputConstants.KEY_V, CATEGORY);
+    static final KeyMapping ADS = new KeyMapping("key.kulesavasi.ads", InputConstants.KEY_Z, CATEGORY);
+    static final KeyMapping TOGGLE_HUD = new KeyMapping("key.kulesavasi.toggle_hud", InputConstants.KEY_H, CATEGORY);
+
     private static HudPayload hud = HudPayload.EMPTY;
+    private static BoundsPayload bounds = BoundsPayload.OFF;
+    private static ArenaLayout clientLayout;
     private static List<Component> lines = List.of();
 
     public KuleClient(IEventBus modBus) {
@@ -47,9 +79,13 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerLayers);
         modBus.addListener(KuleClient::registerPayloads);
         modBus.addListener(KuleClient::registerRenderers);
+        modBus.addListener(KuleClient::registerParticles);
         NeoForge.EVENT_BUS.register(KuleClient.class);
         NeoForge.EVENT_BUS.register(ScreenEffects.class);
         NeoForge.EVENT_BUS.register(GunHud.class);
+        NeoForge.EVENT_BUS.register(GunAnimator.class);
+        NeoForge.EVENT_BUS.register(SmokeFog.class);
+        NeoForge.EVENT_BUS.register(RepairHud.class);
         NeoForge.EVENT_BUS.register(CloneControl.class);
     }
 
@@ -59,6 +95,16 @@ public final class KuleClient {
 
     static List<Component> lines() {
         return lines;
+    }
+
+    static void toggleWarHud() {
+        boolean next = !KuleConfig.SHOW_WAR_HUD.get();
+        KuleConfig.SHOW_WAR_HUD.set(next);
+        KuleConfig.SHOW_WAR_HUD.save();
+        if (Minecraft.getInstance().player != null) {
+            Minecraft.getInstance().player.sendOverlayMessage(
+                    Component.translatable(next ? "kulesavasi.hud.shown" : "kulesavasi.hud.hidden").withStyle(ChatFormatting.AQUA));
+        }
     }
 
     private static void show(PagePayload page) {
@@ -75,21 +121,37 @@ public final class KuleClient {
         event.register(MENU);
         event.register(RELOAD);
         event.register(SPECIAL);
+        event.register(ADS);
+        event.register(TOGGLE_HUD);
     }
 
-    /** Klon hep oyuncu türüyle gönderilir; bu yalnız türün çizicisi eksik kalmasın diye vardır. */
+    private static void registerParticles(RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(ModParticles.WHITE_SMOKE.get(), WhiteSmokeParticle.Provider::new);
+    }
+
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.CLONE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerBlockEntityRenderer(ModBlocks.IMAGE_FRAME_ENTITY.get(), ImageFrameRenderer::new);
     }
 
     private static void registerLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(KuleSavasi.id("screen"), ScreenEffects::render);
         event.registerAboveAll(KuleSavasi.id("match"), HudLayer::render);
         event.registerAboveAll(KuleSavasi.id("gun"), GunHud::render);
+        event.registerAboveAll(KuleSavasi.id("repair"), RepairHud::render);
+        event.registerAboveAll(KuleSavasi.id("clone_hud"), CloneControl::render);
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
         event.register(HudPayload.TYPE, (payload, context) -> hud = payload);
+        event.register(BoundsPayload.TYPE, (payload, context) -> {
+            bounds = payload;
+            clientLayout = payload.active() ? payload.layout() : null;
+        });
+        event.register(SmokePayload.TYPE, (payload, context) -> SmokeFog.update(payload));
+        event.register(RepairPayload.TYPE, (payload, context) -> RepairHud.update(payload));
+        event.register(ImagePayloads.Open.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new ImageFrameScreen(payload)));
+        event.register(ImagePayloads.Data.TYPE, (payload, context) -> ClientImageCache.receiveChunk(payload));
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
         event.register(ScreenPayload.TYPE, (payload, context) -> ScreenEffects.start(payload));
         event.register(GunPayload.TYPE, (payload, context) -> GunHud.update(payload));
@@ -106,7 +168,6 @@ public final class KuleClient {
         event.register(LinesPayload.TYPE, (payload, context) -> {
             lines = payload.lines();
             if (Minecraft.getInstance().player != null) {
-                // Yerdeki oyuncunun kendi ekranı da yatar.
                 Minecraft.getInstance().player.setForcedPose(payload.down() ? Pose.SWIMMING : null);
             }
         });
@@ -116,6 +177,9 @@ public final class KuleClient {
     public static void onTick(ClientTickEvent.Post event) {
         while (MENU.consumeClick()) {
             Minecraft.getInstance().gui.setScreen(new KuleScreen());
+        }
+        while (TOGGLE_HUD.consumeClick()) {
+            toggleWarHud();
         }
         act(RELOAD, ActionPayload.RELOAD);
         act(SPECIAL, ActionPayload.SPECIAL);
@@ -132,10 +196,67 @@ public final class KuleClient {
     @SubscribeEvent
     public static void onDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
         hud = HudPayload.EMPTY;
+        bounds = BoundsPayload.OFF;
+        clientLayout = null;
         lines = List.of();
         ScreenEffects.clear();
         GunHud.clear();
+        SmokeFog.clear();
+        RepairHud.clear();
+        ClientImageCache.clear();
         CloneControl.clear();
+    }
+
+    /** #17: İstemci tarafı ön blok koyma denetimi — yasak bölgede hayalet blok (ghost block) oluşmadan iptal edilir! */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onClientRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!event.getLevel().isClientSide() || !bounds.active() || clientLayout == null) {
+            return;
+        }
+        ItemStack held = event.getItemStack();
+        boolean placing = held.getItem() instanceof BlockItem || held.getItem() instanceof BucketItem;
+        if (!placing) {
+            return;
+        }
+        BlockPos clicked = event.getPos();
+        BlockPos target = event.getLevel().getBlockState(clicked).canBeReplaced()
+                ? clicked
+                : clicked.relative(event.getFace() == null ? net.minecraft.core.Direction.UP : event.getFace());
+        Actor actor = new Actor(Actor.Kind.PLAYER, bounds.team(), bounds.alive(), bounds.editor());
+        Reason reason = RuleEngine.checkArena(bounds.phase(), actor, ActionType.PLACE,
+                clientLayout.zoneAt(target.getX(), target.getY(), target.getZ(), bounds.wallStanding()));
+        if (!reason.allowed()) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.FAIL);
+        }
+    }
+
+    /** #22: Aktif maç sırasında F3+F4 oyun modu değiştirme ekranını istemcide kapatır. */
+    @SubscribeEvent
+    public static void onScreenOpen(ScreenEvent.Opening event) {
+        if (event.getNewScreen() instanceof GameModeSwitcherScreen && RuleEngine.isGameModeLocked(hud.phase(), hud.inMatch())) {
+            event.setCanceled(true);
+            if (Minecraft.getInstance().player != null) {
+                Minecraft.getInstance().player.sendOverlayMessage(Component.translatable("kulesavasi.rule.gamemode_locked").withStyle(ChatFormatting.RED));
+            }
+        }
+    }
+
+    /** #5: Tüm Kule Savaşı eşyalarına açıklayıcı kullanım bilgisi (tooltip) ekler. */
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(event.getItemStack().getItem());
+        if (id == null || !KuleSavasi.ID.equals(id.getNamespace())) {
+            return;
+        }
+        String key = "tooltip.kulesavasi." + id.getPath();
+        if (Language.getInstance().has(key)) {
+            event.getToolTip().add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        }
+        String key2 = key + ".2";
+        if (Language.getInstance().has(key2)) {
+            event.getToolTip().add(Component.translatable(key2).withStyle(ChatFormatting.DARK_AQUA));
+        }
     }
 
     /** Maç sürerken arkadaşın ismi her yerden görünür, rakibinki hiç görünmez. */

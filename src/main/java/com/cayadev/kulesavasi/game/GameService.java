@@ -301,6 +301,7 @@ public final class GameService {
 
     /** Boş bir yere yeni arena kurar ve yeni lobi açar. */
     public void createArena(ArenaSettings settings) {
+        state.roster().ensureTeams(settings.teams());
         int index = state.takeArenaIndex();
         Match match = new Match(settings, index * ARENA_STEP, 0, KuleConfig.options());
         match.setId(Backups.now());
@@ -783,7 +784,8 @@ public final class GameService {
             return;
         }
         switch (vote.kind()) {
-            case ITEM -> match.askedItems().add(vote.payload());
+            case ITEM -> match.allowVotedItem(vote.payload());
+            case BAN_ITEM -> match.banVotedItem(vote.payload());
             case RESTORE -> {
                 String[] parts = vote.payload().split("\\|");
                 Snapshots.Index index = backups.find(parts[0]);

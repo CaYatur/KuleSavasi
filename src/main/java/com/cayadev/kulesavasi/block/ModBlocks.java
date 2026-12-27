@@ -49,11 +49,14 @@ public final class ModBlocks {
     public static final DeferredBlock<BlastBlock> SMOKE_TNT = blast(Blast.SMOKE);
     public static final DeferredBlock<BlastBlock> FIRE_TNT = blast(Blast.FIRE);
     public static final DeferredBlock<BlastBlock> BREACH_TNT = blast(Blast.BREACH);
+    public static final DeferredBlock<ImageFrameBlock> IMAGE_FRAME = imageFrame();
 
     public static final Supplier<BlockEntityType<TrapCoreBlockEntity>> TRAP_CORE_ENTITY = ENTITIES.register("trap_core",
             () -> new BlockEntityType<>(TrapCoreBlockEntity::new, TRAP_CORE.get()));
     public static final Supplier<BlockEntityType<BenchBlockEntity>> BENCH_ENTITY = ENTITIES.register("armor_bench",
             () -> new BlockEntityType<>(BenchBlockEntity::new, BENCH.get()));
+    public static final Supplier<BlockEntityType<ImageFrameBlockEntity>> IMAGE_FRAME_ENTITY = ENTITIES.register("image_frame",
+            () -> new BlockEntityType<>(ImageFrameBlockEntity::new, IMAGE_FRAME.get()));
 
     private ModBlocks() {
     }
@@ -79,6 +82,13 @@ public final class ModBlocks {
     private static DeferredBlock<BlastBlock> blast(Blast kind) {
         DeferredBlock<BlastBlock> block = BLOCKS.registerBlock(kind.key() + "_tnt", properties -> new BlastBlock(kind, properties),
                 properties -> properties.instabreak().sound(SoundType.GRASS).ignitedByLava());
+        ModItems.ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+
+    private static DeferredBlock<ImageFrameBlock> imageFrame() {
+        DeferredBlock<ImageFrameBlock> block = BLOCKS.registerBlock("image_frame", ImageFrameBlock::new,
+                properties -> properties.strength(1.5F, 3.0F).sound(SoundType.WOOD).noOcclusion());
         ModItems.ITEMS.registerSimpleBlockItem(block);
         return block;
     }

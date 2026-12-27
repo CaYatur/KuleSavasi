@@ -3,17 +3,21 @@ package com.cayadev.kulesavasi.trap;
 import com.cayadev.kulesavasi.core.Blast;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.SmokeCloud;
 import com.cayadev.kulesavasi.core.TeamColor;
-import com.cayadev.kulesavasi.core.TeamState;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.ModAttachments;
 import com.cayadev.kulesavasi.game.Origin;
+import com.cayadev.kulesavasi.item.ModParticles;
+import com.cayadev.kulesavasi.net.SmokePayload;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -21,8 +25,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -38,14 +40,19 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
 
-/** Yeni patlayıcıların ateşlenmesi ve etkisi. Yanarken hepsi oyunun TNT'sidir, yalnız sonu farklıdır. */
+/**
+ * Özel patlayıcıların ateşlenmesi, TNT topu itkisi ve geliştirilmiş alan/görsel/ses etkileri.
+ * Özel TNT patlatma sınırı yoktur: sahip olunan veya çalınan tüm özel TNT'ler patlatılabilir.
+ */
 public final class Blasts {
-    /** Bir tick'te patlayan TNT sayısı; fazlası bir sonraki tick'e kalır, sunucu takılmaz. */
-    private static final int PER_TICK = 24;
+    private static final int PER_TICK = 48;
     private static int tick = -1;
     private static int exploded;
+    private static final List<SmokeCloud> ACTIVE_SMOKES = new ArrayList<>();
 
     /** Büyük TNT: yalnız toprak, doğal taş ve zayıf bloklar. */
     private static final ExplosionDamageCalculator WEAK_ONLY = new ExplosionDamageCalculator() {
@@ -62,13 +69,8 @@ public final class Blasts {
         return state.getBlock().getExplosionResistance() <= 3.5F || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.DIRT) || state.is(BlockTags.SAND);
     }
 
-    /**
-     * Patlayıcıyı yakar.
-     *
-     * @param origin sahibi biliniyorsa; yoksa ateşleyenden veya bulunduğu alandan bulunur
-     * @return takımın hakkı kalmadıysa veya tür kapalıysa false, blok yerinde kalır
-     */
-    static boolean prime(ServerLevel level, BlockPos pos, Block block, @Nullable Entity igniter, int fuse, @Nullable Origin origin) {
+    /** Patlayıcıyı yakar (normal TNT ile aynı fizik, dispenser/ateş/redstone/patlama destekli). */
+    public static boolean prime(ServerLevel level, BlockPos pos, Block block, @Nullable Entity igniter, int fuse, @Nullable Origin origin) {
         if (block instanceof BlastBlock blast && !allowed(level, pos, blast.kind(), igniter, origin)) {
             return false;
         }
@@ -98,18 +100,37 @@ public final class Blasts {
         if (match == null || match.phase() != Phase.BATTLE) {
             return true;
         }
-        TeamColor team = igniter instanceof ServerPlayer player ? WorldGuard.actorOf(player).team() : origin != null ? origin.teamOrNull() : null;
-        if (team == null) {
-            team = Context.current().team() != null ? Context.current().team() : WorldGuard.zoneAt(level, pos).owner();
-        }
-        TeamState state = team == null ? null : match.team(team);
-        if (kind == Blast.BREACH && !match.rules().breacher || state != null && !state.useBlast(kind, match.rules())) {
+        if (kind == Blast.BREACH && !match.rules().breacher) {
             if (igniter instanceof ServerPlayer player) {
                 player.sendOverlayMessage(Component.translatable("kulesavasi.blast.none", Component.translatable("block.kulesavasi." + kind.key() + "_tnt")).withStyle(ChatFormatting.RED));
             }
             return false;
         }
         return true;
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (ACTIVE_SMOKES.isEmpty()) {
+            return;
+        }
+        List<SmokeCloud> next = new ArrayList<>(ACTIVE_SMOKES.size());
+        for (SmokeCloud cloud : ACTIVE_SMOKES) {
+            SmokeCloud ticked = cloud.ticked();
+            if (!ticked.expired()) {
+                next.add(ticked);
+            }
+        }
+        ACTIVE_SMOKES.clear();
+        ACTIVE_SMOKES.addAll(next);
+        if (event.getServer().getTickCount() % 4 == 0 || ACTIVE_SMOKES.isEmpty()) {
+            SmokePayload payload = ACTIVE_SMOKES.isEmpty() ? SmokePayload.EMPTY : new SmokePayload(List.copyOf(ACTIVE_SMOKES));
+            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+                if (player.connection.hasChannel(SmokePayload.TYPE)) {
+                    PacketDistributor.sendToPlayer(player, payload);
+                }
+            }
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -145,22 +166,70 @@ public final class Blasts {
     private static void explode(ServerLevel level, PrimedTnt tnt, Vec3 at, Blast kind) {
         GameService game = GameService.get();
         switch (kind) {
-            case BIG -> level.explode(tnt, null, WEAK_ONLY, at.x, at.y, at.z, 6, false, Level.ExplosionInteraction.TNT);
+            case BIG -> {
+                // Genişletilmiş 8.5 yarıçaplı ağır yıkım + şok dalgası halkası.
+                level.explode(tnt, null, WEAK_ONLY, at.x, at.y, at.z, 8.5F, false, Level.ExplosionInteraction.TNT);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 4.5F, 0.65F);
+                shockwaveRing(level, at, 7.0, 0xFF7B29, 36);
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, 3, 1.5, 1.0, 1.5, 0);
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.6, at.z, 45, 2.5, 1.5, 2.5, 0.14);
+                propelTnt(level, tnt, at, 11.0, 2.1);
+            }
             case PUSH -> {
-                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-                level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3, 1.4F);
-                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(7))) {
+                // Genişletilmiş 11 blokluk rüzgâr şok dalgası + güçlü TNT topu itkisi.
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 2, 0.6, 0.6, 0.6, 0);
+                level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.4, at.z, 48, 2.6, 0.8, 2.6, 0.25);
+                shockwaveRing(level, at, 9.5, 0x7CE8FF, 44);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3.8F, 1.35F);
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 3.0F, 0.85F);
+                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(11))) {
                     Vec3 away = one.position().add(0, 0.9, 0).subtract(at);
                     double distance = away.length();
-                    if (distance < 7 && free(one)) {
-                        one.setDeltaMovement(one.getDeltaMovement().add(away.normalize().scale(2.2 * (1 - distance / 7))).add(0, 0.35, 0));
+                    if (distance < 11 && free(one)) {
+                        double factor = 2.85 * (1 - distance / 11);
+                        Vec3 dir = distance < 0.05 ? new Vec3(0, 1, 0) : away.normalize();
+                        one.setDeltaMovement(one.getDeltaMovement().add(dir.scale(factor)).add(0, 0.45, 0));
                         one.syncVelocity = true;
                     }
                 }
+                propelTnt(level, tnt, at, 11.5, 2.8);
             }
-            case SMOKE -> cloud(game, level, at);
-            case FIRE -> fire(game, level, tnt, at);
-            case BREACH -> breach(level, at);
+            case SMOKE -> {
+                propelTnt(level, tnt, at, 7.0, 1.0);
+                cloud(game, level, at);
+            }
+            case FIRE -> {
+                propelTnt(level, tnt, at, 7.5, 1.2);
+                fire(game, level, tnt, at);
+            }
+            case BREACH -> {
+                propelTnt(level, tnt, at, 7.0, 1.4);
+                breach(level, at);
+            }
+        }
+    }
+
+    private static void shockwaveRing(ServerLevel level, Vec3 at, double radius, int rgb, int count) {
+        DustParticleOptions dust = new DustParticleOptions(rgb, 1.8F);
+        for (int i = 0; i < count; i++) {
+            double ang = Math.PI * 2 * i / count;
+            for (double r : new double[] {radius * 0.45, radius * 0.85}) {
+                level.sendParticles(dust, at.x + Math.cos(ang) * r, at.y + 0.35, at.z + Math.sin(ang) * r, 1, 0.1, 0.1, 0.1, 0.02);
+            }
+        }
+    }
+
+    /** Yakındaki ateşlenmiş TNT'lere (normal ve özel) TNT topu itkisi uygular. */
+    static void propelTnt(ServerLevel level, PrimedTnt source, Vec3 at, double radius, double power) {
+        for (PrimedTnt other : level.getEntitiesOfClass(PrimedTnt.class, new AABB(at, at).inflate(radius))) {
+            if (other == source || !other.isAlive()) {
+                continue;
+            }
+            double[] impulse = Blast.knockback(other.getX() - at.x, other.getY() + 0.49 - at.y, other.getZ() - at.z, radius, power);
+            if (impulse[0] != 0 || impulse[1] != 0 || impulse[2] != 0) {
+                other.setDeltaMovement(other.getDeltaMovement().add(impulse[0], impulse[1], impulse[2]));
+                other.syncVelocity = true;
+            }
         }
     }
 
@@ -169,52 +238,87 @@ public final class Blasts {
         return !(one instanceof ServerPlayer player) || !player.isSpectator() && com.cayadev.kulesavasi.rules.Hands.tied(player).allowed();
     }
 
+    /** CS2 tarzı hacimsel beyaz sis bulutu: körlük vermez, 10 blokluk yoğun beyaz kubbe + içeride beyaz sis! */
     private static void cloud(GameService game, ServerLevel level, Vec3 at) {
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2, 0.7F);
-        game.traps().effects().run(400, age -> {
-            if (age % 4 == 0) {
-                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.5, at.z, 14, 1.6, 0.9, 1.6, 0.003);
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y + 0.5, at.z, 20, 1.5, 0.9, 1.5, 0);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2.8F, 0.65F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.8F, 0.7F);
+        SmokeCloud initial = new SmokeCloud(at.x, at.y, at.z, SmokeCloud.DEFAULT_RADIUS, 0, SmokeCloud.DEFAULT_DURATION);
+        ACTIVE_SMOKES.add(initial);
+        SmokePayload payload = new SmokePayload(List.copyOf(ACTIVE_SMOKES));
+        for (ServerPlayer p : level.players()) {
+            if (p.connection.hasChannel(SmokePayload.TYPE)) {
+                PacketDistributor.sendToPlayer(p, payload);
             }
-            for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, new AABB(at, at).inflate(3))) {
-                if (!player.isSpectator()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 25, 0, true, false, false));
-                }
+        }
+        // İlk şişme dalgası.
+        level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + 1.2, at.z, 36, 2.4, 1.2, 2.4, 0.06);
+        game.traps().effects().run(SmokeCloud.DEFAULT_DURATION, age -> {
+            if (age % 3 == 0) {
+                double expand = Math.min(1.0, (age + 6) / 28.0);
+                double r = SmokeCloud.DEFAULT_RADIUS * 0.68 * expand;
+                double h = SmokeCloud.DEFAULT_RADIUS * 0.42 * expand;
+                int count = age < 340 ? 22 : 10;
+                level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + h * 0.55, at.z, count, r * 0.65, h * 0.45, r * 0.65, 0.015);
             }
             return true;
         });
     }
 
+    /** Genişletilmiş 6.5 blokluk yangın / napalm patlaması ve alev çemberi. */
     private static void fire(GameService game, ServerLevel level, PrimedTnt tnt, Vec3 at) {
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 2, 0.8F);
-        game.traps().effects().run(200, age -> {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.2F, 0.75F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.2F, 1.15F);
+        shockwaveRing(level, at, 6.2, 0xFF5511, 32);
+        level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.5, at.z, 32, 2.8, 0.8, 2.8, 0.15);
+        game.traps().effects().run(260, age -> {
             if (age % 3 == 0) {
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 16, 0.8, 0.2, 0.8, 0.01);
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.25, at.z, 34, 3.2, 0.45, 3.2, 0.025);
+                level.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.8, at.z, 12, 3.0, 0.6, 3.0, 0.01);
             }
             if (age % 10 == 0) {
-                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(1.7, 1.2, 1.7))) {
-                    one.igniteForSeconds(2);
-                    // Sahibi yanan TNT'nin kendisidir; ölüm doğru takıma yazılır.
-                    one.hurtServer(level, level.damageSources().explosion(tnt, tnt.getOwner()), 1);
+                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6.5, 2.5, 6.5))) {
+                    if (one.position().distanceTo(at) <= 6.5) {
+                        one.igniteForSeconds(4);
+                        one.hurtServer(level, level.damageSources().explosion(tnt, tnt.getOwner()), 2.0F);
+                    }
                 }
             }
             return true;
         });
     }
 
-    /** En yakın komşu sağlam blok; duvarlar ve taban kuralla korunur. */
+    /** Kule Delici TNT: 3x3 güçlendirilmiş delme patlaması (duvar/taban kuralla korunur). */
     private static void breach(ServerLevel level, Vec3 at) {
-        BlockPos pos = BlockPos.containing(at);
-        for (Direction side : List.of(Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP)) {
-            BlockPos next = pos.relative(side);
+        BlockPos center = BlockPos.containing(at);
+        Direction best = Direction.DOWN;
+        for (Direction side : List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN, Direction.UP)) {
+            BlockPos next = center.relative(side);
             BlockState state = level.getBlockState(next);
             if (!state.isAir() && state.getFluidState().isEmpty() && !state.is(Blocks.BEDROCK)) {
-                level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 3, 0.3, 0.3, 0.3, 0);
-                level.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2, 1.6F);
-                level.destroyBlock(next, false);
-                return;
+                best = side;
+                break;
+            }
+        }
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 36, 1.2, 1.2, 1.2, 0.25);
+        shockwaveRing(level, at, 4.5, 0xFFB830, 24);
+        level.playSound(null, center, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3.2F, 1.45F);
+        level.playSound(null, center, SoundEvents.ANVIL_BREAK, SoundSource.BLOCKS, 2.0F, 0.7F);
+        BlockPos faceCenter = center.relative(best);
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                for (int d = 0; d <= 1; d++) {
+                    BlockPos target = switch (best.getAxis()) {
+                        case X -> faceCenter.offset(best.getStepX() * d, a, b);
+                        case Y -> faceCenter.offset(a, best.getStepY() * d, b);
+                        case Z -> faceCenter.offset(a, b, best.getStepZ() * d);
+                    };
+                    BlockState state = level.getBlockState(target);
+                    if (!state.isAir() && state.getFluidState().isEmpty() && !state.is(Blocks.BEDROCK)) {
+                        level.destroyBlock(target, false);
+                    }
+                }
             }
         }
     }
-
 }

@@ -482,25 +482,45 @@ public final class BattleField {
         if (!match.idleOpen()) {
             return;
         }
-        Vec3 center = center(match);
+        int[] oc = match.layout().objectiveCenter();
+        Vec3 center = new Vec3(oc[0] + 0.5, oc[1], oc[2] + 0.5);
+        double radius = 4.2;
         Set<TeamColor> standing = EnumSet.noneOf(TeamColor.class);
+        List<ServerPlayer> inside = new ArrayList<>();
         for (PlayerState state : here) {
             ServerPlayer player = players.get(state.id());
             double dx = player.getX() - center.x;
             double dz = player.getZ() - center.z;
-            if (state.alive() && dx * dx + dz * dz <= IDLE_RADIUS * IDLE_RADIUS && Math.abs(player.getY() - center.y) < 4) {
+            if (state.alive() && dx * dx + dz * dz <= radius * radius && Math.abs(player.getY() - center.y) < 5) {
                 standing.add(state.team());
+                inside.add(player);
             }
         }
         match.holdIdle(standing);
-        if (game.server().getTickCount() % 10 == 0) {
-            int color = match.idleHolder() == null ? 0xFFFFFF : match.idleHolder().rgb();
-            DustParticleOptions dust = new DustParticleOptions(color, 1.5F);
-            for (int i = 0; i < 24; i++) {
-                double angle = Math.PI * 2 * i / 24;
-                game.arena().sendParticles(dust, center.x + Math.cos(angle) * IDLE_RADIUS, center.y + 0.2, center.z + Math.sin(angle) * IDLE_RADIUS, 1, 0, 0, 0, 0);
+        int now = game.server().getTickCount();
+        int pct = match.rules().idleHold <= 0 ? 0 : Math.clamp((int) Math.round(match.idleTicks() * 100.0 / match.rules().idleHold), 0, 100);
+        if (match.idleContested() && now % 5 == 0) {
+            net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable("kulesavasi.capture.contested", pct)
+                    .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD);
+            for (ServerPlayer p : inside) {
+                p.sendOverlayMessage(msg);
             }
-            for (int i = 0; i < 12; i++) {
+        } else if (!inside.isEmpty() && match.idleHolder() != null && now % 5 == 0) {
+            net.minecraft.network.chat.Component name = GameService.teamName(match.team(match.idleHolder()));
+            net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable("kulesavasi.objective.progress", name, pct)
+                    .withColor(match.idleHolder().rgb());
+            for (ServerPlayer p : inside) {
+                p.sendOverlayMessage(msg);
+            }
+        }
+        if (now % 10 == 0) {
+            int color = match.idleContested() ? 0xFF4040 : match.idleHolder() == null ? 0xFFFFFF : match.idleHolder().rgb();
+            DustParticleOptions dust = new DustParticleOptions(color, 1.5F);
+            for (int i = 0; i < 20; i++) {
+                double angle = Math.PI * 2 * i / 20;
+                game.arena().sendParticles(dust, center.x + Math.cos(angle) * 3.2, center.y + 0.3, center.z + Math.sin(angle) * 3.2, 1, 0, 0, 0, 0);
+            }
+            for (int i = 0; i < 8; i++) {
                 game.arena().sendParticles(dust, center.x, center.y + i, center.z, 1, 0, 0, 0, 0);
             }
         }

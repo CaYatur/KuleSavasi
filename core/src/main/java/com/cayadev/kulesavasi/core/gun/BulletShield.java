@@ -1,47 +1,47 @@
 package com.cayadev.kulesavasi.core.gun;
 
-/** Yalnız mermiyi durduran 100 puanlık kalkan. Mermi önce bunu kırar, kırınca en çok iki kalp götürür. */
+/**
+ * Mermiyi ilk karşılayan 100 puanlık taktik kalkan.
+ *
+ * <p>0.8.0: Kalkan ilk isabetleri emer; kırılınca hasar verir ve kalkan kapalıyken gelen mermiler
+ * doğrudan cana dengeli ve öldürücü hasar uygular (3 kalp alt sınırı kaldırıldı).
+ */
 public final class BulletShield {
     public static final double FULL = 100;
-    /** Dolu kalkan ilk isabetten bu süre geçmeden kırılmaz. */
-    public static final int LASTS = 80;
-    /** Kırıldıktan sonra yavaş ve altın elmasız kalınan süre. */
-    public static final int STUNNED = 80;
-    /** Kırıldıktan sonra yeniden dolana kadar geçen süre; bu arada mermi zarar vermez. */
-    public static final int DOWN = 400;
+    /** Kırıldıktan sonra kısa yavaşlama süresi. */
+    public static final int STUNNED = 50;
+    /** Kırıldıktan sonra yeniden dolana kadar geçen süre; bu arada mermiler doğrudan cana vurur. */
+    public static final int DOWN = 240;
     /** Vurulmadan bu süre geçince dolmaya başlar. */
-    public static final int COVER = 160;
-    public static final int REFILL = 200;
-    public static final float DAMAGE = 4;
-    /** Mermi canı bunun altına indiremez. */
-    public static final float FLOOR = 6;
+    public static final int COVER = 120;
+    public static final int REFILL = 180;
+    /** Kalkan kırıldığı anda candan giden sabit darbe hasarı. */
+    public static final float BREAK_DAMAGE = 3.0F;
+    /** Kafa vuruşu hasar çarpanı. */
+    public static final double HEADSHOT_MULTIPLIER = 1.45;
 
     public enum Hit {
-        /** Kalkan kırık: mermi yalnız iter. */
-        BLUNT, SHIELD, BROKEN
+        /** Kalkan kırık: mermi doğrudan cana öldürücü hasar verir. */
+        HEALTH,
+        /** Kalkan hasarı emdi. */
+        SHIELD,
+        /** Kalkan bu isabetle kırıldı. */
+        BROKEN
     }
 
     private double points = FULL;
-    private long firstHit;
     private long lastHit = Long.MIN_VALUE / 2;
     private long brokenAt = Long.MIN_VALUE / 2;
 
-    public Hit hit(long clock, double damage) {
+    public Hit hit(long clock, double shieldDamage) {
         tick(clock);
         if (down(clock)) {
-            return Hit.BLUNT;
-        }
-        if (points >= FULL) {
-            firstHit = clock;
+            lastHit = clock;
+            return Hit.HEALTH;
         }
         lastHit = clock;
-        points -= damage;
-        // Kesirli hasarlar toplanınca kalan toz bir isabet daha istemesin.
+        points -= shieldDamage;
         if (points > 0.001) {
-            return Hit.SHIELD;
-        }
-        if (clock - firstHit < LASTS) {
-            points = 1;
             return Hit.SHIELD;
         }
         points = 0;
@@ -65,7 +65,7 @@ public final class BulletShield {
         brokenAt = Long.MIN_VALUE / 2;
     }
 
-    private boolean down(long clock) {
+    public boolean down(long clock) {
         return clock - brokenAt < DOWN;
     }
 
@@ -82,8 +82,8 @@ public final class BulletShield {
         return points;
     }
 
-    /** Kırılan kalkanın candan götüreceği. */
-    public static float wound(float health) {
-        return Math.max(0, Math.min(DAMAGE, health - FLOOR));
+    /** Kalkan kırıldığında verilen anlık can hasarı (ölümcül olabilir, alt sınır yok). */
+    public static float breakDamage() {
+        return BREAK_DAMAGE;
     }
 }

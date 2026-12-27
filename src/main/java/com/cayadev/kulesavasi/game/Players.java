@@ -62,6 +62,7 @@ public final class Players {
     private record Hit(UUID attacker, long clock) {
     }
 
+    private static final ThreadLocal<Boolean> INTERNAL_MODE = ThreadLocal.withInitial(() -> Boolean.FALSE);
     private final GameService game;
     private final Map<UUID, Vec3> lastGood = new HashMap<>();
     private final Map<UUID, UUID> watching = new HashMap<>();
@@ -243,9 +244,18 @@ public final class Players {
         calm(player);
     }
 
+    public static boolean isInternalModeChange() {
+        return Boolean.TRUE.equals(INTERNAL_MODE.get());
+    }
+
     private static void setMode(ServerPlayer player, GameType mode) {
         if (player.gameMode.getGameModeForPlayer() != mode) {
-            player.setGameMode(mode);
+            INTERNAL_MODE.set(Boolean.TRUE);
+            try {
+                player.setGameMode(mode);
+            } finally {
+                INTERNAL_MODE.set(Boolean.FALSE);
+            }
         }
     }
 

@@ -16,6 +16,8 @@ public enum BanGroup {
     WIND_CHARGE(true, "minecraft:wind_charge"),
     ENCHANTED_APPLE(true, "minecraft:enchanted_golden_apple"),
     ENDER_CHEST(true, "minecraft:ender_chest"),
+    /** İksirler (normal, fırlatılan, kalıcı): varsayılan olarak kapalıdır, ayarlardan açılabilir. */
+    POTIONS(true, "minecraft:potion", "minecraft:splash_potion", "minecraft:lingering_potion"),
     /** Ana set yalnız başlangıç sandığından gelir; elmas ve netherit zırh ne üretilir ne yaratıcı menüden alınır. */
     DIAMOND_ARMOR(true, "minecraft:diamond_helmet", "minecraft:diamond_chestplate", "minecraft:diamond_leggings", "minecraft:diamond_boots",
             "minecraft:netherite_helmet", "minecraft:netherite_chestplate", "minecraft:netherite_leggings", "minecraft:netherite_boots"),

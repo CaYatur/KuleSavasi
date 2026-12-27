@@ -181,14 +181,7 @@ public final class TeamState {
 
     /** Sayılı patlayıcıdan bir hak düşer; sayılı değilse hep true. */
     public boolean useBlast(Blast kind, Rules rules) {
-        if (kind != Blast.BIG && kind != Blast.FIRE) {
-            return true;
-        }
-        int left = blastsLeft(kind, rules);
-        if (left <= 0) {
-            return false;
-        }
-        blasts.put(kind, left - 1);
+        // Özel TNT patlatma/kullanım sınırı kaldırıldı (çalınan veya sahip olunan tüm özel TNT'ler patlatılabilir).
         return true;
     }
 

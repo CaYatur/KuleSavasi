@@ -7,10 +7,12 @@ public enum ZoneType {
     TEAM_AREA,
     /** Alanın çevresindeki tampon. */
     BUFFER,
-    /** Tarafsız şerit, yer üstü. */
+    /** Tarafsız şerit, yer üstü (yan kanatlar dahil). */
     STRIP,
     /** Tarafsız şeridin altı. */
     STRIP_UNDERGROUND,
+    /** Tarafsız şeridin tam ortasındaki kırılmaz zemin katman kayası çizgisi. */
+    CENTER_LINE,
     /** Ayakta duran orta duvar. */
     MIDDLE_WALL,
     OUTER_WALL,

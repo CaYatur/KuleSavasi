@@ -11,7 +11,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** Klon cihazı. Kısa sağ tık klonu bakılan yere gönderir, basılı tutma menüyü açar. */
+/**
+ * Klon cihazı:
+ * - Kısa sağ tık: klon çıkarır veya aktif klonu bakılan yere yönlendirir.
+ * - Shift + sağ tık: aktif klonun gözünden (POV) doğrudan kontrole geçer.
+ * - Basılı tutma: klon komut menüsünü açar.
+ */
 public final class CloneItem extends Item {
     private static final int LONG = 72000;
     private static final int HOLD = 8;
@@ -27,6 +32,11 @@ public final class CloneItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (player.isShiftKeyDown() && player instanceof ServerPlayer sp && GameService.get() != null
+                && !GameService.get().clones().of(sp.getUUID()).isEmpty()) {
+            GameService.get().clones().click(sp, sp.getItemInHand(hand));
+            return InteractionResult.SUCCESS;
+        }
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
     }

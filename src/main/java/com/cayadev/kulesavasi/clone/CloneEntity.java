@@ -62,14 +62,33 @@ public final class CloneEntity extends PathfinderMob {
             clone.setYHeadRot(steer.yaw());
             clone.setXRot(steer.pitch());
             clone.setShiftKeyDown(steer.sneak());
-            clone.setSprinting(steer.sprint() && steer.forward() > 0 && !steer.sneak());
-            // Oyuncunun yürüme, koşma ve eğilme hızı.
-            clone.setSpeed(clone.isSprinting() ? 0.13F : steer.sneak() ? 0.03F : 0.1F);
-            clone.setZza(steer.forward());
-            clone.setXxa(steer.strafe());
-            if (steer.jump()) {
-                clone.getJumpControl().jump();
+            boolean sprinting = steer.sprint() && steer.forward() > 0.1F && !steer.sneak();
+            clone.setSprinting(sprinting);
+            // 1:1 oyuncu benzeri akıcı WASD hızı (#34, #35).
+            double speed = sprinting ? 0.285 : steer.sneak() ? 0.095 : 0.215;
+            double fwd = steer.forward();
+            double str = steer.strafe();
+            double len = Math.hypot(fwd, str);
+            Vec3 cur = clone.getDeltaMovement();
+            if (len > 1e-4) {
+                fwd /= len;
+                str /= len;
+                double rad = Math.toRadians(steer.yaw());
+                double sin = Math.sin(rad);
+                double cos = Math.cos(rad);
+                double vx = (-sin * fwd + cos * str) * speed;
+                double vz = (cos * fwd + sin * str) * speed;
+                double blend = clone.onGround() ? 0.65 : 0.25;
+                clone.setDeltaMovement(cur.x + (vx - cur.x) * blend, cur.y, cur.z + (vz - cur.z) * blend);
+            } else if (clone.onGround()) {
+                clone.setDeltaMovement(cur.x * 0.45, cur.y, cur.z * 0.45);
             }
+            clone.setZza(0);
+            clone.setXxa(0);
+            if (steer.jump() && clone.onGround()) {
+                clone.jumpFromGround();
+            }
+            clone.needsSync = true;
         }
     }
 

@@ -17,7 +17,10 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.neoforged.bus.api.EventPriority;
+import com.cayadev.kulesavasi.core.RuleEngine;
+import com.cayadev.kulesavasi.game.Players;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
@@ -67,6 +70,20 @@ public final class FairPlay {
     }
 
     /** Yasak patlama hiç başlamaz: ne hasar verir ne blok kırar. */
+    /** Aktif maç sırasında F3+F4, F3+N veya /gamemode ile elle oyun modu değiştirmeyi sunucuda engeller. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onGameModeChange(PlayerEvent.PlayerChangeGameModeEvent event) {
+        if (Players.isInternalModeChange() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        GameService game = GameService.get();
+        Match match = game == null ? null : game.match();
+        if (match != null && RuleEngine.isGameModeLocked(match.phase(), match.player(player.getUUID()) != null)) {
+            event.setCanceled(true);
+            player.sendOverlayMessage(Component.translatable("kulesavasi.rule.gamemode_locked").withStyle(ChatFormatting.RED));
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onExplosion(ExplosionEvent.Start event) {
         GameService game = GameService.get();

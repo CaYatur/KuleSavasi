@@ -57,7 +57,13 @@ public final class Bans {
 
     /** Bu maçta yasak mı; sorulup kabul edilen eşya serbesttir. */
     public static boolean banned(Match match, String item) {
-        return !match.askedItems().contains(item) && GameService.get().state().bans().banned(item);
+        if (match.voteBannedItems().contains(item)) {
+            return true;
+        }
+        if (match.askedItems().contains(item)) {
+            return false;
+        }
+        return GameService.get().state().bans().banned(item);
     }
 
     public static boolean banned(Match match, Item item) {

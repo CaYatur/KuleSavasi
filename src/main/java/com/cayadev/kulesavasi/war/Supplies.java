@@ -12,8 +12,11 @@ import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.rules.WorldGuard;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -29,17 +32,45 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Şeride inen ikmal sandıkları ve gözetleme noktası. */
+/** Şeride inen basılı tutmalı çekişmeli ikmal sandıkları ve güney yan kanattaki gözetleme kulesi. */
 public final class Supplies {
-    private static final double REACH = 2.5;
-    private static final double WATCH = 3;
+    private static final double REACH = 4.2;
+    private static final double WATCH_RADIUS = 4.5;
+    private static final int HOLD_WINDOW_TICKS = 7;
+
+    private record Hold(BlockPos pos, int untilTick) {
+    }
+
     private final GameService game;
+    private final Map<UUID, Hold> holding = new HashMap<>();
 
     Supplies(GameService game) {
         this.game = game;
     }
 
+    void clear(Match match) {
+        holding.clear();
+        ServerLevel level = game.arena();
+        Context.asSystem(() -> {
+            for (Crate crate : match.crates()) {
+                BlockPos pos = new BlockPos(crate.x, crate.y, crate.z);
+                if (level.getBlockState(pos).is(ModBlocks.CRATE.get())) {
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
+        });
+        match.crates().clear();
+    }
+
+    /** Oyuncu ikmal sandığına sağ tıklayıp basılı tuttuğunda çağrılır. */
+    public void holdCrate(ServerPlayer player, BlockPos pos) {
+        int now = game.server().getTickCount();
+        holding.put(player.getUUID(), new Hold(pos.immutable(), now + HOLD_WINDOW_TICKS));
+    }
+
     void tick(Match match) {
+        int now = game.server().getTickCount();
+        holding.values().removeIf(h -> h.untilTick() < now);
         if (match.crateDue()) {
             call(match, null, match.rules().crateNotice);
         }
@@ -55,9 +86,8 @@ public final class Supplies {
         }
     }
 
-    // --- İkmal sandığı
+    // --- İkmal sandığı (basılı tutmalı, sıfırlanmayan çekişmeli tug-of-war)
 
-    /** Atölyeden alınan sahte sandık, gerçeğiyle aynı duyuruyla iner. */
     void fake(Match match, TeamColor team) {
         call(match, team, 400);
     }
@@ -98,126 +128,134 @@ public final class Supplies {
         if (crate.left > 0) {
             return;
         }
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(crate.x, match.layout().buildTopY(), crate.z);
-        while (pos.getY() > match.layout().bottomY() + 1 && level.getBlockState(pos.below()).canBeReplaced()) {
-            pos.move(0, -1, 0);
-        }
-        crate.y = pos.getY();
-        BlockPos at = pos.immutable();
-        Context.asSystem(() -> level.setBlockAndUpdate(at, ModBlocks.CRATE.get().defaultBlockState()));
-        level.playSound(null, at, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 3, 0.7F);
-        level.sendParticles(ParticleTypes.CLOUD, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, 25, 0.6, 0.2, 0.6, 0.05);
-        game.broadcast(Component.translatable("kulesavasi.crate.landed", crate.x, crate.y, crate.z).withStyle(ChatFormatting.AQUA));
+        BlockPos pos = new BlockPos(crate.x, crate.y, crate.z);
+        Context.asSystem(() -> level.setBlockAndUpdate(pos, ModBlocks.CRATE.get().defaultBlockState()));
+        level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.5F, 0.8F);
+        game.broadcast(Component.translatable("kulesavasi.crate.landed", crate.x, crate.z).withStyle(ChatFormatting.GOLD));
     }
 
     private void open(Match match, Crate crate) {
         ServerLevel level = game.arena();
         BlockPos pos = new BlockPos(crate.x, crate.y, crate.z);
-        if (!level.getBlockState(pos).is(ModBlocks.CRATE.get())) {
-            Context.asSystem(() -> level.setBlockAndUpdate(pos, ModBlocks.CRATE.get().defaultBlockState()));
-        }
-        ServerPlayer opener = null;
-        PlayerState self = null;
-        boolean contested = false;
+        int now = game.server().getTickCount();
+        Set<TeamColor> activeTeams = EnumSet.noneOf(TeamColor.class);
+        List<ServerPlayer> holders = new java.util.ArrayList<>();
+        ServerPlayer lastHolder = null;
         for (PlayerState state : match.players()) {
-            ServerPlayer player = game.server().getPlayerList().getPlayer(state.id());
-            if (player == null || !state.alive() || state.protection() > 0 || !WorldGuard.isArena(player.level()) || state.team() == crate.fake
-                    || player.position().distanceTo(Vec3.atBottomCenterOf(pos)) > REACH) {
+            if (!state.alive()) {
                 continue;
             }
-            contested |= self != null && self.team() != state.team();
-            if (self == null || state.id().equals(crate.opener)) {
-                opener = player;
-                self = state;
+            ServerPlayer player = game.server().getPlayerList().getPlayer(state.id());
+            Hold h = holding.get(state.id());
+            if (player != null && WorldGuard.isArena(player.level()) && h != null && h.untilTick() >= now && h.pos().equals(pos)
+                    && player.position().distanceTo(Vec3.atCenterOf(pos)) <= REACH) {
+                activeTeams.add(state.team());
+                holders.add(player);
+                lastHolder = player;
             }
         }
-        if (self == null || contested || crate.opener != null && !crate.opener.equals(self.id())) {
-            crate.work = 0;
-            crate.opener = self == null || contested ? null : self.id();
+        int goal = match.rules().crateOpen;
+        TeamColor winner = crate.step(activeTeams, goal);
+        int pct = crate.percent(goal);
+        if (crate.contested) {
+            if (now % 5 == 0) {
+                Component msg = Component.translatable("kulesavasi.capture.contested", pct).withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+                for (ServerPlayer p : holders) {
+                    p.sendOverlayMessage(msg);
+                }
+                level.sendParticles(new DustParticleOptions(0xFF4040, 1.4F), crate.x + 0.5, crate.y + 1.3, crate.z + 0.5, 10, 0.5, 0.3, 0.5, 0);
+            }
+            if (now % 15 == 0) {
+                level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 0.8F, 0.6F);
+            }
             return;
         }
-        crate.opener = self.id();
-        crate.work++;
-        if (crate.work % 5 == 0) {
-            opener.sendOverlayMessage(Component.translatable("kulesavasi.crate.opening", 100 * crate.work / match.rules().crateOpen));
+        if (!holders.isEmpty()) {
+            int color = crate.holder != null ? crate.holder.rgb() : 0xFFFFFF;
+            Component ownerName = crate.holder != null ? GameService.teamName(match.team(crate.holder)) : Component.empty();
+            Component msg = Component.translatable("kulesavasi.crate.progress", ownerName, pct).withColor(color);
+            for (ServerPlayer p : holders) {
+                p.sendOverlayMessage(msg);
+            }
+            if (now % 6 == 0) {
+                level.sendParticles(new DustParticleOptions(color, 1.1F), crate.x + 0.5, crate.y + 1.2, crate.z + 0.5, 6, 0.4, 0.3, 0.4, 0);
+            }
+            if (now % 10 == 0) {
+                level.playSound(null, pos, SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.BLOCKS, 0.5F, 0.9F + pct / 150.0F);
+            }
+        } else if (crate.work > 0 && crate.holder != null && now % 15 == 0) {
+            // Kalıcı ilerlemeyi sandık üstünde takım renginde göster.
+            level.sendParticles(new DustParticleOptions(crate.holder.rgb(), 0.9F), crate.x + 0.5, crate.y + 1.2, crate.z + 0.5, 4, 0.3, 0.2, 0.3, 0);
         }
-        if (crate.work < match.rules().crateOpen) {
+        if (winner == null) {
             return;
         }
         match.crates().remove(crate);
         Context.asSystem(() -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
-        if (crate.fake != null) {
-            game.guns().mark(match, crate.fake, self.id(), 200);
-            level.playSound(null, pos, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2, 1.4F);
-            level.sendParticles(ParticleTypes.EXPLOSION, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.6, 0.4, 0.6, 0);
-            Vec3 away = opener.position().subtract(Vec3.atCenterOf(pos)).multiply(1, 0, 1).normalize().scale(1.4).add(0, 0.5, 0);
-            opener.setDeltaMovement(away);
-            opener.syncVelocity = true;
-            game.broadcast(Component.translatable("kulesavasi.crate.fake", self.name()).withStyle(ChatFormatting.GOLD));
+        if (crate.fake != null && crate.fake != winner && lastHolder != null) {
+            level.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.2F, 1.2F);
+            level.sendParticles(ParticleTypes.EXPLOSION, crate.x + 0.5, crate.y + 0.5, crate.z + 0.5, 2, 0.2, 0.2, 0.2, 0);
+            game.guns().mark(match, crate.fake, lastHolder.getUUID(), 200);
+            lastHolder.sendOverlayMessage(Component.translatable("kulesavasi.crate.fake").withStyle(ChatFormatting.RED));
             return;
         }
-        match.award(self.team(), match.rules().pointsCrate);
-        if (level.getRandom().nextInt(3) == 0 || !match.rules().guns) {
-            opener.getInventory().placeItemBackInInventory(new ItemStack(ModItems.REPAIR_KIT.get()), Prediction.SERVER_ONLY);
-        } else {
-            for (PlayerState mate : match.members(self.team())) {
-                mate.addClips(1);
-            }
-            self.addClips(2);
+        if (lastHolder != null) {
+            lastHolder.getInventory().placeItemBackInInventory(new ItemStack(ModItems.CLIP.get(), 2), Prediction.SERVER_ONLY);
+            lastHolder.getInventory().placeItemBackInInventory(new ItemStack(ModBlocks.PUSH_TNT.get(), 1), Prediction.SERVER_ONLY);
         }
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1, 1);
-        game.broadcast(Component.translatable("kulesavasi.crate.opened", self.name(), GameService.teamName(match.team(self.team()))).withStyle(ChatFormatting.AQUA));
+        match.award(winner, match.rules().pointsCrate);
+        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1, 1.2F);
+        game.broadcast(Component.translatable("kulesavasi.crate.opened", GameService.teamName(match.team(winner)), match.rules().pointsCrate).withStyle(ChatFormatting.GOLD));
     }
 
-    void clear(Match match) {
-        for (Crate crate : match.crates()) {
-            BlockPos pos = new BlockPos(crate.x, crate.y, crate.z);
-            if (game.arena().getBlockState(pos).is(ModBlocks.CRATE.get())) {
-                Context.asSystem(() -> game.arena().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+    // --- Güney yan kanattaki Gözetleme Kulesi (tug-of-war + çekişmeli)
+
+    private void watch(Match match) {
+        int[] wc = match.layout().watchCenter();
+        Vec3 point = new Vec3(wc[0] + 0.5, wc[1], wc[2] + 0.5);
+        Set<TeamColor> present = EnumSet.noneOf(TeamColor.class);
+        List<ServerPlayer> inside = new java.util.ArrayList<>();
+        for (PlayerState state : match.players()) {
+            if (!state.alive()) {
+                continue;
             }
-        }
-        match.crates().clear();
-    }
-
-    // --- Gözetleme noktası
-
-    /** Şeritte, ortadaki hareket hedefinden uzakta. */
-    public static Vec3 watchPoint(Match match) {
-        Vec3 center = GameService.stripCenter(match);
-        for (int distance = 20; distance >= 6; distance--) {
-            for (int[] side : new int[][] {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}) {
-                int x = (int) center.x + side[0] * distance;
-                int z = (int) center.z + side[1] * distance;
-                if (match.zoneAt(x, (int) center.y, z).type() == ZoneType.STRIP) {
-                    return new Vec3(x + 0.5, center.y, z + 0.5);
+            ServerPlayer player = game.server().getPlayerList().getPlayer(state.id());
+            if (player != null && WorldGuard.isArena(player.level())) {
+                double dx = player.getX() - point.x;
+                double dz = player.getZ() - point.z;
+                if (dx * dx + dz * dz <= WATCH_RADIUS * WATCH_RADIUS && player.getY() >= point.y - 1 && player.getY() <= point.y + 13) {
+                    present.add(state.team());
+                    inside.add(player);
                 }
             }
         }
-        return center;
-    }
-
-    private void watch(Match match) {
-        Vec3 point = watchPoint(match);
-        Set<TeamColor> present = EnumSet.noneOf(TeamColor.class);
-        for (PlayerState state : match.players()) {
-            ServerPlayer player = game.server().getPlayerList().getPlayer(state.id());
-            if (player != null && state.alive() && WorldGuard.isArena(player.level()) && Math.abs(player.getY() - point.y) < 5
-                    && player.position().subtract(point).horizontalDistance() <= WATCH) {
-                present.add(state.team());
+        match.holdWatch(present);
+        int now = game.server().getTickCount();
+        int pct = match.rules().watchHold <= 0 ? 0 : Math.clamp((int) Math.round(match.watchWork() * 100.0 / match.rules().watchHold), 0, 100);
+        if (match.watchContested() && now % 5 == 0) {
+            Component msg = Component.translatable("kulesavasi.capture.contested", pct).withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
+            for (ServerPlayer p : inside) {
+                p.sendOverlayMessage(msg);
+            }
+        } else if (!inside.isEmpty() && match.watchWorker() != null && now % 5 == 0) {
+            Component name = GameService.teamName(match.team(match.watchWorker()));
+            Component msg = Component.translatable("kulesavasi.watch.progress", name, pct).withColor(match.watchWorker().rgb());
+            for (ServerPlayer p : inside) {
+                p.sendOverlayMessage(msg);
             }
         }
-        match.holdWatch(present);
-        if (game.server().getTickCount() % 10 != 0) {
+        if (now % 10 != 0) {
             return;
         }
-        int color = match.watchWorker() != null ? match.watchWorker().rgb() : match.watchOwner() != null ? match.watchOwner().rgb() : 0xB0E0FF;
-        DustParticleOptions dust = new DustParticleOptions(color, 1.2F);
+        int color = match.watchContested() ? 0xFF4040 : match.watchWorker() != null ? match.watchWorker().rgb() : match.watchOwner() != null ? match.watchOwner().rgb() : 0xB0E0FF;
+        DustParticleOptions dust = new DustParticleOptions(color, 1.3F);
+        double deckY = point.y + 7.2;
         for (int i = 0; i < 12; i++) {
             double angle = Math.PI * 2 * i / 12;
-            game.arena().sendParticles(dust, point.x + Math.cos(angle) * WATCH, point.y + 0.2, point.z + Math.sin(angle) * WATCH, 1, 0, 0, 0, 0);
+            game.arena().sendParticles(dust, point.x + Math.cos(angle) * 3.0, deckY, point.z + Math.sin(angle) * 3.0, 1, 0, 0, 0, 0);
         }
-        for (int i = 0; i < 6; i++) {
-            game.arena().sendParticles(dust, point.x, point.y + i, point.z, 1, 0, 0, 0, 0);
+        for (int i = 0; i < 5; i++) {
+            game.arena().sendParticles(dust, point.x, deckY + i, point.z, 1, 0, 0, 0, 0);
         }
     }
 }

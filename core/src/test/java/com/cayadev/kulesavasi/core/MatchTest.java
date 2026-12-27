@@ -208,7 +208,7 @@ class MatchTest {
         assertEquals(Phase.BATTLE, loaded.phase());
         assertFalse(loaded.player(blue1).alive());
         assertEquals(20, loaded.player(red1).kitChest()[0]);
-        assertEquals(Zone.area(TeamColor.RED), loaded.zoneAt(16, 41, 0));
+        assertEquals(Zone.area(TeamColor.RED), loaded.zoneAt(32, 41, 0));
         loaded.tick();
         assertTrue(loaded.drainEvents().isEmpty());
         assertTrue(loaded.respawn(blue1));

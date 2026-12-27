@@ -11,9 +11,30 @@ public final class Roster {
 
     public static Roster withDefaults() {
         Roster roster = new Roster();
-        roster.create("Kırmızı", TeamColor.RED);
-        roster.create("Mavi", TeamColor.BLUE);
+        roster.ensureTeams(2);
         return roster;
+    }
+
+    /** En az count (2..8) farklı renkte takım olmasını sağlar; eksik renkleri sırayla açar. */
+    public int ensureTeams(int count) {
+        int target = Math.clamp(count, 2, TeamColor.values().length);
+        int added = 0;
+        for (TeamColor color : TeamColor.values()) {
+            if (teams.size() >= target) {
+                break;
+            }
+            if (byColor(color) == null) {
+                String name = color.defaultName();
+                int suffix = 2;
+                while (byName(name) != null) {
+                    name = color.defaultName() + " " + suffix++;
+                }
+                if (create(name, color) != null) {
+                    added++;
+                }
+            }
+        }
+        return added;
     }
 
     public List<Team> teams() {

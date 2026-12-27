@@ -58,7 +58,7 @@ public final class Rules {
     /** Takım başına rauntta büyük TNT ve ateş TNT'si; fazlası atölyeden. */
     public int bigBlasts = 4;
     public int fireBlasts = 8;
-    public boolean breacher = false;
+    public boolean breacher = true;
 
     public boolean guns = true;
     public int clipsStart = 2;

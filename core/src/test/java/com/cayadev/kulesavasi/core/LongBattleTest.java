@@ -321,7 +321,7 @@ class LongBattleTest {
             match.holdIdle(Set.of(RED));
         }
         match.holdIdle(Set.of(RED, BLUE));
-        assertEquals(0, match.idleTicks());
+        assertEquals(500, match.idleTicks());
         for (int i = 0; i <= 600; i++) {
             match.holdIdle(Set.of(RED));
         }

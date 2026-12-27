@@ -41,6 +41,7 @@ public final class Match {
     private boolean idleOpen;
     private TeamColor idleHolder;
     private int idleTicks;
+    private boolean idleContested;
     private List<Relic> relics = new ArrayList<>();
     private Phase phase = Phase.LOBBY;
     private int timer;
@@ -54,6 +55,8 @@ public final class Match {
     private int nextVote = 1;
     /** Rakiplerin kabul ettiği yasak eşyalar; yalnız bu maçta geçerlidir. */
     private Set<String> askedItems = new TreeSet<>();
+    /** Oylamayla bu maçta yasaklanan eşyalar. */
+    private Set<String> voteBannedItems = new TreeSet<>();
     /** Tuzak başarıları: "kuran: parçalar" ve sayısı. */
     private int rackTimer;
     private List<Truce> truces = new ArrayList<>();
@@ -63,6 +66,7 @@ public final class Match {
     private TeamColor watchOwner;
     private TeamColor watchWorker;
     private int watchWork;
+    private boolean watchContested;
     private int watchTimer;
     private Map<String, Integer> trapScores = new java.util.TreeMap<>();
     /** Takımların hazır dediği andaki tuzak çekirdekleri; tamirde tek düğmeyle yeniden kurulur. */
@@ -95,6 +99,29 @@ public final class Match {
 
     public Set<String> askedItems() {
         return askedItems;
+    }
+
+    public Set<String> voteBannedItems() {
+        if (voteBannedItems == null) {
+            voteBannedItems = new TreeSet<>();
+        }
+        return voteBannedItems;
+    }
+
+    public void allowVotedItem(String item) {
+        askedItems.add(item);
+        voteBannedItems().remove(item);
+    }
+
+    public void banVotedItem(String item) {
+        voteBannedItems().add(item);
+        askedItems.remove(item);
+    }
+
+    public boolean removeVotedItem(String item) {
+        boolean a = askedItems.remove(item);
+        boolean b = voteBannedItems().remove(item);
+        return a || b;
     }
 
     /** Uzun silah seçimi. Takımda bir nişancı olur; yer doluysa false. */
@@ -336,24 +363,50 @@ public final class Match {
         return watchWork;
     }
 
-    /** Noktada duran takımlar; tek başına yeterince duran takım ele geçirir. */
+    public boolean watchContested() {
+        return watchContested;
+    }
+
+    /** Gözetleme kulesindeki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme. */
     public void holdWatch(Set<TeamColor> present) {
         if (!rules.watch || phase != Phase.BATTLE || paused) {
             return;
         }
-        TeamColor only = present.size() == 1 ? present.iterator().next() : null;
-        if (only == null || only == watchOwner || only != watchWorker) {
-            watchWorker = only == watchOwner ? null : only;
-            watchWork = 0;
+        if (present.size() >= 2) {
+            watchContested = true;
             return;
         }
-        if (++watchWork >= rules.watchHold) {
-            watchOwner = only;
+        watchContested = false;
+        if (present.isEmpty()) {
+            return;
+        }
+        TeamColor only = present.iterator().next();
+        if (watchWorker == null || watchWork <= 0) {
+            if (only == watchOwner) {
+                watchWorker = null;
+                watchWork = 0;
+                return;
+            }
+            watchWorker = only;
+            watchWork = 1;
+        } else if (watchWorker == only) {
+            watchWork++;
+        } else {
+            watchWork--;
+            if (watchWork <= 0) {
+                watchWork = 0;
+                watchWorker = only == watchOwner ? null : only;
+            }
+            return;
+        }
+        if (watchWorker != null && watchWork >= rules.watchHold) {
+            watchOwner = watchWorker;
             watchWorker = null;
             watchWork = 0;
+            watchContested = false;
             watchTimer = 0;
-            events().add(new MatchEvent.WatchTaken(only));
-            events().add(new MatchEvent.WatchReveal(only));
+            events().add(new MatchEvent.WatchTaken(watchOwner));
+            events().add(new MatchEvent.WatchReveal(watchOwner));
         }
     }
 
@@ -451,6 +504,10 @@ public final class Match {
 
     public int idleTicks() {
         return idleTicks;
+    }
+
+    public boolean idleContested() {
+        return idleContested;
     }
 
     public Phase phase() {
@@ -1378,23 +1435,43 @@ public final class Match {
 
     // --- Hareket hedefi ve son direniş
 
-    /** Hedefin üstünde duran takımlar. Tek başına tutan takım ödülü alır. */
+    /** Hedef karakolundaki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme. */
     public void holdIdle(Set<TeamColor> standing) {
         if (!idleOpen || phase != Phase.BATTLE) {
             return;
         }
-        TeamColor only = standing.size() == 1 ? standing.iterator().next() : null;
-        if (only == null || only != idleHolder) {
-            idleHolder = only;
-            idleTicks = 0;
+        if (standing.size() >= 2) {
+            idleContested = true;
             return;
         }
-        if (++idleTicks >= rules.idleHold) {
+        idleContested = false;
+        if (standing.isEmpty()) {
+            return;
+        }
+        TeamColor only = standing.iterator().next();
+        if (idleHolder == null || idleTicks <= 0) {
+            idleHolder = only;
+            idleTicks = 1;
+        } else if (idleHolder == only) {
+            idleTicks++;
+        } else {
+            idleTicks--;
+            if (idleTicks <= 0) {
+                idleTicks = 0;
+                idleHolder = only;
+            }
+            return;
+        }
+        if (idleTicks >= rules.idleHold) {
+            TeamColor winner = idleHolder;
             idleOpen = false;
+            idleHolder = null;
+            idleTicks = 0;
+            idleContested = false;
             lastHurt = clock;
             events().add(new MatchEvent.IdleObjective(false));
-            gain(only, rules.idleReward, MatchEvent.Gain.IDLE);
-            members(only).forEach(player -> player.addClips(1));
+            gain(winner, rules.idleReward, MatchEvent.Gain.IDLE);
+            members(winner).forEach(player -> player.addClips(1));
         }
     }
 

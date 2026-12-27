@@ -27,9 +27,9 @@ public record ArenaSettings(int teams, int length, int width, int strip, int buf
 
     public static ArenaSettings defaults(int teams) {
         if (teams > 4) {
-            return new ArenaSettings(teams, MANY, MANY, 15, 3, 64, 96, 90, 100, GROUND_Y);
+            return new ArenaSettings(teams, MANY, MANY, 31, 3, 64, 96, 90, 100, GROUND_Y);
         }
-        return new ArenaSettings(teams, 51, 83, 15, 3, 64, 96, 90, 100, GROUND_Y);
+        return new ArenaSettings(teams, 51, 83, 31, 3, 64, 96, 90, 100, GROUND_Y);
     }
 
     public static ArenaSettings small(int teams) {

@@ -5,6 +5,7 @@ public record Zone(ZoneType type, TeamColor owner) {
     public static final Zone NONE = new Zone(ZoneType.NONE, null);
     public static final Zone STRIP = new Zone(ZoneType.STRIP, null);
     public static final Zone STRIP_UNDERGROUND = new Zone(ZoneType.STRIP_UNDERGROUND, null);
+    public static final Zone CENTER_LINE = new Zone(ZoneType.CENTER_LINE, null);
     public static final Zone MIDDLE_WALL = new Zone(ZoneType.MIDDLE_WALL, null);
     public static final Zone OUTER_WALL = new Zone(ZoneType.OUTER_WALL, null);
     public static final Zone ABOVE = new Zone(ZoneType.ABOVE, null);

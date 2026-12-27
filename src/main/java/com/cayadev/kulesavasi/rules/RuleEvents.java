@@ -1,6 +1,7 @@
 package com.cayadev.kulesavasi.rules;
 
 import com.cayadev.kulesavasi.core.ActionType;
+import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.Actor;
 import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.Reason;
@@ -98,6 +99,16 @@ public final class RuleEvents {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer sp && WorldGuard.isArena(sp.level())
+                && sp.level().getBlockState(event.getPos()).is(com.cayadev.kulesavasi.block.ModBlocks.CRATE.get())) {
+            GameService g = GameService.get();
+            if (g != null && g.match() != null && g.match().phase() == Phase.BATTLE) {
+                g.war().supplies().holdCrate(sp, event.getPos());
+                event.setCanceled(true);
+                event.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+                return;
+            }
+        }
         if (!(event.getEntity() instanceof ServerPlayer player) || !WorldGuard.guarded(player.level())) {
             return;
         }
@@ -110,9 +121,12 @@ public final class RuleEvents {
             return;
         }
         Reason touch = WorldGuard.check(level, pos, actor, ActionType.INTERACT);
-        Reason use = WorldGuard.check(level, pos, actor, ActionType.ITEM_ON_BLOCK);
         BlockState state = level.getBlockState(pos);
         boolean holding = !event.getItemStack().isEmpty();
+        boolean placingBlock = holding && event.getItemStack().getItem() instanceof BlockItem;
+        // #28: Dış duvar/zemin/orta çizgi gibi bloğun iç yüzüne tıklayıp yanına blok koyarken hedef konum (beside) denetlenir!
+        BlockPos targetPos = (placingBlock && event.getFace() != null && !state.canBeReplaced()) ? pos.relative(event.getFace()) : pos;
+        Reason use = WorldGuard.check(level, targetPos, actor, placingBlock ? ActionType.PLACE : ActionType.ITEM_ON_BLOCK);
         // Bu bloklar eldeki eşyayla başka bloğa döner; dokunmak değil, müdahaledir.
         boolean altered = state.getBlock() instanceof TntBlock || state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CakeBlock;
         if (!touch.allowed() || altered && !use.allowed()) {
@@ -120,7 +134,7 @@ public final class RuleEvents {
         }
         if (holding && use.allowed() && event.getFace() != null) {
             BlockPos beside = pos.relative(event.getFace());
-            if (!state.canBeReplaced()) {
+            if (!placingBlock && !state.canBeReplaced()) {
                 use = WorldGuard.check(level, beside, actor, ActionType.ITEM_ON_BLOCK);
             }
             if (use.allowed() && event.getItemStack().getItem() instanceof BlockItem item) {
@@ -227,7 +241,7 @@ public final class RuleEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             com.cayadev.kulesavasi.war.CoverItem.shatter(level, event.getAffectedBlocks());
         }
-        event.getAffectedEntities().removeIf(entity -> !(entity instanceof ServerPlayer) && !(entity instanceof com.cayadev.kulesavasi.clone.CloneEntity) && !allowed(event.getLevel(), entity.blockPosition(), actor));
+        event.getAffectedEntities().removeIf(entity -> !(entity instanceof ServerPlayer) && !(entity instanceof com.cayadev.kulesavasi.clone.CloneEntity) && !(entity instanceof PrimedTnt) && !allowed(event.getLevel(), entity.blockPosition(), actor));
     }
 
     /** Sahibi baştan yazılır: atan oyuncu, yoksa çalıştıran düzeneğin takımı. */

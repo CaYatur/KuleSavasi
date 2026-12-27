@@ -167,9 +167,21 @@ public final class KuleCommand {
                                 .then(number("no").executes(run((context, game) -> vote(context, game, true, IntegerArgumentType.getInteger(context, "no"))))))
                         .then(literal("hayir").executes(run((context, game) -> vote(context, game, false, 0)))
                                 .then(number("no").executes(run((context, game) -> vote(context, game, false, IntegerArgumentType.getInteger(context, "no")))))))
-                .then(literal("sor").then(Commands.argument("esya", IdentifierArgument.id())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
-                        .executes(run(KuleCommand::ask))))
+                .then(literal("sor")
+                        .then(literal("izin").then(Commands.argument("esya", IdentifierArgument.id())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
+                                .executes(run(KuleCommand::ask))))
+                        .then(literal("yasakla").then(Commands.argument("esya", IdentifierArgument.id())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
+                                .executes(run(KuleCommand::askBan))))
+                        .then(literal("el")
+                                .then(literal("izin").executes(run((context, game) -> askHand(context, game, false))))
+                                .then(literal("yasakla").executes(run((context, game) -> askHand(context, game, true)))))
+                        .then(literal("kaldir").requires(ORGANIZER).then(Commands.argument("esya", IdentifierArgument.id())
+                                .executes(run(KuleCommand::removeVoted))))
+                        .then(Commands.argument("esya", IdentifierArgument.id())
+                                .suggests((context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder))
+                                .executes(run(KuleCommand::ask))))
                 .then(literal("kontrol").executes(run(KuleCommand::control)))
                 .then(bans())
                 .then(com.cayadev.kulesavasi.trap.TrapCommand.build())
@@ -289,6 +301,57 @@ public final class KuleCommand {
             return fail(context, "kulesavasi.error.not_banned");
         }
         return game.openVote(Vote.Kind.ITEM, state.team(), item) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+    }
+
+    /** Serbest bir eşyayı oylamayla yasaklamayı önerir (#29). */
+    private static int askBan(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        PlayerState state = self(context, game);
+        net.minecraft.resources.Identifier id = IdentifierArgument.getId(context, "esya");
+        String item = id.toString();
+        if (state == null || !game.match().phase().running()) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        if (!BuiltInRegistries.ITEM.containsKey(id) || Bans.banned(game.match(), item)) {
+            return fail(context, "kulesavasi.error.already_banned");
+        }
+        return game.openVote(Vote.Kind.BAN_ITEM, state.team(), item) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+    }
+
+    /** Eldeki eşya için oylamayla izin veya yasak önerir (#29). */
+    private static int askHand(CommandContext<CommandSourceStack> context, GameService game, boolean ban) throws CommandSyntaxException {
+        ServerPlayer player = context.getSource().getPlayerOrException();
+        PlayerState state = self(context, game);
+        if (state == null || !game.match().phase().running()) {
+            return fail(context, "kulesavasi.error.phase");
+        }
+        if (player.getMainHandItem().isEmpty()) {
+            return fail(context, "kulesavasi.error.empty_hand");
+        }
+        String item = Bans.name(player.getMainHandItem().getItem());
+        if (ban) {
+            if (Bans.banned(game.match(), item)) {
+                return fail(context, "kulesavasi.error.already_banned");
+            }
+            return game.openVote(Vote.Kind.BAN_ITEM, state.team(), item) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+        }
+        if (!Bans.banned(game.match(), item)) {
+            return fail(context, "kulesavasi.error.not_banned");
+        }
+        return game.openVote(Vote.Kind.ITEM, state.team(), item) == null ? fail(context, "kulesavasi.error.vote_open") : 1;
+    }
+
+    /** Kurucu: sorarak izin verilen veya yasaklanan bir eşyayı listeden kaldırır (#29). */
+    private static int removeVoted(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        if (game.match() == null) {
+            return fail(context, "kulesavasi.error.no_arena");
+        }
+        String item = IdentifierArgument.getId(context, "esya").toString();
+        if (!game.match().removeVotedItem(item)) {
+            return fail(context, "kulesavasi.error.not_in_list");
+        }
+        game.markDirty();
+        game.broadcast(Component.translatable("kulesavasi.vote.item_removed", GameService.itemName(item)).withStyle(ChatFormatting.YELLOW));
+        return 1;
     }
 
     private static int control(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {

@@ -26,8 +26,7 @@ public final class RuleEngine {
     }
 
     /**
-     * Arena dışında, iki köşeyle tanıtılmış bölgelerdeki karar. Eski eklentinin kurallarıdır:
-     * bölgede ve tamponunda yalnız sahibi koyar ve kırar, sandık ve kapı herkese açıktır.
+     * Arena dışında, iki köşeyle tanıtılmış bölgelerdeki karar.
      */
     public static Reason checkRegion(Actor actor, ActionType action, Zone zone) {
         if (zone.type() == ZoneType.NONE || actor.editor()) {
@@ -50,7 +49,7 @@ public final class RuleEngine {
             case OUTSIDE, NONE -> Reason.OUTSIDE_ARENA;
             case OUTER_WALL -> Reason.OUTER_WALL;
             case ABOVE -> Reason.TOO_HIGH;
-            case FLOOR -> Reason.ARENA_FLOOR;
+            case FLOOR, CENTER_LINE -> Reason.ARENA_FLOOR;
             case MIDDLE_WALL -> Reason.MIDDLE_WALL;
             default -> Reason.ALLOWED;
         };
@@ -118,13 +117,29 @@ public final class RuleEngine {
         return zone.type() == ZoneType.BUFFER ? Reason.ENEMY_BUFFER : Reason.ENEMY_AREA;
     }
 
-    /** Oyuncu bu blokta durabilir mi. Durmaması gerekiyorsa son geçerli yerine alınır. */
+    /**
+     * Oyuncu bu blokta durabilir mi.
+     *
+     * <p>0.8.0: Oyuncular arena sınırlarının dışına rahatça çıkıp yürüyebilir (blok koyma/kırma yasağı ve
+     * yapımda rakip parça gizleme {@code Veil} korunur). Yalnız boşluğa düşme, yapımda uçuş tavanı üstü ve
+     * yapımda doğrudan rakip takım alanının içi engellenir.
+     */
     public static boolean mayStand(Phase phase, ArenaLayout layout, TeamColor team, int x, int y, int z) {
-        if (phase.confined()) {
-            int slot = layout.slotOf(team);
-            return slot >= 0 && layout.area(slot).containsColumn(x, z)
-                    && y >= layout.bottomY() - 1 && y <= layout.flightTopY();
+        if (y < layout.bottomY() - 1) {
+            return false;
         }
-        return layout.inner().containsColumn(x, z) && y >= layout.bottomY() - 1;
+        if (phase.confined()) {
+            if (y > layout.flightTopY()) {
+                return false;
+            }
+            Zone zone = layout.zoneAt(x, Math.min(y, layout.groundY() + 1), z, false);
+            return zone.type() != ZoneType.TEAM_AREA || zone.ownedBy(team);
+        }
+        return true;
+    }
+
+    /** Aktif maç sürerken maç oyuncusunun elle oyun modu değiştirmesi (F3+F4 / F3+N / /gamemode) kilitli mi. */
+    public static boolean isGameModeLocked(Phase phase, boolean inMatch) {
+        return inMatch && phase != null && phase.running();
     }
 }
