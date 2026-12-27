@@ -13,7 +13,7 @@ public enum Good {
     SMOKE_TNT(Shelf.AMMO, 5, false, "kulesavasi:smoke_tnt"),
     FIRE_TNT(Shelf.AMMO, 6, false, "kulesavasi:fire_tnt"),
     BIG_TNT(Shelf.AMMO, 12, false, "kulesavasi:big_tnt"),
-    BREACH_TNT(Shelf.AMMO, 9, false, "kulesavasi:breach_tnt"),
+    BREACH_TNT(Shelf.AMMO, 150, false, "kulesavasi:breach_tnt"),
 
     APPLES(Shelf.SUPPORT, 6, false, "minecraft:golden_apple"),
     COVER(Shelf.SUPPORT, 5, false, "kulesavasi:pop_cover"),

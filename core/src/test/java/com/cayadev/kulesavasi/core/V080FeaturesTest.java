@@ -105,6 +105,7 @@ final class V080FeaturesTest {
             assertTrue(team.useBlast(Blast.BIG, new Rules()));
         }
         assertEquals(Good.Shelf.AMMO, Good.BREACH_TNT.shelf());
+        assertEquals(150, Good.BREACH_TNT.price());
         assertTrue(new Rules().breacher);
         assertTrue(Blast.PUSH.knockback(3, 0, 0, 11, 2.0)[0] > Blast.BIG.knockback(3, 0, 0, 8.5, 1.0)[0]);
     }
