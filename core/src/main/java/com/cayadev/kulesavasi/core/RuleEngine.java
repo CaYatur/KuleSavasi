@@ -163,9 +163,9 @@ public final class RuleEngine {
         return phase == Phase.BUILD && round > 1;
     }
 
-    /** Oyuncu arena haritası dışında (OUTSIDE) veya arena tabanının altında mı? */
+    /** Oyuncu arena haritası dışında (OUTSIDE) mı? */
     public static boolean isOutsideMap(ArenaLayout layout, int x, int y, int z) {
-        return layout.zoneAt(x, y, z, false).type() == ZoneType.OUTSIDE || y < layout.bottomY();
+        return layout.zoneAt(x, y, z, false).type() == ZoneType.OUTSIDE;
     }
 
     /**

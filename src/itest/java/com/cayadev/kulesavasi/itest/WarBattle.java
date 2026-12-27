@@ -489,7 +489,7 @@ final class WarBattle {
         for (int i = 0; i < 160 && d.get(() -> !clones(k1).isEmpty()); i++) {
             d.run(() -> {
                 m1.player.lookAt(EntityAnchorArgument.Anchor.EYES, clone(k1).getBoundingBox().getCenter());
-                m1.player.getMainHandItem().getItem().use(a(), m1.player, InteractionHand.MAIN_HAND);
+                game().guns().shoot(m1.player);
             });
             d.ticks(1);
         }

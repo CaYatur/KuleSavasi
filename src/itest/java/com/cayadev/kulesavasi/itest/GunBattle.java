@@ -65,7 +65,7 @@ final class GunBattle {
     }
 
     private void fire(Bot bot) {
-        bot.player.getMainHandItem().getItem().use(bot.player.level(), bot.player, InteractionHand.MAIN_HAND);
+        com.cayadev.kulesavasi.game.GameService.get().guns().shoot(bot.player);
     }
 
     /** Kalkan kırılana kadar basılı tutar; geçen tick sayısını döner. */
