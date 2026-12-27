@@ -82,7 +82,6 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerParticles);
         NeoForge.EVENT_BUS.register(KuleClient.class);
         NeoForge.EVENT_BUS.register(ScreenEffects.class);
-        NeoForge.EVENT_BUS.register(GunHud.class);
         NeoForge.EVENT_BUS.register(GunAnimator.class);
         NeoForge.EVENT_BUS.register(SmokeFog.class);
         NeoForge.EVENT_BUS.register(RepairHud.class);
