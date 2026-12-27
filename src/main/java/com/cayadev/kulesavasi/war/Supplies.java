@@ -210,9 +210,13 @@ public final class Supplies {
 
     // --- Güney yan kanattaki Gözetleme Kulesi (tug-of-war + çekişmeli)
 
-    private void watch(Match match) {
+    public static Vec3 watchPoint(Match match) {
         int[] wc = match.layout().watchCenter();
-        Vec3 point = new Vec3(wc[0] + 0.5, wc[1], wc[2] + 0.5);
+        return new Vec3(wc[0] + 0.5, wc[1], wc[2] + 0.5);
+    }
+
+    private void watch(Match match) {
+        Vec3 point = watchPoint(match);
         Set<TeamColor> present = EnumSet.noneOf(TeamColor.class);
         List<ServerPlayer> inside = new java.util.ArrayList<>();
         for (PlayerState state : match.players()) {

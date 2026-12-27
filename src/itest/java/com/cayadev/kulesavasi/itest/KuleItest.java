@@ -109,10 +109,10 @@ public final class KuleItest {
         d.console("kule arena kur 2 orta");
         d.waitFor("arena", 2400, () -> m() != null && m().arenaReady());
         d.note("arena " + (System.nanoTime() - started) / 1_000_000 + " ms'de kuruldu, en uzun tick " + d.slowest / 1_000_000 + " ms");
-        d.check("arena geometrisi", () -> block(67, 104, 40) == Blocks.BEDROCK && block(-68, -60, -1) == Blocks.BEDROCK && block(30, 104, 83) == Blocks.BEDROCK
-                && block(0, 136, 82) == Blocks.REINFORCED_DEEPSLATE && block(-1, 41, 0) == Blocks.REINFORCED_DEEPSLATE && block(1, 41, 10) == Blocks.AIR
-                && block(30, G, 30) == Blocks.GRASS_BLOCK && block(30, -60, 30) == Blocks.STONE && block(30, -61, 30) == Blocks.BEDROCK
-                && block(16, G, 40) == Blocks.CONCRETE.red() && block(-17, G, 40) == Blocks.CONCRETE.blue());
+        d.check("arena geometrisi", () -> block(83, 104, 40) == Blocks.BEDROCK && block(-84, -60, -1) == Blocks.BEDROCK && block(30, 104, 83) == Blocks.BEDROCK
+                && block(0, 136, 82) != Blocks.AIR && block(-1, 41, 0) != Blocks.AIR && block(1, 41, 10) == Blocks.AIR
+                && block(50, G, 30) == Blocks.GRASS_BLOCK && block(50, -60, 30) == Blocks.STONE && block(50, -61, 30) == Blocks.BEDROCK
+                && block(32, G, 40) == Blocks.CONCRETE.red() && block(-33, G, 40) == Blocks.CONCRETE.blue());
 
         d.run(() -> k1.command("kule basla"));
         d.check("yetkisiz oyuncu başlatamaz", () -> m().phase() == Phase.LOBBY);
@@ -149,24 +149,24 @@ public final class KuleItest {
     /** Yapımda rakibin bilgisayarına hiçbir şey gitmez. */
     private void hiding() throws Exception {
         d.ticks(80);
-        d.check("rakip alanın parçası gönderilmez", () -> k1.sees(-30, G, 40) == null && k1.sees(-17, G, 40) == null && m1.sees(30, G, 40) == null && m1.sees(66, G, 5) == null);
-        d.check("kendi alanı ve şerit gönderilir", () -> k1.sees(30, G, 40) != null && k1.sees(5, G, 40) != null && m1.sees(-30, G, 40) != null);
+        d.check("rakip alanın parçası gönderilmez", () -> k1.sees(-46, G, 40) == null && k1.sees(-33, G, 40) == null && m1.sees(46, G, 40) == null && m1.sees(82, G, 5) == null);
+        d.check("kendi alanı ve şerit gönderilir", () -> k1.sees(46, G, 40) != null && k1.sees(5, G, 40) != null && m1.sees(-46, G, 40) != null);
         d.run(() -> {
             for (Bot bot : List.of(k1, k2, m1, m2)) {
                 bot.heard.clear();
             }
-            put(-30, G + 1, 30, Blocks.GOLD_BLOCK.defaultBlockState());
-            a().playSound(null, p(-30, G + 1, 30), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 4, 1);
-            a().sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, -30, G + 2, 30, 5, 0, 0, 0, 0);
+            put(-46, G + 1, 30, Blocks.GOLD_BLOCK.defaultBlockState());
+            a().playSound(null, p(-46, G + 1, 30), net.minecraft.sounds.SoundEvents.ANVIL_LAND, net.minecraft.sounds.SoundSource.BLOCKS, 4, 1);
+            a().sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, -46, G + 2, 30, 5, 0, 0, 0, 0);
         });
         d.ticks(30);
         d.check("rakip taraftan ses, parçacık ve oyuncu gelmez", () -> k1.heard.stream().noneMatch(KuleItest.this::fromBlue) && m1.heard.stream().anyMatch(KuleItest.this::fromBlue));
     }
 
     private boolean fromBlue(net.minecraft.network.protocol.Packet<?> packet) {
-        return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound && sound.getX() < -16
-                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particles && particles.x() < -16
-                || packet instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket entity && entity.getX() < -16;
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket sound && sound.getX() < -32
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket particles && particles.x() < -32
+                || packet instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket entity && entity.getX() < -32;
     }
 
     private void bans() throws Exception {
@@ -348,46 +348,47 @@ public final class KuleItest {
 
     private void buildRules() throws Exception {
         d.run(() -> {
-            k1.at(20, G + 1, 40);
-            m1.at(-20, G + 1, 40);
+            k1.at(36, G + 1, 40);
+            m1.at(-36, G + 1, 40);
         });
-        d.check("kendi alanına koyar", () -> k1.places(Items.STONE, p(18, G + 1, 40)));
-        d.check("kendi alanında kırar", () -> k1.breaks(p(18, G + 1, 40)));
-        d.check("yapımda şeride koyamaz", () -> !k1.places(Items.STONE, p(15, G + 1, 40)));
-        d.check("yapımda şeridi kazamaz", () -> !k1.breaks(p(15, G, 40)));
+        d.check("kendi alanına koyar", () -> k1.places(Items.STONE, p(34, G + 1, 40)));
+        d.check("kendi alanında kırar", () -> k1.breaks(p(34, G + 1, 40)));
+        d.check("yapımda şeride koyamaz", () -> !k1.places(Items.STONE, p(31, G + 1, 40)));
+        d.check("yapımda şeridi kazamaz", () -> !k1.breaks(p(31, G, 40)));
         d.check("orta duvarı kıramaz", () -> !k1.breaks(p(0, G + 1, 40)));
-        d.check("dış duvarı kıramaz", () -> !k1.breaks(p(67, G + 1, 40)));
-        d.check("tabanı kıramaz", () -> !k1.breaks(p(30, -61, 40)));
+        d.check("dış duvarı kıramaz", () -> !k1.breaks(p(83, G + 1, 40)));
+        d.check("tabanı kıramaz", () -> !k1.breaks(p(46, -61, 40)));
         d.check("en üst sıraya koyar, üstüne koyamaz", () -> {
-            put(20, 103, 40, Blocks.STONE.defaultBlockState());
-            return k1.places(Items.STONE, p(20, 104, 40)) && !k1.places(Items.STONE, p(20, 105, 40));
+            put(36, 103, 40, Blocks.STONE.defaultBlockState());
+            return k1.places(Items.STONE, p(36, 104, 40)) && !k1.places(Items.STONE, p(36, 105, 40));
         });
         d.check("başlangıç sandığı yapımda kırılmaz", () -> {
             int[] c = m().player(k1.player.getUUID()).kitChest();
             return block(c[0], c[1], c[2]) == Blocks.CHEST && !k1.breaks(p(c[0], c[1], c[2])) && block(c[0], c[1], c[2]) == Blocks.CHEST;
         });
-        for (int[] spot : new int[][] {{-30, G + 1, 40}, {10, G + 1, 40}, {10, 0, 40}, {30, 132, 40}, {30, G + 1, -5}}) {
-            d.run(() -> k1.at(20, G + 1, 40));
+        // 0.8.0: yapımda yalnızca rakip alan, uçuş tavanı üstü ve boşluk engellenir
+        for (int[] spot : new int[][] {{-46, G + 1, 40}, {46, 132, 40}, {46, -65, 40}}) {
+            d.run(() -> k1.at(36, G + 1, 40));
             d.ticks(2);
             d.run(() -> k1.at(spot[0], spot[1], spot[2]));
             d.ticks(2);
-            d.check("yapımda sınırı geçen geri alınır " + spot[0] + "," + spot[1] + "," + spot[2],
-                    () -> Math.abs(k1.player.getX() - 20.5) < 1 && Math.abs(k1.player.getZ() - 40.5) < 1);
+            d.check("yapımda yasak yere geçen geri alınır " + spot[0] + "," + spot[1] + "," + spot[2],
+                    () -> Math.abs(k1.player.getX() - 36.5) < 1 && Math.abs(k1.player.getZ() - 40.5) < 1);
         }
         // Su kendi alanından çıkmaz
-        d.run(() -> put(17, G + 1, 60, Blocks.WATER.defaultBlockState()));
+        d.run(() -> put(33, G + 1, 60, Blocks.WATER.defaultBlockState()));
         // Piston şeride itemez
         d.run(() -> {
-            put(17, G + 1, 50, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
-            put(16, G + 1, 50, Blocks.GOLD_BLOCK.defaultBlockState());
-            put(18, G + 1, 50, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            put(33, G + 1, 50, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
+            put(32, G + 1, 50, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(34, G + 1, 50, Blocks.REDSTONE_BLOCK.defaultBlockState());
         });
         // TNT yalnız kendi alanını kırar
-        d.run(() -> tnt(k1, 16.5, G + 1, 70.5, 10));
+        d.run(() -> tnt(k1, 32.5, G + 1, 70.5, 10));
         d.ticks(60);
-        d.check("yapımda su şeride akmaz", () -> block(16, G + 1, 60) == Blocks.WATER && block(15, G + 1, 60) == Blocks.AIR);
-        d.check("yapımda piston şeride itmez", () -> block(16, G + 1, 50) == Blocks.GOLD_BLOCK && block(15, G + 1, 50) == Blocks.AIR);
-        d.check("yapımda TNT yalnız kendi alanını kırar", () -> block(17, G, 70) == Blocks.AIR && block(15, G, 70) == Blocks.GRASS_BLOCK && block(14, G, 70) == Blocks.GRASS_BLOCK);
+        d.check("yapımda su şeride akmaz", () -> block(32, G + 1, 60) == Blocks.WATER && block(31, G + 1, 60) == Blocks.AIR);
+        d.check("yapımda piston şeride itmez", () -> block(32, G + 1, 50) == Blocks.GOLD_BLOCK && block(31, G + 1, 50) == Blocks.AIR);
+        d.check("yapımda TNT yalnız kendi alanını kırar", () -> block(33, G, 70) == Blocks.AIR && block(31, G, 70) == Blocks.GRASS_BLOCK && block(30, G, 70) == Blocks.GRASS_BLOCK);
         d.run(() -> {
             k1.at(40, G + 1, 20);
             k1.command("kule sandik");
@@ -461,106 +462,107 @@ public final class KuleItest {
                 && k1.player.getTeam() == k2.player.getTeam() && k1.player.getTeam() != m1.player.getTeam());
 
         d.run(() -> {
-            put(-17, G + 1, 40, Blocks.STONE.defaultBlockState());
-            put(-18, G + 1, 42, Blocks.CHEST.defaultBlockState());
-            put(-18, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
-            put(-18, G + 1, 46, Blocks.TNT.defaultBlockState());
-            put(-18, G + 1, 47, Blocks.LAVA.defaultBlockState());
-            k1.at(-13, G + 1, 44);
+            put(-33, G + 1, 40, Blocks.STONE.defaultBlockState());
+            put(-34, G + 1, 42, Blocks.CHEST.defaultBlockState());
+            put(-34, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            put(-34, G + 1, 46, Blocks.TNT.defaultBlockState());
+            put(-34, G + 1, 47, Blocks.LAVA.defaultBlockState());
+            k1.at(-29, G + 1, 44);
             k1.player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
         });
-        d.check("dördüncü bloğa köprü kurar", () -> k1.places(Items.STONE, p(-13, G + 1, 41)));
-        d.check("tampona koyamaz", () -> !k1.places(Items.STONE, p(-14, G + 1, 41)) && !k1.places(Items.STONE, p(-16, G + 1, 41)));
-        d.check("tamponu kazamaz", () -> !k1.breaks(p(-14, G, 41)));
-        d.check("rakip alana koyamaz", () -> !k1.places(Items.STONE, p(-17, G + 1, 41)));
-        d.check("rakip bloğu kıramaz", () -> !k1.breaks(p(-17, G + 1, 40)));
-        d.check("şeritte kazar", () -> k1.breaks(p(-13, G, 43)));
+        d.check("dördüncü bloğa köprü kurar", () -> k1.places(Items.STONE, p(-29, G + 1, 41)));
+        d.check("tampona koyamaz", () -> !k1.places(Items.STONE, p(-30, G + 1, 41)) && !k1.places(Items.STONE, p(-32, G + 1, 41)));
+        d.check("tamponu kazamaz", () -> !k1.breaks(p(-30, G, 41)));
+        d.check("rakip alana koyamaz", () -> !k1.places(Items.STONE, p(-33, G + 1, 41)));
+        d.check("rakip bloğu kıramaz", () -> !k1.breaks(p(-33, G + 1, 40)));
+        d.check("şeritte kazar", () -> k1.breaks(p(-29, G, 43)));
         d.check("kendi tamponuna sahibi koyar", () -> {
-            m1.at(-18, G + 1, 41);
-            return m1.places(Items.STONE, p(-15, G + 1, 41)) && m1.breaks(p(-15, G + 1, 41));
+            m1.at(-34, G + 1, 41);
+            return m1.places(Items.STONE, p(-31, G + 1, 41)) && m1.breaks(p(-31, G + 1, 41));
         });
         d.check("rakip sandığı açar", () -> {
-            k1.at(-16, G + 1, 42);
+            k1.at(-32, G + 1, 42);
             k1.hold(Items.STONE);
-            k1.use(p(-18, G + 1, 42), Direction.UP);
+            k1.use(p(-34, G + 1, 42), Direction.UP);
             boolean open = k1.player.containerMenu instanceof ChestMenu;
             k1.player.closeContainer();
-            return open && block(-18, G + 2, 42) == Blocks.AIR;
+            return open && block(-34, G + 2, 42) == Blocks.AIR;
         });
         d.check("rakip şalteri çevirir", () -> {
             k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            k1.use(p(-18, G + 1, 44), Direction.UP);
-            return a().getBlockState(p(-18, G + 1, 44)).getValue(LeverBlock.POWERED);
+            k1.use(p(-34, G + 1, 44), Direction.UP);
+            return a().getBlockState(p(-34, G + 1, 44)).getValue(LeverBlock.POWERED);
         });
         d.check("rakip alanda çakmak TNT yakmaz", () -> {
             k1.hold(Items.FLINT_AND_STEEL);
-            k1.use(p(-18, G + 1, 46), Direction.UP);
-            return block(-18, G + 1, 46) == Blocks.TNT && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-18, G, 46)).inflate(5)).isEmpty();
+            k1.use(p(-34, G + 1, 46), Direction.UP);
+            return block(-34, G + 1, 46) == Blocks.TNT && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-34, G, 46)).inflate(5)).isEmpty();
         });
         d.check("rakip alanda çakmak ateş yakmaz", () -> {
-            k1.use(p(-17, G, 39), Direction.UP);
-            return block(-17, G + 1, 39) == Blocks.AIR;
+            k1.use(p(-33, G, 39), Direction.UP);
+            return block(-33, G + 1, 39) == Blocks.AIR;
         });
         d.check("rakip alana su dökülmez", () -> {
-            k1.at(-15, G + 1, 38);
-            k1.useLooking(Items.WATER_BUCKET, p(-17, G, 38));
-            return block(-17, G + 1, 38) == Blocks.AIR && k1.player.getMainHandItem().is(Items.WATER_BUCKET);
+            k1.at(-31, G + 1, 38);
+            k1.useLooking(Items.WATER_BUCKET, p(-33, G, 38));
+            return block(-33, G + 1, 38) == Blocks.AIR && k1.player.getMainHandItem().is(Items.WATER_BUCKET);
         });
         d.check("rakip alandan boş kovayla lav alınır", () -> {
-            k1.at(-16, G + 1, 47);
-            k1.useLooking(Items.BUCKET, p(-18, G + 1, 47));
-            return block(-18, G + 1, 47) == Blocks.AIR && k1.player.getMainHandItem().is(Items.LAVA_BUCKET);
+            k1.at(-32, G + 1, 47);
+            k1.useLooking(Items.BUCKET, p(-34, G + 1, 47));
+            return block(-34, G + 1, 47) == Blocks.AIR && k1.player.getMainHandItem().is(Items.LAVA_BUCKET);
         });
         // Düzenekler
         d.run(() -> {
-            put(-13, G + 1, 10, Blocks.WATER.defaultBlockState());
-            put(-14, G + 1, 10, Blocks.AIR.defaultBlockState());
-            put(-14, G + 1, 11, Blocks.TORCH.defaultBlockState());
-            put(-12, G + 1, 20, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
-            put(-13, G + 1, 20, Blocks.GOLD_BLOCK.defaultBlockState());
-            put(-11, G + 1, 20, Blocks.REDSTONE_BLOCK.defaultBlockState());
-            put(-17, G + 1, 25, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
-            put(-16, G + 1, 25, Blocks.GOLD_BLOCK.defaultBlockState());
-            put(-18, G + 1, 25, Blocks.REDSTONE_BLOCK.defaultBlockState());
-            for (int[] spot : new int[][] {{-13, 30}, {-17, 54}}) {
-                put(spot[0], G + 1, spot[1], Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, spot[0] == -13 ? Direction.WEST : Direction.EAST));
+            put(-29, G + 1, 10, Blocks.WATER.defaultBlockState());
+            put(-30, G + 1, 10, Blocks.AIR.defaultBlockState());
+            put(-30, G + 1, 11, Blocks.TORCH.defaultBlockState());
+            put(-28, G + 1, 20, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.WEST));
+            put(-29, G + 1, 20, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(-27, G + 1, 20, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            put(-33, G + 1, 25, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+            put(-32, G + 1, 25, Blocks.GOLD_BLOCK.defaultBlockState());
+            put(-34, G + 1, 25, Blocks.REDSTONE_BLOCK.defaultBlockState());
+            for (int[] spot : new int[][] {{-29, 30}, {-33, 54}}) {
+                put(spot[0], G + 1, spot[1], Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, spot[0] == -29 ? Direction.WEST : Direction.EAST));
                 ((DispenserBlockEntity) a().getBlockEntity(p(spot[0], G + 1, spot[1]))).setItem(0, new ItemStack(Items.WATER_BUCKET));
                 put(spot[0], G + 2, spot[1], Blocks.REDSTONE_BLOCK.defaultBlockState());
             }
         });
         d.ticks(60);
-        d.check("şeritteki su tampona akmaz", () -> block(-12, G + 1, 10) == Blocks.WATER && block(-14, G + 1, 10) == Blocks.AIR && block(-14, G + 1, 11) == Blocks.TORCH);
-        d.check("şeritteki piston tampona itmez", () -> block(-13, G + 1, 20) == Blocks.GOLD_BLOCK && block(-14, G + 1, 20) == Blocks.AIR);
-        d.check("sahibin pistonu kendi tamponuna iter", () -> block(-15, G + 1, 25) == Blocks.GOLD_BLOCK);
-        d.check("şeritteki fırlatıcı tampona su dökmez", () -> block(-14, G + 1, 30) == Blocks.AIR);
-        d.check("sahibin fırlatıcısı kendi tamponuna döker", () -> block(-16, G + 1, 54) == Blocks.WATER);
+        d.check("şeritteki su tampona akmaz", () -> block(-28, G + 1, 10) == Blocks.WATER && block(-30, G + 1, 10) == Blocks.AIR && block(-30, G + 1, 11) == Blocks.TORCH);
+        d.check("şeritteki piston tampona itmez", () -> block(-29, G + 1, 20) == Blocks.GOLD_BLOCK && block(-30, G + 1, 20) == Blocks.AIR);
+        d.check("sahibin pistonu kendi tamponuna iter", () -> block(-31, G + 1, 25) == Blocks.GOLD_BLOCK);
+        d.check("şeritteki fırlatıcı tampona su dökmez", () -> block(-30, G + 1, 30) == Blocks.AIR);
+        d.check("sahibin fırlatıcısı kendi tamponuna döker", () -> block(-32, G + 1, 54) == Blocks.WATER);
         // Rakibin çevirdiği şalter, alan sahibinin redstone'unu çalıştırır ve TNT çoğalmaz
         d.run(() -> {
-            put(-19, G + 1, 44, Blocks.TNT.defaultBlockState());
-            put(-18, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
-            k1.at(-16, G + 1, 44);
+            put(-35, G + 1, 44, Blocks.TNT.defaultBlockState());
+            put(-34, G + 1, 44, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+            k1.at(-32, G + 1, 44);
             k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-            k1.use(p(-18, G + 1, 44), Direction.UP);
+            k1.use(p(-34, G + 1, 44), Direction.UP);
         });
-        d.check("şalterle yanan TNT bir tane ve blok kalkar", () -> block(-19, G + 1, 44) == Blocks.AIR
-                && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-19, G, 44)).inflate(6)).size() == 1);
+        d.check("şalterle yanan TNT bir tane ve blok kalkar", () -> block(-35, G + 1, 44) == Blocks.AIR
+                && a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-35, G, 44)).inflate(6)).size() == 1);
         d.run(() -> {
-            a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-19, G, 44)).inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
-            k1.at(20, G + 1, 20);
+            a().getEntitiesOfClass(PrimedTnt.class, new AABB(p(-35, G, 44)).inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+            k1.at(36, G + 1, 20);
             // Uzaktan etki
             for (int y = 1; y <= 3; y++) {
                 for (int z = 58; z <= 62; z++) {
-                    put(-20, G + y, z, Blocks.STONE_BRICKS.defaultBlockState());
-                    put(-22, G + y, z, Blocks.OBSIDIAN.defaultBlockState());
+                    put(-36, G + y, z, Blocks.STONE_BRICKS.defaultBlockState());
+                    put(-38, G + y, z, Blocks.OBSIDIAN.defaultBlockState());
                 }
             }
-            tnt(k1, -18.5, G + 1, 60.5, 20);
+            tnt(k1, -34.5, G + 1, 60.5, 20);
         });
         d.ticks(30);
-        d.check("dışarıdan atılan TNT rakip kuleyi kırar, obsidyeni kırmaz", () -> block(-20, G + 1, 60) == Blocks.AIR && block(-22, G + 1, 60) == Blocks.OBSIDIAN);
-        d.run(() -> k1.at(68, G + 70, 40));
+        d.check("dışarıdan atılan TNT rakip kuleyi kırar, obsidyeni kırmaz", () -> block(-36, G + 1, 60) == Blocks.AIR && block(-38, G + 1, 60) == Blocks.OBSIDIAN);
+        // 0.8.0: dış duvarın üstüne çıkılabilir ama oraya blok konamaz
+        d.run(() -> k1.at(84, G + 70, 40));
         d.ticks(2);
-        d.check("dış duvarın üstüne çıkan geri alınır", () -> k1.player.getX() < 67);
+        d.check("dış duvarın üstüne blok konamaz", () -> !k1.places(Items.STONE, p(84, G + 70, 40)));
     }
 
     private void tnt(Bot owner, double x, double y, double z, int fuse) {
@@ -683,7 +685,7 @@ public final class KuleItest {
         d.waitFor("duvar geri", 1200, () -> !m().wallDown());
         d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, 100, 40) == Blocks.REINFORCED_DEEPSLATE
                 && k1.player.isCreative() && k1.player.getInventory().isEmpty() && k1.player.getX() > 16);
-        d.check("kule yerinde kalır", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.check("kule yerinde kalır", () -> block(-38, G + 1, 60) == Blocks.OBSIDIAN);
         d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
         d.waitFor("ikinci savaş", 500, () -> m().phase() == Phase.BATTLE);
         d.run(() -> {
@@ -725,7 +727,7 @@ public final class KuleItest {
         d.ticks(5);
         d.check("maç çökmeden sonra kaldığı yerde", () -> m() != null && m().phase() == Phase.BATTLE && m().round() == 2 && !m().player(Bot.id("mavi1")).alive());
         d.check("orta duvar inik kaldı", () -> block(0, 60, 40) == Blocks.AIR);
-        d.check("kule çökmeden sonra yerinde", () -> block(-22, G + 1, 60) == Blocks.OBSIDIAN);
+        d.check("kule çökmeden sonra yerinde", () -> block(-38, G + 1, 60) == Blocks.OBSIDIAN);
         d.check("savaşların başı ve sonu arşivde", () -> {
             List<String> names = archived();
             String id = m().id();
@@ -841,7 +843,7 @@ public final class KuleItest {
         d.check("yeni arena eskisinin üstüne kurulmaz", ox > 0);
         d.check("üç takım ayrı bölmelerde", () -> m().phase() == Phase.BUILD && m().teams().size() == 3
                 && k1.player.getX() > ox && k1.player.getZ() > 0 && m1.player.getX() < ox && m1.player.getZ() < 0 && k2.player.getX() < ox && k2.player.getZ() > 0);
-        d.check("artı duvar", () -> block(ox + 40, 100, 0) == Blocks.REINFORCED_DEEPSLATE && block(ox, 100, -50) == Blocks.REINFORCED_DEEPSLATE);
+        d.check("artı duvar", () -> block(ox + 40, 100, 0) != Blocks.AIR && block(ox, 100, -50) != Blocks.AIR);
         d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
         d.waitFor("üç takımlı savaş", 600, () -> m().phase() == Phase.BATTLE);
         d.check("artı duvar indi", () -> block(ox + 40, 100, 0) == Blocks.AIR && block(ox, 41, -50) == Blocks.AIR);

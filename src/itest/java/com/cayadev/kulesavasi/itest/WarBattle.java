@@ -84,8 +84,12 @@ final class WarBattle {
         return bot.player.getInventory().countItem(item);
     }
 
+    private static int sx(int x) {
+        return x >= 16 ? x + 16 : x <= -17 ? x - 16 : x;
+    }
+
     private BlockPos p(int x, int y, int z) {
-        return new BlockPos(ox + x, G + y, z);
+        return new BlockPos(ox + sx(x), G + y, z);
     }
 
     private static void put(BlockPos pos, Block block) {
@@ -93,7 +97,7 @@ final class WarBattle {
     }
 
     private void at(Bot bot, int x, int y, int z) {
-        bot.at(ox + x, G + y, z);
+        bot.at(ox + sx(x), G + y, z);
     }
 
     private static void hand(Bot bot, ItemStack stack) {
@@ -237,7 +241,7 @@ final class WarBattle {
             k1.places(ModBlocks.TRAP_CORE.get().asItem(), p(22, 1, 18));
         });
         d.check("atölye çekirdeği savaşta konur ve ayarlanır", () -> {
-            k1.command("kule tuzak ac " + (ox + 22) + " " + (G + 1) + " 18");
+            k1.command("kule tuzak ac " + (ox + sx(22)) + " " + (G + 1) + " 18");
             k1.command("kule tuzak tak tetik proximity");
             return a().getBlockEntity(p(22, 1, 18)) instanceof TrapCoreBlockEntity core && core.node.trigger == Part.PROXIMITY;
         });
@@ -255,13 +259,20 @@ final class WarBattle {
         BlockPos pos = d.get(() -> new BlockPos(crate.x, crate.y, crate.z));
         d.check("ikmal sandığı şeride iner", () -> a().getBlockState(pos).is(ModBlocks.CRATE.get()) && m().zoneAt(pos.getX(), pos.getY(), pos.getZ()).type() == com.cayadev.kulesavasi.core.ZoneType.STRIP);
         d.run(() -> m1.at(pos.getX() + 1, pos.getY(), pos.getZ()));
-        d.ticks(24);
-        d.check("yanında bekleyen açar, takımı puan alır", () -> a().getBlockState(pos).isAir() && points(TeamColor.BLUE) >= points + 10 && m().crates().isEmpty());
+        for (int i = 0; i < 6 && d.get(() -> !m().crates().isEmpty()); i++) {
+            d.run(() -> m1.use(pos, Direction.UP));
+            d.ticks(5);
+        }
+        d.check("yanında basılı tutan açar, takımı puan alır", () -> a().getBlockState(pos).isAir() && points(TeamColor.BLUE) >= points + 10 && m().crates().isEmpty());
         Crate fake = d.get(() -> game().war().supplies().call(m(), TeamColor.RED, 5));
         d.ticks(8);
+        BlockPos fakePos = d.get(() -> new BlockPos(fake.x, fake.y, fake.z));
         d.run(() -> m1.at(fake.x + 1, fake.y, fake.z));
         int now = d.get(() -> points(TeamColor.BLUE));
-        d.ticks(24);
+        for (int i = 0; i < 6 && d.get(() -> !m().crates().isEmpty()); i++) {
+            d.run(() -> m1.use(fakePos, Direction.UP));
+            d.ticks(5);
+        }
         d.check("sahte sandık puan vermez, açanı işaretler", () -> m().crates().isEmpty() && points(TeamColor.BLUE) <= now + 1 && game().guns().marked(TeamColor.RED, Bot.id(m1.name)));
         home();
     }
@@ -412,8 +423,8 @@ final class WarBattle {
         d.check("klon tuzağı tetikler, dolum eksilmez", () -> core.node.charges == 3);
         d.waitFor("klon haritalar", 200, () -> game().clones().map().cells(TeamColor.RED) > 60);
         d.ticks(40);
-        d.check("harita duvarı, sandığı gösterir, tuzağı sıradan zemin gibi", () -> game().clones().map().at(TeamColor.RED, 0, ox - 22, 14) == ScoutMap.CHEST
-                && game().clones().map().at(TeamColor.RED, 0, ox - 24, 9) == ScoutMap.WALL && game().clones().map().at(TeamColor.RED, 0, ox - 20, 10) <= ScoutMap.PATH
+        d.check("harita duvarı, sandığı gösterir, tuzağı sıradan zemin gibi", () -> game().clones().map().at(TeamColor.RED, 0, ox + sx(-22), 14) == ScoutMap.CHEST
+                && game().clones().map().at(TeamColor.RED, 0, ox + sx(-24), 9) == ScoutMap.WALL && game().clones().map().at(TeamColor.RED, 0, ox + sx(-20), 10) <= ScoutMap.PATH
                 && game().clones().map().cells(TeamColor.BLUE) == 0);
         int kills = d.get(() -> st(m2).stat(Stat.KILLS));
         int lives = d.get(() -> m().team(TeamColor.RED).lives());
@@ -448,7 +459,7 @@ final class WarBattle {
         d.check("klon yönetilir", () -> game().clones().order(k1.player, 1, "kontrol") && game().clones().controlling(Bot.id(k1.name)));
         Vec3 from = d.get(() -> clone(k1).position());
         for (int i = 0; i < 20; i++) {
-            d.run(() -> game().clones().steer(k1.player, new SteerPayload(1, 0, 180, 0, false, false, false, false, false)));
+            d.run(() -> game().clones().steer(k1.player, new SteerPayload(1, 0, 180, 0, false, false, false, false, false, false)));
             d.ticks(1);
         }
         d.check("tuşla yürür, beden yerinde kalır", () -> from.z - clone(k1).position().z > 2.5 && from.z - clone(k1).position().z < 6 && k1.player.position().distanceTo(from) < 1);
@@ -493,7 +504,7 @@ final class WarBattle {
         d.run(() -> {
             at(m1, 25, 1, 22);
             hand(k1, ItemStack.EMPTY);
-            PrimedTnt tnt = new PrimedTnt(a(), ox + 30, G + 1, 8, m1.player);
+            PrimedTnt tnt = new PrimedTnt(a(), ox + sx(30), G + 1, 8, m1.player);
             a().addFreshEntity(tnt);
             m1.command("kule ateskes");
         });

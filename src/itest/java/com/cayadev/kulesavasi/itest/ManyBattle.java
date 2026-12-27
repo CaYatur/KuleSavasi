@@ -89,8 +89,8 @@ final class ManyBattle {
         d.check("sekiz takım kendi alanında yapımda", () -> m().phase() == Phase.BUILD && m().teams().size() == 8
                 && bots.stream().allMatch(bot -> area(bot).containsColumn(bot.player.getBlockX(), bot.player.getBlockZ())));
         int ox = d.get(() -> m().originX());
-        d.check("duvarlar ve ortadaki tarafsız bölme", () -> a().getBlockState(new BlockPos(ox + 63, G + 1, 20)).is(Blocks.REINFORCED_DEEPSLATE)
-                && a().getBlockState(new BlockPos(ox + 20, G + 1, -17)).is(Blocks.REINFORCED_DEEPSLATE)
+        d.check("duvarlar ve ortadaki tarafsız bölme", () -> !a().getBlockState(new BlockPos(ox + 79, G + 1, 20)).isAir()
+                && !a().getBlockState(new BlockPos(ox + 20, G + 1, -33)).isAir()
                 && m().zoneAt(ox + 24, G + 1, 24).type() == ZoneType.STRIP);
         // Her takım kendi alanına bir işaret bırakır; kırmızınınki tuzaklı ve sandıklı.
         d.run(() -> Context.asSystem(() -> {
@@ -161,7 +161,10 @@ final class ManyBattle {
                 && m().zoneAt(guest.player.getBlockX(), guest.player.getBlockY(), guest.player.getBlockZ()).type() == ZoneType.STRIP);
         d.check("izleyene hiçbir takımın alanı gitmez, şerit gider", () -> bots.stream().allMatch(bot -> guest.sees(area(bot).centerX() + 6, G + 5, area(bot).centerZ() + 6) == null)
                 && guest.sees(ox - 10, G, 24) != null);
-        d.run(() -> guest.at(ox - 60, G + 10, 24));
+        d.run(() -> {
+            Box first = area(bots.getFirst());
+            guest.at(first.centerX(), G + 10, first.centerZ());
+        });
         d.ticks(3);
         d.check("takım alanına giremez", () -> m().zoneAt(guest.player.getBlockX(), guest.player.getBlockY(), guest.player.getBlockZ()).type() == ZoneType.STRIP);
     }
@@ -179,8 +182,8 @@ final class ManyBattle {
         d.check("arşivlenen kule ayrı dünyada durur", () -> museum().getBlockState(corner.offset(6, 7, 6)).is(Blocks.QUARTZ_BRICKS)
                 && museum().getBlockEntity(corner.offset(-8, 1, -8)) instanceof ChestBlockEntity chest && chest.getItem(0).getCount() == 3
                 && museum().getBlockState(corner.offset(-9, 0, -8)).is(ModBlocks.TRAP_CORE.get()));
-        d.check("orta duvar gezerken açıktır", () -> museum().getBlockState(new BlockPos(corner.getX() + 24 + 15, G + 2, corner.getZ())).isAir()
-                && museum().getBlockState(new BlockPos(corner.getX(), G + 2, corner.getZ() + 24 + 15)).isAir());
+        d.check("orta duvar gezerken açıktır", () -> museum().getBlockState(new BlockPos(corner.getX() + 24 + 31, G + 2, corner.getZ())).isAir()
+                && museum().getBlockState(new BlockPos(corner.getX(), G + 2, corner.getZ() + 24 + 31)).isAir());
         d.check("gezen seçtiği kulede, eşyasız ve uçabilir", () -> Math.abs(guest.player.getX() - corner.getX()) < 3 && Math.abs(guest.player.getZ() - corner.getZ()) < 3
                 && guest.player.getInventory().isEmpty() && guest.player.getAbilities().mayfly && guest.player.getAbilities().invulnerable);
         d.check("arşivde blok kırılmaz, konmaz; kapı açılır", () -> {

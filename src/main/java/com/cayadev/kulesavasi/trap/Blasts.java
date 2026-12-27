@@ -65,6 +65,10 @@ public final class Blasts {
     private Blasts() {
     }
 
+    public static int activeSmokeCount() {
+        return ACTIVE_SMOKES.size();
+    }
+
     static boolean weak(BlockState state) {
         return state.getBlock().getExplosionResistance() <= 3.5F || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.DIRT) || state.is(BlockTags.SAND);
     }

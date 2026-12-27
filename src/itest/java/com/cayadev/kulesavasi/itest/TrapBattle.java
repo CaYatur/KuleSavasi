@@ -62,8 +62,12 @@ final class TrapBattle {
         return m().player(Bot.id(bot.name));
     }
 
+    private static int sx(int x) {
+        return x >= 16 ? x + 16 : x <= -17 ? x - 16 : x;
+    }
+
     private BlockPos p(int x, int y, int z) {
-        return new BlockPos(ox + x, G + y, z);
+        return new BlockPos(ox + sx(x), G + y, z);
     }
 
     private static void put(BlockPos pos, BlockState state) {
@@ -75,7 +79,7 @@ final class TrapBattle {
     }
 
     private void at(Bot bot, int x, int y, int z) {
-        bot.at(ox + x, G + y, z);
+        bot.at(ox + sx(x), G + y, z);
     }
 
     private static TrapCoreBlockEntity core(BlockPos pos) {
@@ -162,8 +166,8 @@ final class TrapBattle {
             for (BlockPos pos : BlockPos.betweenClosed(p(20, -6, 1), p(42, 12, 24))) {
                 before.put(pos.immutable(), a().getBlockState(pos));
             }
-            k1.at(ox + 32, G + 2, 12);
-            k1.command("kule tuzak ac " + (ox + 32) + " " + (G + 1) + " 12");
+            k1.at(ox + sx(32), G + 2, 12);
+            k1.command("kule tuzak ac " + (ox + sx(32)) + " " + (G + 1) + " 12");
             k1.command("kule tuzak dene");
         });
         d.check("deneme başlar, kukla konur", () -> GameService.get().traps().trial().running()
@@ -232,7 +236,7 @@ final class TrapBattle {
         // Denge ve kaplama
         core(p(24, 0, 25), Part.PROXIMITY, 2, Part.SPIKES, 2);
         core(p(24, 1, 36), Part.FALSE_WALL);
-        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + 24) + " " + (G + 1) + " 36"));
+        Context.asSystem(() -> k1.command("kule tuzak ac " + (ox + sx(24)) + " " + (G + 1) + " 36"));
         k1.command("kule tuzak tak kaplama false_wall");
         // Yük: mavinin alanında 256 çekirdek
         for (int i = 0; i < 256; i++) {
@@ -245,8 +249,8 @@ final class TrapBattle {
             at(m1, 15, 1, 40);
             at(k1, 25, 1, 36);
         });
-        d.waitFor("çekirdekli parça gelir", 200, () -> m1.sees(ox + 20, G + 1, 10) != null && k1.sees(ox + 20, G + 1, 10) != null);
-        d.check("rakip çekirdeği kaplaması olarak görür, takımı gerçeğini", () -> m1.sees(ox + 20, G + 1, 10).is(Blocks.OBSIDIAN) && k1.sees(ox + 20, G + 1, 10).is(ModBlocks.TRAP_CORE.get()));
+        d.waitFor("çekirdekli parça gelir", 200, () -> m1.sees(ox + sx(20), G + 1, 10) != null && k1.sees(ox + sx(20), G + 1, 10) != null);
+        d.check("rakip çekirdeği kaplaması olarak görür, takımı gerçeğini", () -> m1.sees(ox + sx(20), G + 1, 10).is(Blocks.OBSIDIAN) && k1.sees(ox + sx(20), G + 1, 10).is(ModBlocks.TRAP_CORE.get()));
         d.check("rakibe giden hiçbir parçada kırmızının çekirdeği yok", () -> {
             for (var entry : m1.view.entrySet()) {
                 var pos = entry.getValue().getPos();
@@ -262,8 +266,8 @@ final class TrapBattle {
             }
             return true;
         });
-        d.note("sahte duvar: rakip " + m1.sees(ox + 24, G + 1, 36) + ", sunucu " + d.get(() -> a().getBlockState(p(24, 1, 36)) + " " + core(p(24, 1, 36)).cover));
-        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + 24, G + 1, 36).is(ModBlocks.FALSE_BLOCK.get())
+        d.note("sahte duvar: rakip " + m1.sees(ox + sx(24), G + 1, 36) + ", sunucu " + d.get(() -> a().getBlockState(p(24, 1, 36)) + " " + core(p(24, 1, 36)).cover));
+        d.check("sahte duvar rakipte geçilebilir ikiz, sunucuda boşluk", () -> m1.sees(ox + sx(24), G + 1, 36).is(ModBlocks.FALSE_BLOCK.get())
                 && a().getBlockState(p(24, 1, 36)).getCollisionShape(a(), p(24, 1, 36)).isEmpty());
     }
 
@@ -468,27 +472,25 @@ final class TrapBattle {
         d.ticks(90);
         d.check("büyük TNT toprağı kırar, taş tuğlayı kırmaz, eşya düşürmez", () -> a().getBlockState(p(0, 1, 8)).isAir() && a().getBlockState(p(0, 1, 12)).is(Blocks.STONE_BRICKS)
                 && a().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(p(0, 1, 10)).inflate(8)).isEmpty());
-        d.check("büyük TNT hakkı takımdan düşer", () -> m().team(TeamColor.RED).blastsLeft(Blast.BIG, m().rules()) == 3);
+        // 0.8.0: özel TNT patlatma sınırı yok; yalnızca kapalı olan delici TNT yanmaz
         d.run(() -> {
-            for (int i = 0; i < 3; i++) {
-                m().team(TeamColor.RED).useBlast(Blast.BIG, m().rules());
-            }
-            put(p(0, 1, 15), ModBlocks.BIG_TNT.get());
-            light(p(0, 1, 15));
             put(p(3, 1, 15), ModBlocks.BREACH_TNT.get());
             light(p(3, 1, 15));
-            put(p(0, 1, 20), ModBlocks.SMOKE_TNT.get());
-            light(p(0, 1, 20));
-            put(p(0, 1, 30), ModBlocks.FIRE_TNT.get());
-            light(p(0, 1, 30));
+            put(p(5, 1, 20), ModBlocks.SMOKE_TNT.get());
+            light(p(5, 1, 20));
+            put(p(5, 1, 38), ModBlocks.FIRE_TNT.get());
+            light(p(5, 1, 38));
             at(k1, 25, 1, 36);
-            at(m1, 1, 1, 20);
+            at(m1, 6, 1, 20);
             m1.player.setHealth(20);
         });
-        d.check("hakkı biten ve kapalı olan patlayıcı yanmaz", () -> a().getBlockState(p(0, 1, 15)).is(ModBlocks.BIG_TNT.get()) && a().getBlockState(p(3, 1, 15)).is(ModBlocks.BREACH_TNT.get()));
+        d.check("kapalı olan delici patlayıcı yanmaz", () -> a().getBlockState(p(3, 1, 15)).is(ModBlocks.BREACH_TNT.get()));
         d.ticks(90);
-        d.check("sis TNT'si görüşü kapatır", () -> m1.player.hasEffect(MobEffects.BLINDNESS));
-        d.run(() -> at(m1, 0, 1, 30));
+        d.check("sis TNT'si körlük vermeden hacimsel sis bulutu açar", () -> com.cayadev.kulesavasi.trap.Blasts.activeSmokeCount() > 0 && !m1.player.hasEffect(MobEffects.BLINDNESS));
+        d.run(() -> {
+            at(m1, 5, 1, 38);
+            m1.vulnerable();
+        });
         d.ticks(15);
         d.check("ateş TNT'si yakar", () -> m1.player.isOnFire() && m1.player.getHealth() < 20);
         d.run(() -> {

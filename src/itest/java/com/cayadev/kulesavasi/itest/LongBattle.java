@@ -270,7 +270,7 @@ final class LongBattle {
     private void trap() throws Exception {
         line();
         d.run(() -> {
-            m2.at(ox + 25, G + 1, 25);
+            m2.at(ox + 41, G + 1, 25);
             m2.vulnerable();
             m2.player.hurtServer(a(), a().damageSources().lava(), 1000);
         });
