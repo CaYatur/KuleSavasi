@@ -232,6 +232,7 @@ final class GunBattle {
             }
             m1.player.setHealth(20);
         });
+        d.waitFor("m1 yeniden doğma koruması", 400, () -> st(m1).alive() && st(m1).protection() == 0);
     }
 
     private void reloads() throws Exception {
