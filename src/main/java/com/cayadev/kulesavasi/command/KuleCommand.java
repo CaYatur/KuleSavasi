@@ -63,6 +63,8 @@ public final class KuleCommand {
             SharedSuggestionProvider.suggest(GameService.get().state().roster().teams().stream().map(team -> team.color().key()), builder);
     private static final SuggestionProvider<CommandSourceStack> COLORS = (context, builder) ->
             SharedSuggestionProvider.suggest(Arrays.stream(TeamColor.values()).map(TeamColor::key), builder);
+    private static final SuggestionProvider<CommandSourceStack> MEMBERS = (context, builder) ->
+            SharedSuggestionProvider.suggest(GameService.get().state().roster().memberNames().stream().map(StringArgumentType::escapeIfRequired), builder);
     private static final SuggestionProvider<CommandSourceStack> REGIONS = (context, builder) ->
             SharedSuggestionProvider.suggest(GameService.get().state().regions().regions().stream().map(region -> StringArgumentType.escapeIfRequired(region.name())), builder);
 
@@ -590,12 +592,18 @@ public final class KuleCommand {
                 }))))
                 .then(literal("katil").then(word("takim").suggests(TEAMS)
                         .executes(run((context, game) -> join(context, game, context.getSource().getPlayerOrException())))
-                        .then(Commands.argument("oyuncu", EntityArgument.player()).requires(ORGANIZER)
-                                .executes(run((context, game) -> join(context, game, EntityArgument.getPlayer(context, "oyuncu")))))))
+                        .then(Commands.argument("oyuncu", EntityArgument.players()).requires(ORGANIZER)
+                                .executes(run((context, game) -> {
+                                    int done = 0;
+                                    for (ServerPlayer player : EntityArgument.getPlayers(context, "oyuncu")) {
+                                        done += join(context, game, player) > 0 ? 1 : 0;
+                                    }
+                                    return done;
+                                })))))
                 .then(literal("ayril")
                         .executes(run((context, game) -> leave(context, game, context.getSource().getPlayerOrException())))
-                        .then(Commands.argument("oyuncu", EntityArgument.player()).requires(ORGANIZER)
-                                .executes(run((context, game) -> leave(context, game, EntityArgument.getPlayer(context, "oyuncu"))))))
+                        .then(Commands.argument("oyuncu", StringArgumentType.greedyString()).requires(ORGANIZER).suggests(MEMBERS)
+                                .executes(run(KuleCommand::leaveNamed))))
                 .then(literal("liste").executes(run((context, game) -> {
                     MutableComponent message = Component.translatable("kulesavasi.team.list");
                     for (Team team : game.state().roster().teams()) {
@@ -614,17 +622,85 @@ public final class KuleCommand {
         return game.match() != null && game.match().phase() != Phase.LOBBY;
     }
 
+    /** Yapım sürerken (parçalı yapım) takıma sonradan katılınabilir. */
+    private static boolean joinOpen(GameService game) {
+        return !locked(game) || game.match().phase() == Phase.BUILD;
+    }
+
     private static int join(CommandContext<CommandSourceStack> context, GameService game, ServerPlayer player) {
         Team team = game.state().roster().find(text(context, "takim"));
         if (team == null) {
             return fail(context, "kulesavasi.error.no_team");
         }
+        if (!joinOpen(game)) {
+            return fail(context, "kulesavasi.error.teams_locked");
+        }
+        Match match = game.match();
+        boolean building = match != null && match.phase() == Phase.BUILD;
+        if (building && match.team(team.color()) == null) {
+            return fail(context, "kulesavasi.error.team_not_in_match");
+        }
+        PlayerState current = building ? match.player(player.getUUID()) : null;
+        if (current != null && current.team() == team.color()) {
+            return fail(context, "kulesavasi.error.already_in_team");
+        }
+        game.state().roster().join(player.getUUID(), player.getScoreboardName(), team);
+        if (building) {
+            if (current != null) {
+                match.removePlayer(player.getUUID());
+            }
+            game.players().add(player, team.color());
+        }
+        game.save();
+        game.broadcast(Component.translatable("kulesavasi.team.joined", player.getDisplayName(), GameService.teamName(team)));
+        return 1;
+    }
+
+    /**
+     * Kurucu bir üyeyi takımdan çıkarır. Ad ya da UUID ile çevrimdışı üyeler de çıkarılır;
+     * seçici (@a gibi) verilirse bulunan çevrimiçi oyuncular çıkarılır.
+     */
+    private static int leaveNamed(CommandContext<CommandSourceStack> context, GameService game) throws CommandSyntaxException {
+        String text = text(context, "oyuncu").strip();
+        if (text.startsWith("@")) {
+            com.mojang.brigadier.StringReader reader = new com.mojang.brigadier.StringReader(text);
+            net.minecraft.commands.arguments.selector.EntitySelector selector = EntityArgument.players().parse(reader, context.getSource());
+            if (reader.canRead()) {
+                throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(reader);
+            }
+            int done = 0;
+            for (ServerPlayer player : selector.findPlayers(context.getSource())) {
+                done += leave(context, game, player) > 0 ? 1 : 0;
+            }
+            return done;
+        }
+        ServerPlayer online = game.server().getPlayerList().getPlayerByName(text);
+        if (online != null) {
+            return leave(context, game, online);
+        }
+        UUID id = game.state().roster().memberId(text);
+        if (id == null) {
+            return fail(context, "kulesavasi.error.no_member");
+        }
+        online = game.server().getPlayerList().getPlayer(id);
+        if (online != null) {
+            return leave(context, game, online);
+        }
         if (locked(game)) {
             return fail(context, "kulesavasi.error.teams_locked");
         }
-        game.state().roster().join(player.getUUID(), player.getScoreboardName(), team);
+        String name = null;
+        for (Team team : game.state().roster().teams()) {
+            if (team.members().containsKey(id)) {
+                name = team.members().get(id);
+            }
+        }
+        Team team = game.state().roster().leave(id);
+        if (team == null) {
+            return fail(context, "kulesavasi.error.not_in_team");
+        }
         game.save();
-        game.broadcast(Component.translatable("kulesavasi.team.joined", player.getDisplayName(), GameService.teamName(team)));
+        game.broadcast(Component.translatable("kulesavasi.team.left", Component.literal(name), GameService.teamName(team)));
         return 1;
     }
 
@@ -827,15 +903,47 @@ public final class KuleCommand {
                     game.broadcast(Component.translatable("kulesavasi.team.joined", player.getDisplayName(), GameService.teamName(team)));
                     return 1;
                 })))))
-                .then(literal("cikar").then(Commands.argument("oyuncu", EntityArgument.player()).executes(run((context, game) -> {
-                    ServerPlayer player = EntityArgument.getPlayer(context, "oyuncu");
-                    if (game.match() == null || !game.match().removePlayer(player.getUUID())) {
+                .then(literal("cikar").then(Commands.argument("oyuncu", StringArgumentType.greedyString()).suggests(MEMBERS).executes(run((context, game) -> {
+                    String text = text(context, "oyuncu").strip();
+                    UUID id;
+                    Component shown;
+                    ServerPlayer player = null;
+                    if (text.startsWith("@")) {
+                        com.mojang.brigadier.StringReader reader = new com.mojang.brigadier.StringReader(text);
+                        net.minecraft.commands.arguments.selector.EntitySelector selector = EntityArgument.player().parse(reader, context.getSource());
+                        if (reader.canRead()) {
+                            throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(reader);
+                        }
+                        player = selector.findSinglePlayer(context.getSource());
+                    } else {
+                        player = game.server().getPlayerList().getPlayerByName(text);
+                    }
+                    Match match = game.match();
+                    if (player != null) {
+                        id = player.getUUID();
+                        shown = player.getDisplayName();
+                    } else {
+                        id = match == null ? null : match.players().stream().filter(member -> member.name().equalsIgnoreCase(text)
+                                || member.id().toString().equalsIgnoreCase(text)).map(PlayerState::id).findFirst().orElse(null);
+                        if (id == null) {
+                            id = game.state().roster().memberId(text);
+                        }
+                        if (id == null) {
+                            return fail(context, "kulesavasi.error.no_member");
+                        }
+                        player = game.server().getPlayerList().getPlayer(id);
+                        PlayerState member = match == null ? null : match.player(id);
+                        shown = Component.literal(member != null ? member.name() : text);
+                    }
+                    if (match == null || !match.removePlayer(id)) {
                         return fail(context, "kulesavasi.error.phase");
                     }
-                    game.state().roster().leave(player.getUUID());
-                    game.players().sync(player);
+                    game.state().roster().leave(id);
+                    if (player != null) {
+                        game.players().sync(player);
+                    }
                     game.save();
-                    return ok(context, Component.translatable("kulesavasi.player.removed", player.getDisplayName()));
+                    return ok(context, Component.translatable("kulesavasi.player.removed", shown));
                 }))));
     }
 

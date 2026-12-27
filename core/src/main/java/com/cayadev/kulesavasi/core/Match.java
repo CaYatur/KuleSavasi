@@ -667,6 +667,14 @@ public final class Match {
      * @param allowSingle kurucunun tek başına denemesi için tek takıma izin verir
      */
     public StartProblem startBuild(Roster roster, Collection<UUID> online, boolean allowSingle) {
+        return startBuild(roster, online, allowSingle, false);
+    }
+
+    /**
+     * @param staggered parçalı yapım: tek takımda kayıtlı oyuncu olsa da (ya da hiç olmasa da) deneme değil,
+     *                  gerçek çok takımlı yapım başlar; sonradan gelenler yapım sürerken katılabilir
+     */
+    public StartProblem startBuild(Roster roster, Collection<UUID> online, boolean allowSingle, boolean staggered) {
         if (phase != Phase.LOBBY) {
             return StartProblem.WRONG_PHASE;
         }
@@ -682,13 +690,30 @@ public final class Match {
         if (filled.size() > arena.teams()) {
             return StartProblem.TOO_MANY_TEAMS;
         }
-        if (filled.isEmpty() || filled.size() < 2 && !allowSingle) {
+        boolean partial = staggered && !allowSingle && filled.size() < 2;
+        List<Team> chosen = filled;
+        if (partial) {
+            // Parçalı yapım: arenadaki takımlar, üyesi olmasa da, kendi bölmeleriyle maça girer.
+            chosen = new ArrayList<>();
+            for (Team team : roster.teams()) {
+                if (chosen.size() < arena.teams()) {
+                    chosen.add(team);
+                }
+            }
+            if (!filled.isEmpty() && !chosen.contains(filled.get(0))) {
+                chosen.set(chosen.size() - 1, filled.get(0));
+            }
+        }
+        if (!partial && (filled.isEmpty() || filled.size() < 2 && !allowSingle)) {
             return StartProblem.NOT_ENOUGH_TEAMS;
         }
-        practice = filled.size() < 2;
+        if (partial && chosen.isEmpty()) {
+            return StartProblem.NOT_ENOUGH_TEAMS;
+        }
+        practice = !partial && filled.size() < 2;
         teams.clear();
         players.clear();
-        for (Team team : filled) {
+        for (Team team : chosen) {
             teams.add(new TeamState(team.color(), team.name(), teams.size()));
             team.members().forEach((id, name) -> {
                 PlayerState player = new PlayerState(id, name, team.color());

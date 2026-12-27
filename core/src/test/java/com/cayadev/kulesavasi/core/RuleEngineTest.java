@@ -61,7 +61,7 @@ class RuleEngineTest {
         for (Phase phase : Phase.values()) {
             for (Actor actor : List.of(RED, Actor.machine(TeamColor.RED), Actor.explosion(TeamColor.RED), Actor.projectile(null), Actor.UNKNOWN)) {
                 assertEquals(Reason.OUTER_WALL, check(phase, actor, ActionType.BREAK, Zone.OUTER_WALL));
-                assertEquals(Reason.OUTSIDE_ARENA, check(phase, actor, ActionType.PLACE, Zone.OUTSIDE));
+                assertEquals(phase == Phase.BUILD ? Reason.ALLOWED : Reason.OUTSIDE_ARENA, check(phase, actor, ActionType.PLACE, Zone.OUTSIDE));
                 assertEquals(Reason.TOO_HIGH, check(phase, actor, ActionType.PLACE, Zone.ABOVE));
                 assertEquals(Reason.ARENA_FLOOR, check(phase, actor, ActionType.BREAK, Zone.FLOOR));
             }

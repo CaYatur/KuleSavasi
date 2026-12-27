@@ -346,7 +346,10 @@ final class V080FeaturesTest {
         // Yere değince (onGround=true) hasarsız doğma noktasına döner.
         assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, outX, groundY + 1.0, outZ, true));
         // Zemin altına düşünce havada olsa bile geri döner.
-        assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.BUILD, layout, outX, groundY - 2.0, outZ, false));
+        // 0.8.3: yapım ve tamirde harita dışında deneme serbest, geri gönderilmez.
+        assertFalse(RuleEngine.shouldReturnOutsidePlayer(Phase.BUILD, layout, outX, groundY - 2.0, outZ, false));
+        assertFalse(RuleEngine.shouldReturnOutsidePlayer(Phase.BUILD, layout, outX, groundY + 1.0, outZ, true));
+        assertTrue(RuleEngine.shouldReturnOutsidePlayer(Phase.OPENING, layout, outX, groundY + 1.0, outZ, true));
         // Arena içinde geri çekilmez.
         assertFalse(RuleEngine.shouldReturnOutsidePlayer(Phase.BATTLE, layout, layout.inner().centerX(), groundY + 1.0, layout.inner().centerZ(), true));
     }

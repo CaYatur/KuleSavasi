@@ -280,21 +280,25 @@ public final class GunAnimator {
         float sprint = Mth.lerp(pt, prevSprint, sprintProgress);
         float time = (player.tickCount + pt);
 
-        // 1. Nişan alma (ADS): silahı ekranın tam ortasına ve gez-arpacık hizasına getir.
+        // 1. Nişan alma (ADS): nişangâhı (tüfekte holografik nokta, tabanca ve pompalıda gez-arpacık,
+        //    keskin nişancıdaki dürbün ekseni) kamera ekseninin tam ortasına getir. Değerler modeldeki
+        //    nişangâh konumu, elde tutma dönüşümü ve kol dönüşümünden hesaplandı.
         if (ads > 0.001F) {
             float tx = switch (gun) {
-                case PISTOL -> -0.34F;
-                case RIFLE -> -0.38F;
-                case SHOTGUN -> -0.36F;
-                case SNIPER -> -0.39F;
+                case PISTOL -> -0.6100F;
+                case RIFLE -> -0.5913F;
+                case SHOTGUN -> -0.5913F;
+                case SNIPER -> -0.5850F;
             };
             float ty = switch (gun) {
-                case PISTOL -> 0.14F;
-                case RIFLE -> 0.12F;
-                case SHOTGUN -> 0.10F;
-                case SNIPER -> 0.14F;
+                case PISTOL -> 0.2964F;
+                case RIFLE -> 0.2449F;
+                case SHOTGUN -> 0.2936F;
+                case SNIPER -> 0.2548F;
             };
-            pose.translate(tx * ads, ty * ads, 0.09F * ads);
+            // Solak oyuncuda kol ve model yatayda aynalanır.
+            float side = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT ? -1F : 1F;
+            pose.translate(side * tx * ads, ty * ads, 0.09F * ads);
         }
 
         // 2. Koşma eğimi (sprint tilt): koşarken silahı çapraz aşağı indir.

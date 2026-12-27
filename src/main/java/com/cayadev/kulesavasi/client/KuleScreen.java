@@ -61,6 +61,18 @@ final class KuleScreen extends Screen {
         switch (hud.phase()) {
             case LOBBY -> lobby(hud, rows);
             case BUILD, COUNTDOWN -> {
+                if (!hud.inMatch() && hud.phase() == Phase.BUILD) {
+                    // Parçalı yapım: sonradan gelen takımsız oyuncu yapıma katılabilir.
+                    List<Entry> joins = new ArrayList<>();
+                    for (HudPayload.TeamLine team : hud.teams()) {
+                        Component label = Component.translatable("kulesavasi.menu.join", Component.literal(team.name()).withColor(team.color().rgb()), team.members());
+                        joins.add(new Entry(label, () -> command("takim katil " + team.color().key()), true));
+                    }
+                    int side = joins.size() > 4 ? 2 : 1;
+                    for (int i = 0; i < joins.size(); i += side) {
+                        rows.add(joins.subList(i, Math.min(joins.size(), i + side)).toArray(Entry[]::new));
+                    }
+                }
                 if (hud.inMatch()) {
                     rows.add(row(hud.ready() ? send("kulesavasi.menu.unready", "hazir iptal", false) : send("kulesavasi.menu.ready", "hazir", true)));
                     rows.add(row(send("kulesavasi.menu.spawn", "dogus", true), send("kulesavasi.menu.chest", "sandik", true)));

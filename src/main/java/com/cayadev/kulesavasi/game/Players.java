@@ -154,6 +154,7 @@ public final class Players {
         placeKitChests(match);
         syncTeams(match);
         sync(player);
+        Veil.refresh(player);
         return true;
     }
 
@@ -571,6 +572,13 @@ public final class Players {
 
     void login(ServerPlayer player) {
         Match match = game.match();
+        // Parçalı yapım: yapım başladıktan sonra gelen, takımı maçta olan kayıtlı üye doğrudan yapıma katılır.
+        if (match != null && match.phase() == Phase.BUILD && match.player(player.getUUID()) == null) {
+            com.cayadev.kulesavasi.core.Team team = game.state().roster().teamOf(player.getUUID());
+            if (team != null && match.team(team.color()) != null) {
+                add(player, team.color());
+            }
+        }
         PlayerState state = stateOf(player);
         if (state != null) {
             match.setOnline(player.getUUID(), true);

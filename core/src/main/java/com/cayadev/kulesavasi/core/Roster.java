@@ -2,6 +2,7 @@ package com.cayadev.kulesavasi.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -100,6 +101,37 @@ public final class Roster {
             team.members().remove(player);
         }
         return team;
+    }
+
+    /**
+     * Kayıtlı üyeyi adı (büyük-küçük harf önemsiz) veya UUID metniyle bulur; çevrimdışı üyeler de bulunur.
+     * Yoksa null döner.
+     */
+    public UUID memberId(String text) {
+        String wanted = text.strip();
+        UUID byId = null;
+        try {
+            byId = UUID.fromString(wanted);
+        } catch (IllegalArgumentException ignored) {
+            // ad verilmiş
+        }
+        for (Team team : teams) {
+            for (Map.Entry<UUID, String> member : team.members().entrySet()) {
+                if (member.getKey().equals(byId) || member.getValue().equalsIgnoreCase(wanted)) {
+                    return member.getKey();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Bütün takımlardaki kayıtlı üye adları, çevrimdışılar dahil. */
+    public List<String> memberNames() {
+        List<String> names = new ArrayList<>();
+        for (Team team : teams) {
+            names.addAll(team.members().values());
+        }
+        return names;
     }
 
     /** Türkçe büyük-küçük harfleri ve noktasız ı'yı eşitler. */

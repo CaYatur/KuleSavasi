@@ -18,7 +18,7 @@ public final class RuleEngine {
         if (actor.editor() && !phase.running()) {
             return Reason.ALLOWED;
         }
-        Reason fixed = checkFixedParts(zone);
+        Reason fixed = checkFixedParts(phase, zone);
         if (!fixed.allowed()) {
             return fixed;
         }
@@ -49,9 +49,10 @@ public final class RuleEngine {
         };
     }
 
-    private static Reason checkFixedParts(Zone zone) {
+    private static Reason checkFixedParts(Phase phase, Zone zone) {
         return switch (zone.type()) {
-            case OUTSIDE, NONE -> Reason.OUTSIDE_ARENA;
+            // Yapım ve tamirde (BUILD) harita dışında deneme yapmak serbesttir.
+            case OUTSIDE, NONE -> phase == Phase.BUILD ? Reason.ALLOWED : Reason.OUTSIDE_ARENA;
             case OUTER_WALL -> Reason.OUTER_WALL;
             case ABOVE -> Reason.TOO_HIGH;
             case FLOOR, CENTER_LINE -> Reason.ARENA_FLOOR;
@@ -71,6 +72,9 @@ public final class RuleEngine {
             case LOBBY:
                 return Reason.MATCH_NOT_STARTED;
             case BUILD:
+                if (zone.type() == ZoneType.OUTSIDE || zone.type() == ZoneType.NONE) {
+                    return Reason.ALLOWED;
+                }
                 if (zone.type() == ZoneType.TEAM_AREA) {
                     return zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ENEMY_AREA;
                 }
@@ -103,6 +107,9 @@ public final class RuleEngine {
         if (phase == Phase.LOBBY) {
             return Reason.MATCH_NOT_STARTED;
         }
+        if (phase == Phase.BUILD && (zone.type() == ZoneType.OUTSIDE || zone.type() == ZoneType.NONE)) {
+            return Reason.ALLOWED;
+        }
         if (phase.confined()) {
             return zone.type() == ZoneType.TEAM_AREA && zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ONLY_OWN_AREA;
         }
@@ -116,7 +123,8 @@ public final class RuleEngine {
     private static Reason checkRemote(Phase phase, Actor actor, Zone zone) {
         return switch (phase) {
             case BATTLE -> Reason.ALLOWED;
-            case BUILD -> zone.type() == ZoneType.TEAM_AREA && zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ONLY_OWN_AREA;
+            case BUILD -> zone.type() == ZoneType.OUTSIDE || zone.type() == ZoneType.NONE
+                    || zone.type() == ZoneType.TEAM_AREA && zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ONLY_OWN_AREA;
             case LOBBY -> Reason.MATCH_NOT_STARTED;
             case COUNTDOWN, OPENING -> Reason.COUNTDOWN;
             case ENDED -> Reason.MATCH_ENDED;
@@ -173,6 +181,6 @@ public final class RuleEngine {
      * hasarsız biçimde kendi takımının doğma noktasına ışınlanmalıdır; havadayken geri çekilmez.
      */
     public static boolean shouldReturnOutsidePlayer(Phase phase, ArenaLayout layout, int x, double y, int z, boolean onGround) {
-        return phase.running() && isOutsideMap(layout, x, (int) Math.floor(y), z) && (onGround || y < layout.groundY());
+        return phase.running() && phase != Phase.BUILD && isOutsideMap(layout, x, (int) Math.floor(y), z) && (onGround || y < layout.groundY());
     }
 }

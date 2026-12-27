@@ -101,6 +101,27 @@ public final class Veil {
         return enemy;
     }
 
+    /** Yapım sürerken takıma katılan oyuncunun parçalarını yeni takımına göre yeniden gönderir ya da gizler. */
+    public static void refresh(ServerPlayer player) {
+        GameService game = GameService.get();
+        Match match = game == null ? null : game.match();
+        if (match == null || !WorldGuard.isArena(player.level()) || !KuleConfig.HIDE_CHUNKS.get()
+                || match.phase() != Phase.BUILD && match.phase() != Phase.COUNTDOWN) {
+            return;
+        }
+        ServerLevel level = player.level();
+        player.getChunkTrackingView().forEach(pos -> {
+            if (foreign(match, player, pos.x(), pos.z())) {
+                player.connection.chunkSender.dropChunk(player, pos);
+            } else {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+                if (chunk != null) {
+                    player.connection.chunkSender.markChunkPendingToSend(chunk);
+                }
+            }
+        });
+    }
+
     /** Aşama değişince gizlenen parçalar istemciden silinir, açılanlar gönderilir. */
     static void phaseChanged(GameService game, Match match, Phase from, Phase to) {
         boolean hide = to == Phase.BUILD && from != Phase.COUNTDOWN;

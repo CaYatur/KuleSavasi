@@ -344,7 +344,11 @@ public final class GameService {
         server.getPlayerList().getPlayers().forEach(player -> online.add(player.getUUID()));
         match.setRules(KuleConfig.rules());
         match.setOptions(KuleConfig.options());
-        Match.StartProblem problem = match.startBuild(state.roster(), online, alone);
+        if (!alone && match.phase() == Phase.LOBBY) {
+            // Parçalı yapım: sonradan gelecekler için arenadaki bütün takımlar hazır olsun.
+            state.roster().ensureTeams(match.arena().teams());
+        }
+        Match.StartProblem problem = match.startBuild(state.roster(), online, alone, !alone);
         if (problem == Match.StartProblem.NONE) {
             builder = ArenaBuilder.lines(arena(), match.layout(), () -> {
             });
@@ -884,7 +888,8 @@ public final class GameService {
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL) && instance.players.isOutsideFallProtected(victim)) {
             event.setCanceled(true);
             victim.resetFallDistance();
-            if (com.cayadev.kulesavasi.core.RuleEngine.isOutsideMap(instance.match().layout(), victim.getBlockX(), victim.getBlockY(), victim.getBlockZ())) {
+            if (instance.match().phase() != Phase.BUILD
+                    && com.cayadev.kulesavasi.core.RuleEngine.isOutsideMap(instance.match().layout(), victim.getBlockX(), victim.getBlockY(), victim.getBlockZ())) {
                 instance.players.sendHome(victim, instance.match(), state);
                 victim.sendOverlayMessage(Component.translatable("kulesavasi.outside.returned").withStyle(ChatFormatting.YELLOW));
             }
