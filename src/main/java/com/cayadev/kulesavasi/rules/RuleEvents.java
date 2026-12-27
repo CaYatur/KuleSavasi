@@ -86,6 +86,14 @@ public final class RuleEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || !WorldGuard.guarded(player.level())) {
             return;
         }
+        if (WorldGuard.isArena(player.level()) && event.getPlacedBlock().getBlock() instanceof com.cayadev.kulesavasi.trap.BlastBlock) {
+            Match m = GameService.get().match();
+            if (m != null && com.cayadev.kulesavasi.core.RuleEngine.isSpecialTntBlocked(m.phase(), m.rules().specialTntInBuild)) {
+                event.setCanceled(true);
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.rule.special_tnt_build_banned").withStyle(net.minecraft.ChatFormatting.RED));
+                return;
+            }
+        }
         Reason reason = Reason.ALLOWED;
         if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
             for (BlockSnapshot snapshot : multi.getReplacedBlockSnapshots()) {

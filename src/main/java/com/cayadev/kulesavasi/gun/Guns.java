@@ -138,6 +138,27 @@ public final class Guns {
         return ModItems.isWarGear(stack);
     }
 
+    /** Yapım aşamasında özel TNT depolanması kapalıysa oyuncudaki özel TNT eşyalarını temizler. */
+    public static void stripSpecialTnt(ServerPlayer player) {
+        boolean removed = false;
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack st = inventory.getItem(i);
+            if (st.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof com.cayadev.kulesavasi.trap.BlastBlock) {
+                inventory.setItem(i, ItemStack.EMPTY);
+                removed = true;
+            }
+        }
+        ItemStack carried = player.containerMenu.getCarried();
+        if (carried.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock() instanceof com.cayadev.kulesavasi.trap.BlastBlock) {
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+            removed = true;
+        }
+        if (removed) {
+            player.sendOverlayMessage(Component.translatable("kulesavasi.rule.special_tnt_build_banned").withStyle(ChatFormatting.RED));
+        }
+    }
+
     public static void strip(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
@@ -211,8 +232,11 @@ public final class Guns {
                 continue;
             }
             boolean arena = WorldGuard.isArena(player.level());
-            if (arena && match.phase() == Phase.BUILD && game.server().getTickCount() % 20 == 0) {
+            if (arena && match.phase() == Phase.BUILD && game.server().getTickCount() % 10 == 0) {
                 strip(player);
+                if (com.cayadev.kulesavasi.core.RuleEngine.isSpecialTntBlocked(match.phase(), match.rules().specialTntInBuild)) {
+                    stripSpecialTnt(player);
+                }
             } else if (arena && (match.phase() == Phase.OPENING || match.phase() == Phase.BATTLE)) {
                 deal(match, state, player);
             }

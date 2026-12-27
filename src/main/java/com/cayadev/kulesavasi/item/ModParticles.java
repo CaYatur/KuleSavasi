@@ -12,6 +12,7 @@ public final class ModParticles {
     public static final DeferredRegister<ParticleType<?>> TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE, KuleSavasi.ID);
 
     public static final Supplier<SimpleParticleType> WHITE_SMOKE = TYPES.register("white_smoke", () -> new SimpleParticleType(true));
+    public static final Supplier<SimpleParticleType> INFERNO_FLAME = TYPES.register("inferno_flame", () -> new SimpleParticleType(true));
 
     private ModParticles() {
     }

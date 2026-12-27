@@ -1099,5 +1099,8 @@
   "kulesavasi.sabotage.alert": "UYARI: Jeneratörün sabote ediliyor!",
   "kulesavasi.sabotage.already_down": "Bu jeneratör zaten devre dışı.",
   "kulesavasi.sabotage.protected": "Bu jeneratör şu an korumada; biraz bekle.",
-  "kulesavasi.guide.guns": "Silahlar: Sol tık (tüfekte basılı tut = tarama) ile ateş et, Sağ tık basılı tutarak nişan al (ADS/dürbün), R ile şarjör değiştir, V ile özel atış yap."
+  "kulesavasi.guide.guns": "Silahlar: Sol tık (tüfekte basılı tut = tarama) ile ateş et, Sağ tık basılı tutarak nişan al (ADS/dürbün), R ile şarjör değiştir, V ile özel atış yap.",
+  "kulesavasi.option.explosives.special_tnt_in_build": "Yapımda özel TNT depolama",
+  "kulesavasi.option.explosives.special_tnt_in_build.hint": "Kapalıyken (varsayılan) yapım/tamirde özel TNT alınamaz ve depolanamaz; savaşta serbesttir",
+  "kulesavasi.rule.special_tnt_build_banned": "Yapım aşamasında özel TNT alınamaz/depolanamaz (yalnız savaşta serbest)."
 }

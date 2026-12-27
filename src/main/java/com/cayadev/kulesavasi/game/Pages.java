@@ -264,6 +264,7 @@ public final class Pages {
         PRESETS.put("traps.charges", List.of("3", "5", "1"));
         PRESETS.put("explosives.big_per_round", List.of("4", "8", "0", "2"));
         PRESETS.put("explosives.breacher", List.of("false", "true"));
+        PRESETS.put("explosives.special_tnt_in_build", List.of("false", "true"));
         PRESETS.put("match.friendly_fire", List.of("false", "true"));
         PRESETS.put("vote.ask_pause_on_disconnect", List.of("true", "false"));
     }

@@ -1099,5 +1099,8 @@
   "kulesavasi.sabotage.alert": "WARNING: Your generator is being sabotaged!",
   "kulesavasi.sabotage.already_down": "This generator is already offline.",
   "kulesavasi.sabotage.protected": "This generator is currently protected.",
-  "kulesavasi.guide.guns": "Guns: Left-click (hold on rifle for full-auto spray) to fire, hold Right-click for ADS/Scope, R to reload, V for special."
+  "kulesavasi.guide.guns": "Guns: Left-click (hold on rifle for full-auto spray) to fire, hold Right-click for ADS/Scope, R to reload, V for special.",
+  "kulesavasi.option.explosives.special_tnt_in_build": "Special TNT in build phase",
+  "kulesavasi.option.explosives.special_tnt_in_build.hint": "When off (default), special TNTs cannot be taken or stockpiled during build/repair; allowed in battle",
+  "kulesavasi.rule.special_tnt_build_banned": "Special TNTs cannot be taken or stockpiled during build phase (allowed during battle)."
 }

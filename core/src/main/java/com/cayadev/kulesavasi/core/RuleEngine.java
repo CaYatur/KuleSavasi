@@ -148,6 +148,11 @@ public final class RuleEngine {
         return true;
     }
 
+    /** Yapım/tamir aşamasında özel TNT alımı/depolaması yasak mı? Savaşta her zaman serbesttir. */
+    public static boolean isSpecialTntBlocked(Phase phase, boolean allowInBuild) {
+        return phase == Phase.BUILD && !allowInBuild;
+    }
+
     /** Yalnız savaş aşamalarında (OPENING / BATTLE) elle oyun modu değiştirme (F3+F4 / F3+N / /gamemode) kilitlidir; yapım ve tamirde serbesttir. */
     public static boolean isGameModeLocked(Phase phase, boolean inMatch) {
         return inMatch && (phase == Phase.OPENING || phase == Phase.BATTLE);

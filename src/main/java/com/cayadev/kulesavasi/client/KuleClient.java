@@ -128,6 +128,7 @@ public final class KuleClient {
 
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.WHITE_SMOKE.get(), WhiteSmokeParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.INFERNO_FLAME.get(), InfernoFlameParticle.Provider::new);
     }
 
     /** 3. şahısta silah tutan oyunculara çift elli nişan (BOW_AND_ARROW / CROSSBOW_HOLD) duruşu verir. */

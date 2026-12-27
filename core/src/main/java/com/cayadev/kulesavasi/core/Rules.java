@@ -59,6 +59,8 @@ public final class Rules {
     public int bigBlasts = 4;
     public int fireBlasts = 8;
     public boolean breacher = true;
+    /** Varsayılan kapalı: yapımda/tamirde özel TNT alınamaz ve depolanamaz; savaşta serbesttir. */
+    public boolean specialTntInBuild = false;
 
     public boolean guns = true;
     public int clipsStart = 2;

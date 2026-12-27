@@ -266,20 +266,30 @@ public final class Blasts {
         });
     }
 
-    /** Genişletilmiş 6.5 blokluk yangın / napalm patlaması ve alev çemberi. */
+    /** Özel modlu Alev TNT patlaması: genişleyen ateş şok dalgası, yükselen INFERNO_FLAME alev topları ve kor kıvılcımları. */
     private static void fire(GameService game, ServerLevel level, PrimedTnt tnt, Vec3 at) {
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.2F, 0.75F);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.2F, 1.15F);
-        shockwaveRing(level, at, 6.2, 0xFF5511, 32);
-        level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.5, at.z, 32, 2.8, 0.8, 2.8, 0.15);
-        game.traps().effects().run(260, age -> {
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3.6F, 0.68F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.8F, 1.05F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.BLAZE_SHOOT, SoundSource.BLOCKS, 2.6F, 0.72F);
+        shockwaveRing(level, at, 6.8, 0xFF5A14, 42);
+        shockwaveRing(level, at, 3.8, 0xFFD038, 28);
+        // İlk güçlü özel alev topu patlaması + yükselen korlar.
+        level.sendParticles(ModParticles.INFERNO_FLAME.get(), at.x, at.y + 0.9, at.z, 48, 2.4, 1.1, 2.4, 0.09);
+        level.sendParticles(ParticleTypes.LAVA, at.x, at.y + 0.6, at.z, 42, 3.0, 0.9, 3.0, 0.18);
+        game.traps().effects().run(280, age -> {
             if (age % 3 == 0) {
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.25, at.z, 34, 3.2, 0.45, 3.2, 0.025);
-                level.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.8, at.z, 12, 3.0, 0.6, 3.0, 0.01);
+                double r = Math.min(6.2, 2.2 + age * 0.18);
+                int plumes = age < 220 ? 18 : 8;
+                level.sendParticles(ModParticles.INFERNO_FLAME.get(), at.x, at.y + 0.55, at.z, plumes, r * 0.52, 0.55, r * 0.52, 0.03);
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 0.3, at.z, 26, r * 0.55, 0.45, r * 0.55, 0.03);
+                if (age % 6 == 0 && age < 240) {
+                    double ang = age * 0.45;
+                    level.sendParticles(ParticleTypes.LAVA, at.x + Math.cos(ang) * (r * 0.55), at.y + 0.4, at.z + Math.sin(ang) * (r * 0.55), 3, 0.4, 0.5, 0.4, 0.06);
+                }
             }
             if (age % 10 == 0) {
-                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6.5, 2.5, 6.5))) {
-                    if (one.position().distanceTo(at) <= 6.5) {
+                for (LivingEntity one : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6.8, 2.8, 6.8))) {
+                    if (one.position().distanceTo(at) <= 6.8) {
                         one.igniteForSeconds(4);
                         one.hurtServer(level, level.damageSources().explosion(tnt, tnt.getOwner()), 2.0F);
                     }

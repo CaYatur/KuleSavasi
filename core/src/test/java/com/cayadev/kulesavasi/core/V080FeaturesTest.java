@@ -316,4 +316,15 @@ final class V080FeaturesTest {
             assertTrue(ls.inner().sizeZ() < lm.inner().sizeZ() && lm.inner().sizeZ() < ll.inner().sizeZ(), "sizeZ artmalı: " + teams);
         }
     }
+
+    @Test
+    void yapimdaOzelTntDepolamaVarsayilanYasakSavastaSerbestVeAcilabilir() {
+        Rules rules = new Rules();
+        assertFalse(rules.specialTntInBuild);
+        assertTrue(RuleEngine.isSpecialTntBlocked(Phase.BUILD, rules.specialTntInBuild));
+        assertFalse(RuleEngine.isSpecialTntBlocked(Phase.BATTLE, rules.specialTntInBuild));
+        assertFalse(RuleEngine.isSpecialTntBlocked(Phase.LOBBY, rules.specialTntInBuild));
+        // Kurucu ayarı açınca yapımda da izin verilir.
+        assertFalse(RuleEngine.isSpecialTntBlocked(Phase.BUILD, true));
+    }
 }
