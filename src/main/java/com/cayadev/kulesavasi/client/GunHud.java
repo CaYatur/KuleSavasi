@@ -190,6 +190,12 @@ public final class GunHud {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
+        LocalPlayer lp = Minecraft.getInstance().player;
+        if (lp == null || lp.isDeadOrDying() || lp.isSpectator()) {
+            flashTicks = 0;
+            flashIntensity = 0F;
+            DAMAGE_ARCS.clear();
+        }
         if (hitTicks > 0) {
             hitTicks--;
         }

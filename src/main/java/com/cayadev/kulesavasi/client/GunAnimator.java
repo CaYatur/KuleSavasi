@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -254,9 +255,14 @@ public final class GunAnimator {
 
         ItemStack heldStack = player.getMainHandItem();
         Gun held = GunItem.of(heldStack);
-        if (held != lastGun) {
-            lastGun = held;
-            drawProgress = held == null ? 0F : 1.0F;
+        if (held != lastGun || player.isDeadOrDying()) {
+            lastGun = player.isDeadOrDying() ? null : held;
+            drawProgress = (held == null || player.isDeadOrDying()) ? 0F : 1.0F;
+            adsProgress = prevAds = 0F;
+            if (adsSent && player.connection.hasChannel(ActionPayload.TYPE)) {
+                adsSent = false;
+                ClientPacketDistributor.sendToServer(new ActionPayload(ActionPayload.ADS_OFF));
+            }
             cameraRecoverPitch = 0F;
             attackWasDown = false;
             clientFireAccum = 0.0;
@@ -399,7 +405,8 @@ public final class GunAnimator {
                 relProg, reloading,
                 sx, sy, bobX, bobY, land,
                 flashAlpha, bolt,
-                player.tickCount + pt
+                player.tickCount + pt,
+                Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT
         );
     }
 }

@@ -23,8 +23,8 @@ public final class Attachment {
         RED_DOT(0.86F, 1.05F, false, 0.22F, 0xFFFF2E2E),
         HOLO(0.80F, 1.0F, false, 0.22F, 0xFFFF3B30),
         ACOG_2X(0.54F, 0.90F, false, 0.18F, 0xFF34FF6B),
-        SCOPE_4X(0.32F, 0.80F, true, 0.14F, 0xFF101010),
-        SCOPE_8X(0.18F, 0.72F, true, 0.12F, 0xFF101010);
+        SCOPE_4X(0.32F, 0.80F, true, 0.20F, 0xFF101010),
+        SCOPE_8X(0.18F, 0.72F, true, 0.22F, 0xFF101010);
 
         private final float fovFactor;
         private final float adsSpeedMult;

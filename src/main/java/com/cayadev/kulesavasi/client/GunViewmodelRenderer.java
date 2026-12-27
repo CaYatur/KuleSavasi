@@ -125,7 +125,8 @@ public final class GunViewmodelRenderer {
             float landDip,
             float muzzleFlashAlpha,
             float boltCycle,
-            float time
+            float time,
+            boolean leftHanded
     ) {
         Spec s = specOf(gun);
         Optic optic = state.optic();
@@ -142,7 +143,8 @@ public final class GunViewmodelRenderer {
         float adsZ = -optic.eyeRelief() - s.opticZ;
 
         float smoothAds = ads * ads * (3.0F - 2.0F * ads);
-        float curX = Mth.lerp(smoothAds, s.hipX, adsX);
+        float handSign = leftHanded ? -1.0F : 1.0F;
+        float curX = Mth.lerp(smoothAds, s.hipX * handSign, adsX);
         float curY = Mth.lerp(smoothAds, s.hipY, adsY);
         float curZ = Mth.lerp(smoothAds, s.hipZ, adsZ);
 
@@ -161,17 +163,17 @@ public final class GunViewmodelRenderer {
         float kickPitch = kick * (gun.isLauncher() ? 14F : gun.weaponClass() == Gun.WeaponClass.SNIPER ? 11F : 6.2F) * (1.0F - smoothAds * 0.42F);
 
         // Taktik koşma (sprint cant)
-        float sprintX = -sprint * 0.09F * (1.0F - smoothAds);
+        float sprintX = -sprint * 0.09F * handSign * (1.0F - smoothAds);
         float sprintY = -sprint * 0.05F * (1.0F - smoothAds);
-        float sprintYaw = sprint * 34.0F * (1.0F - smoothAds);
+        float sprintYaw = sprint * 34.0F * handSign * (1.0F - smoothAds);
         float sprintPitch = sprint * (gun.sidearm() ? 16.0F : -18.0F) * (1.0F - smoothAds);
-        float sprintRoll = sprint * 14.0F * (1.0F - smoothAds);
+        float sprintRoll = sprint * 14.0F * handSign * (1.0F - smoothAds);
 
         // [Y] Silah İnceleme animasyonu
         float inspectWave = Mth.sin(inspect * (float) Math.PI);
-        float inspectYaw = inspectWave * 48.0F;
+        float inspectYaw = inspectWave * 48.0F * handSign;
         float inspectRoll = Mth.sin(inspect * (float) Math.PI * 2.0F) * 28.0F;
-        float inspectX = -inspectWave * 0.14F;
+        float inspectX = -inspectWave * 0.14F * handSign;
         float inspectY = inspectWave * 0.04F;
 
         // Doldurma eğimi

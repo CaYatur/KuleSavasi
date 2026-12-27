@@ -195,12 +195,15 @@ final class GunBattle {
         });
         d.check("kalkanı yeni kırılan altın elma yiyemez", () -> !m1.player.isUsingItem());
         float health = d.get(() -> m1.player.getHealth());
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 20; i++) {
             d.run(() -> {
                 aim(k1, m1);
                 fire(k1);
             });
             d.ticks(1);
+            if (d.get(() -> m1.player.getHealth() < health || !st(m1).alive())) {
+                break;
+            }
         }
         d.check("kırık kalkanda mermi öldürücü can hasarı verir", () -> m1.player.getHealth() < health || !st(m1).alive());
         d.run(() -> {

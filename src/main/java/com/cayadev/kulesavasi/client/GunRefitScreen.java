@@ -19,6 +19,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /** [Z] Hızlı Eklenti Ekranı (TaCZ tarzı): Eldeki silahın 4 yuvasını anında değiştir + canlı istatistik çubukları. */
 public final class GunRefitScreen extends Screen {
+    private GunState lastSyncedState;
     public GunRefitScreen() {
         super(Component.translatable("kulesavasi.refit.title"));
     }
@@ -36,6 +37,7 @@ public final class GunRefitScreen extends Screen {
             return;
         }
         GunState st = GunItem.state(stack);
+        this.lastSyncedState = st;
         int panelW = Math.min(440, width - 20);
         int left = (width - panelW) / 2;
         int colW = (panelW - 18) / 4;
@@ -108,6 +110,19 @@ public final class GunRefitScreen extends Screen {
         // Bir sonraki tick'te bileşen güncellenince butonları yenile
         if (minecraft != null) {
             minecraft.execute(this::rebuildWidgets);
+        }
+    }
+
+    @Override
+    public void tick() {
+        ItemStack stack = heldStack();
+        if (GunItem.of(stack) == null) {
+            onClose();
+            return;
+        }
+        GunState cur = GunItem.state(stack);
+        if (cur != null && !cur.equals(lastSyncedState)) {
+            rebuildWidgets();
         }
     }
 
