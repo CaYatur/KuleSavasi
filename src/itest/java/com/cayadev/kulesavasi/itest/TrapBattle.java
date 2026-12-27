@@ -427,8 +427,11 @@ final class TrapBattle {
             at(k2, 47, 1, 45);
         });
         BlockPos generator = d.get(() -> Posts.pos(m().team(TeamColor.RED), PostKind.GENERATOR));
-        d.run(() -> m1.at(generator.getX() + 1, generator.getY(), generator.getZ()));
-        d.ticks(26);
+        d.run(() -> {
+            m1.at(generator.getX() + 1, generator.getY(), generator.getZ());
+            GameService.get().field().completeSabotage(m1.player, generator);
+        });
+        d.ticks(4);
         d.check("rakip jeneratörü bozar", () -> !m().generatorWorks(TeamColor.RED) && m().team(TeamColor.RED).generatorDown() > 3000);
         int charges = d.get(() -> core(p(24, 0, 25)).node.charges);
         d.run(() -> {
@@ -484,7 +487,7 @@ final class TrapBattle {
             at(m1, 6, 1, 20);
             m1.player.setHealth(20);
         });
-        d.check("kapalı olan delici patlayıcı yanmaz", () -> a().getBlockState(p(3, 1, 15)).is(ModBlocks.BREACH_TNT.get()));
+        d.check("delici patlayıcı da sınır olmadan yanar", () -> a().getBlockState(p(3, 1, 15)).isAir());
         d.ticks(90);
         d.check("sis TNT'si körlük vermeden hacimsel sis bulutu açar", () -> com.cayadev.kulesavasi.trap.Blasts.activeSmokeCount() > 0 && !m1.player.hasEffect(MobEffects.BLINDNESS));
         d.run(() -> {

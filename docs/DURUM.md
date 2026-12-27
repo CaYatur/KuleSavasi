@@ -83,7 +83,7 @@ Yalnız gerçek oyuncularla görülebilecekler:
 
 Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 
-## 0.8.0 Güncellemesi
+## 0.8.1 Güncellemesi
 
 - **Silah & FPS Sistemi:** 4 silah için çok parçalı 3B taktik modeller, ADS/dürbün animasyonları, geri tepme, şarjör yenileme animasyonu, çok katmanlı gerçekçi OGG sesler, ölümcül kalkan-sonrası can hasarı, kafadan vuruş bonusu, alt-sol kompakt kalkan HUD'u ve silah elde değilken gizlenen cephane HUD'u.
 - **Arena & Orta Bölge:** 31 blokluk geniş tarafsız şerit, kırılmaz zemin katman kayası merkez çizgisi, yenilenmiş mimari orta duvar ve 16×16 bekleme platformu, kuzeyde Orta Sığınak ve güneyde Gözetleme Kulesi yan kanatları, dış duvara içten blok yerleştirme ve arena dışında serbest yürüyüş.

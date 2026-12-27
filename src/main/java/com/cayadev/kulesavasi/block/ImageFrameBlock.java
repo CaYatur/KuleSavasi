@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -32,10 +33,10 @@ import org.jspecify.annotations.Nullable;
 public class ImageFrameBlock extends Block implements EntityBlock {
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
-    private static final VoxelShape NORTH = Block.box(0, 0, 14, 16, 16, 16);
-    private static final VoxelShape SOUTH = Block.box(0, 0, 0, 16, 16, 2);
-    private static final VoxelShape WEST = Block.box(14, 0, 0, 16, 16, 16);
-    private static final VoxelShape EAST = Block.box(0, 0, 0, 2, 16, 16);
+    private static final VoxelShape NORTH = Block.box(0, 0, 15, 16, 16, 16);
+    private static final VoxelShape SOUTH = Block.box(0, 0, 0, 16, 16, 1);
+    private static final VoxelShape WEST = Block.box(15, 0, 0, 16, 16, 16);
+    private static final VoxelShape EAST = Block.box(0, 0, 0, 1, 16, 16);
 
     public ImageFrameBlock(Properties properties) {
         super(properties);
@@ -62,6 +63,11 @@ public class ImageFrameBlock extends Block implements EntityBlock {
             case EAST -> EAST;
             default -> NORTH;
         };
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.INVISIBLE;
     }
 
     @Override

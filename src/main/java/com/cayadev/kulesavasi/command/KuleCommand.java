@@ -616,7 +616,7 @@ public final class KuleCommand {
         RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument("takim_sayisi", IntegerArgumentType.integer(2, 8));
         count.executes(run((context, game) -> create(context, game, settings(context))));
         count.then(literal("kucuk").executes(run((context, game) -> create(context, game, settings(context).sized(0)))));
-        count.then(literal("orta").executes(run((context, game) -> create(context, game, settings(context)))));
+        count.then(literal("orta").executes(run((context, game) -> create(context, game, settings(context).sized(1)))));
         count.then(literal("buyuk").executes(run((context, game) -> create(context, game, settings(context).sized(2)))));
         count.then(literal("ozel").then(Commands.argument("uzunluk", IntegerArgumentType.integer(9, 256))
                 .then(Commands.argument("genislik", IntegerArgumentType.integer(9, 256)).executes(run((context, game) -> create(context, game,

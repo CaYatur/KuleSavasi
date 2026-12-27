@@ -43,9 +43,17 @@ public record ArenaSettings(int teams, int length, int width, int strip, int buf
     /** Hazır boylar: 0 küçük, 1 orta, 2 büyük. 5 ve daha çok takımda alanlar karedir ve parça sınırına oturur. */
     public ArenaSettings sized(int size) {
         if (teams > 4) {
-            return size == 1 ? this : withArea(size == 0 ? 32 : 64, size == 0 ? 32 : 64);
+            return switch (size) {
+                case 0 -> withArea(32, 32);
+                case 2 -> withArea(64, 64);
+                default -> withArea(MANY, MANY);
+            };
         }
-        return size == 1 ? this : size == 0 ? withArea(35, 51) : withArea(67, 115);
+        return switch (size) {
+            case 0 -> withArea(35, 51);
+            case 2 -> withArea(83, 147);
+            default -> withArea(51, 83);
+        };
     }
 
     public ArenaSettings withArea(int newLength, int newWidth) {

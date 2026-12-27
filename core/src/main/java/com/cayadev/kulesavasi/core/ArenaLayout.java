@@ -46,12 +46,26 @@ public final class ArenaLayout {
         this.inner = computeInner(settings, originX, originZ);
         this.wallsX = walls(starts(settings, columns(settings), settings.length()), settings.length(), settings.strip());
         this.wallsZ = walls(starts(settings, rows(settings), settings.width()), settings.width(), settings.strip());
-        int cx = wallsX.length == 1 ? originX : inner.centerX();
         int wingHalf = Math.min(WING_HALF, Math.max(4, settings.strip() - 1));
-        this.objectiveWing = new Box(cx - wingHalf, inner.minY(), inner.minZ() - WING_DEPTH,
-                cx + wingHalf, inner.maxY(), inner.minZ() - 1);
-        this.watchWing = new Box(cx - wingHalf, inner.minY(), inner.maxZ() + 1,
-                cx + wingHalf, inner.maxY(), inner.maxZ() + WING_DEPTH);
+        int wingMinX;
+        int wingMaxX;
+        if (wallsX.length == 1) {
+            // 2-blok genişliğindeki katman kayası orta çizgisi (originX - 1 .. originX) etrafında tam simetrik kanat!
+            wingMinX = originX - 1 - wingHalf;
+            wingMaxX = originX + wingHalf;
+        } else if (inner.sizeX() % 2 == 0) {
+            int cx = inner.centerX();
+            wingMinX = cx - wingHalf;
+            wingMaxX = cx + 1 + wingHalf;
+        } else {
+            int cx = inner.centerX();
+            wingMinX = cx - wingHalf;
+            wingMaxX = cx + wingHalf;
+        }
+        this.objectiveWing = new Box(wingMinX, inner.minY(), inner.minZ() - WING_DEPTH,
+                wingMaxX, inner.maxY(), inner.minZ() - 1);
+        this.watchWing = new Box(wingMinX, inner.minY(), inner.maxZ() + 1,
+                wingMaxX, inner.maxY(), inner.maxZ() + WING_DEPTH);
         this.areaZones = new Zone[areas.length];
         this.bufferZones = new Zone[areas.length];
         for (int i = 0; i < areas.length; i++) {
@@ -191,6 +205,47 @@ public final class ArenaLayout {
     /** Gözetleme kulesinin merkez koordinatı (x, y, z). */
     public int[] watchCenter() {
         return new int[] {watchWing.centerX(), settings.groundY() + 1, watchWing.centerZ()};
+    }
+
+    /** Hedef karakolunun tam geometrik merkezi (çift genişlikli kanatlarda yarım blok hassasiyetle). */
+    public double[] objectiveExactCenter() {
+        return new double[] {
+            (objectiveWing.minX() + objectiveWing.maxX() + 1) / 2.0,
+            settings.groundY() + 1.0,
+            (objectiveWing.minZ() + objectiveWing.maxZ() + 1) / 2.0
+        };
+    }
+
+    /** Gözetleme kulesinin tam geometrik merkezi. */
+    public double[] watchExactCenter() {
+        return new double[] {
+            (watchWing.minX() + watchWing.maxX() + 1) / 2.0,
+            settings.groundY() + 1.0,
+            (watchWing.minZ() + watchWing.maxZ() + 1) / 2.0
+        };
+    }
+
+    /** Orta duvar boyunca iki uçtan da %100 ayna simetrik sütun konumu. */
+    public static boolean isSymmetricPillar(int offset, int span) {
+        if (span <= 0 || offset < 0 || offset >= span) {
+            return false;
+        }
+        int d = Math.min(offset, span - 1 - offset);
+        if (d == 0) {
+            return true;
+        }
+        int gapToMirror = (span - 1) - 2 * d;
+        return d % 8 == 0 && (gapToMirror == 0 || gapToMirror >= 4);
+    }
+
+    /** Orta duvar boyunca iki uçtan da %100 ayna simetrik fener konumu. */
+    public static boolean isSymmetricLantern(int offset, int span) {
+        if (span <= 0 || offset < 0 || offset >= span || isSymmetricPillar(offset, span)) {
+            return false;
+        }
+        int d = Math.min(offset, span - 1 - offset);
+        int gapToMirror = (span - 1) - 2 * d;
+        return d % 8 == 4 && (gapToMirror == 0 || gapToMirror >= 2);
     }
 
     /** Bu (x, z) sütunu ana arena veya yan kanatlardan birinin içinde mi. */

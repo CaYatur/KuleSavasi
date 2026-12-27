@@ -5,30 +5,50 @@ import com.cayadev.kulesavasi.gun.GunItem;
 import com.cayadev.kulesavasi.net.ActionPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import org.joml.Matrix4f;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import org.joml.Matrix4f;
 
 /**
- * Sıfır harici bağımlılıklı, Iris uyumlu FPS silah animasyon sistemi:
- * gerçek nişan alma (ADS), geri tepme/namlu kalkması, çok aşamalı şarjör değiştirme, çekme, yürüyüş salınımı ve nefes hareketi.
+ * CS / Fortnite / MrCrayfish kalitesinde, sıfır harici bağımlılıklı FPS silah motoru:
+ * - Sol tık (basılı tut = tarama) = Ateş (kol sallama / blok kırma yok)
+ * - Sağ tık (basılı tut) = Gerçek Nişan Alma (ADS) + FOV yakınlaştırma + dürbün
+ * - Yaylı geri tepme + bırakınca pürüzsüz kamera toparlanması + silaha özgü mekanizma/pompa hareketi
+ * - Koşma eğimi (sprint tilt), çok aşamalı şarjör değiştirme, çekme animasyonu, dinamik nişangâh sapması.
  */
 public final class GunAnimator {
     private static float adsProgress = 0F;
     private static float prevAds = 0F;
     private static boolean adsSent = false;
 
+    private static float sprintProgress = 0F;
+    private static float prevSprint = 0F;
+
     private static float recoil = 0F;
     private static float prevRecoil = 0F;
+    private static float recoilVel = 0F;
+    private static float rollKick = 0F;
+    private static float prevRollKick = 0F;
+    private static float sprayBloom = 0F;
+    private static float prevSprayBloom = 0F;
+    private static float cameraRecoverPitch = 0F;
+    private static int shotCycleTicks = 0;
+
     private static float drawProgress = 0F;
     private static Gun lastGun = null;
+    private static boolean attackWasDown = false;
+    private static int sprayDir = 1;
 
     private GunAnimator() {
     }
@@ -41,24 +61,100 @@ public final class GunAnimator {
         return Mth.lerp(partialTick, prevAds, adsProgress);
     }
 
+    /** Dinamik CS nişangâhı için anlık sapma değeri (0..1+). */
+    public static float dynamicSpread(float partialTick) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        float bloom = Mth.lerp(partialTick, prevSprayBloom, sprayBloom);
+        if (player == null) {
+            return bloom;
+        }
+        double move = player.getDeltaMovement().horizontalDistance();
+        float moveFactor = (float) Math.min(1.0, move * 4.5);
+        float airFactor = player.onGround() ? 0F : 0.65F;
+        float crouchTight = player.isCrouching() ? 0.58F : 1.0F;
+        return (0.12F + moveFactor * 0.55F + airFactor + bloom * 0.85F) * crouchTight;
+    }
+
     public static void triggerRecoil(Gun gun) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        float adsDamp = isAiming() ? 0.52F : 1.0F;
         float kick = switch (gun) {
-            case PISTOL -> 0.45F;
-            case RIFLE -> 0.58F;
-            case SHOTGUN -> 1.15F;
-            case SNIPER -> 1.25F;
+            case PISTOL -> 0.52F;
+            case RIFLE -> 0.62F;
+            case SHOTGUN -> 1.28F;
+            case SNIPER -> 1.38F;
         };
-        recoil = Math.min(1.4F, recoil + kick);
+        recoil = Math.min(1.6F, recoil + kick);
+        recoilVel = Math.min(0.45F, recoilVel + kick * 0.22F);
+        sprayDir = -sprayDir;
+        rollKick = sprayDir * (gun == Gun.SHOTGUN || gun == Gun.SNIPER ? 4.2F : 1.8F) * adsDamp;
+        sprayBloom = Math.min(1.5F, sprayBloom + (gun == Gun.RIFLE ? 0.34F : gun == Gun.PISTOL ? 0.28F : 0.72F));
+        shotCycleTicks = gun == Gun.SHOTGUN ? 12 : gun == Gun.SNIPER ? 16 : 0;
+
+        if (player != null) {
+            float pitchKick = adsDamp * switch (gun) {
+                case PISTOL -> 0.95F;
+                case RIFLE -> 1.05F + sprayBloom * 0.42F;
+                case SHOTGUN -> 3.6F;
+                case SNIPER -> 4.1F;
+            };
+            float yawSway = adsDamp * sprayDir * (gun == Gun.RIFLE ? 0.35F : 0.18F);
+            player.setXRot(Math.max(-90F, player.getXRot() - pitchKick));
+            player.setYRot(player.getYRot() + yawSway);
+            cameraRecoverPitch = Math.min(6.0F, cameraRecoverPitch + pitchKick * 0.58F);
+        }
     }
 
     static void clear() {
         adsProgress = 0F;
         prevAds = 0F;
         adsSent = false;
+        sprintProgress = 0F;
+        prevSprint = 0F;
         recoil = 0F;
         prevRecoil = 0F;
+        recoilVel = 0F;
+        rollKick = 0F;
+        prevRollKick = 0F;
+        sprayBloom = 0F;
+        prevSprayBloom = 0F;
+        cameraRecoverPitch = 0F;
+        shotCycleTicks = 0;
         drawProgress = 0F;
         lastGun = null;
+        attackWasDown = false;
+    }
+
+    /** Sol tık (ateş) ve Sağ tık (ADS) için vanilla kol sallama / blok kırma / eşya kullanımını tamamen keser. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || player.isSpectator() || mc.gui.screen() != null) {
+            return;
+        }
+        Gun held = GunItem.of(player.getMainHandItem());
+        if (held == null) {
+            return;
+        }
+        if (event.isAttack() || event.isUseItem()) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide() && GunItem.of(event.getEntity().getMainHandItem()) != null) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (event.getEntity().level().isClientSide() && GunItem.of(event.getEntity().getMainHandItem()) != null) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
@@ -66,30 +162,77 @@ public final class GunAnimator {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         prevAds = adsProgress;
+        prevSprint = sprintProgress;
         prevRecoil = recoil;
-        recoil *= 0.62F;
-        if (recoil < 0.005F) {
+        prevRollKick = rollKick;
+        prevSprayBloom = sprayBloom;
+
+        // Sönümlü yay geri tepme fiziği.
+        recoilVel = (recoilVel - recoil * 0.42F) * 0.56F;
+        recoil = Math.max(0F, recoil + recoilVel);
+        if (recoil < 0.005F && Math.abs(recoilVel) < 0.005F) {
             recoil = 0F;
+            recoilVel = 0F;
         }
+        rollKick *= 0.65F;
+        if (Math.abs(rollKick) < 0.02F) {
+            rollKick = 0F;
+        }
+        sprayBloom *= 0.80F;
+        if (sprayBloom < 0.005F) {
+            sprayBloom = 0F;
+        }
+        if (shotCycleTicks > 0) {
+            shotCycleTicks--;
+        }
+
         Gun held = player == null ? null : GunItem.of(player.getMainHandItem());
         if (held != lastGun) {
             lastGun = held;
             drawProgress = held == null ? 0F : 1.0F;
+            cameraRecoverPitch = 0F;
+            attackWasDown = false;
         } else if (drawProgress > 0F) {
             drawProgress = Math.max(0F, drawProgress - 0.16F);
         }
 
+        boolean canControl = held != null && mc.gui.screen() == null && player != null && !player.isSpectator();
+        boolean attackDown = canControl && mc.options.keyAttack.isDown();
         boolean reloading = GunHud.isReloading();
-        boolean wantAds = held != null && !reloading && mc.gui.screen() == null && player != null && !player.isSpectator()
-                && (KuleClient.ADS.isDown() || player.isCrouching());
-        float target = wantAds ? 1.0F : 0.0F;
-        adsProgress += (target - adsProgress) * 0.34F;
-        if (Math.abs(adsProgress - target) < 0.01F) {
-            adsProgress = target;
+
+        // Sol tık = Ateş! Tüfekte basılı tutunca kesintisiz tam otomatik tarama; diğer silahlarda net tekli/pompalı/sürgülü atış.
+        if (attackDown && !reloading && player.connection.hasChannel(ActionPayload.TYPE)) {
+            if (!attackWasDown || held == Gun.RIFLE) {
+                ClientPacketDistributor.sendToServer(new ActionPayload(ActionPayload.FIRE));
+            }
+        }
+        attackWasDown = attackDown;
+
+        // Tetiği bırakınca yumuşak yaylı kamera toparlanması.
+        if (!attackDown && cameraRecoverPitch > 0.01F && player != null) {
+            float step = Math.min(cameraRecoverPitch, Math.max(0.12F, cameraRecoverPitch * 0.24F));
+            player.setXRot(Math.min(90F, player.getXRot() + step));
+            cameraRecoverPitch -= step;
+        }
+
+        // Sağ tık basılı tut (veya Z tuşu) = Gerçek ADS nişan alma!
+        boolean wantAds = canControl && !reloading && (mc.options.keyUse.isDown() || KuleClient.ADS.isDown());
+        float targetAds = wantAds ? 1.0F : 0.0F;
+        adsProgress += (targetAds - adsProgress) * 0.36F;
+        if (Math.abs(adsProgress - targetAds) < 0.01F) {
+            adsProgress = targetAds;
         }
         if (wantAds != adsSent && player != null && player.connection.hasChannel(ActionPayload.TYPE)) {
             adsSent = wantAds;
             ClientPacketDistributor.sendToServer(new ActionPayload(wantAds ? ActionPayload.ADS_ON : ActionPayload.ADS_OFF));
+        }
+
+        // Koşma eğimi (sprint tilt).
+        boolean sprinting = canControl && !wantAds && !reloading && player.isSprinting();
+        float targetSprint = sprinting ? 1.0F : 0.0F;
+        sprintProgress += (targetSprint - sprintProgress) * 0.25F;
+        if (Math.abs(sprintProgress - targetSprint) < 0.01F) {
+            sprintProgress = targetSprint;
         }
     }
 
@@ -101,10 +244,10 @@ public final class GunAnimator {
             return;
         }
         float zoom = switch (held) {
-            case PISTOL -> 0.86F;
-            case RIFLE -> 0.72F;
-            case SHOTGUN -> 0.84F;
-            case SNIPER -> 0.32F;
+            case PISTOL -> 0.85F;
+            case RIFLE -> 0.70F;
+            case SHOTGUN -> 0.82F;
+            case SNIPER -> 0.30F;
         };
         float factor = Mth.lerp(adsProgress, 1.0F, zoom);
         event.setNewFovModifier(event.getNewFovModifier() * factor);
@@ -125,7 +268,7 @@ public final class GunAnimator {
         }
         float pt = event.getPartialTick();
         float ads = Mth.lerp(pt, prevAds, adsProgress);
-        // Keskin nişancı tam dürbündeyken el modeli gizlenir (dürbün kaplaması çizilir).
+        // Keskin nişancı tam dürbündeyken el modeli gizlenir (taktik dürbün kaplaması çizilir).
         if (gun == Gun.SNIPER && ads > 0.85F) {
             event.setCanceled(true);
             return;
@@ -133,9 +276,11 @@ public final class GunAnimator {
 
         PoseStack pose = event.getPoseStack();
         float kick = Mth.lerp(pt, prevRecoil, recoil);
+        float roll = Mth.lerp(pt, prevRollKick, rollKick);
+        float sprint = Mth.lerp(pt, prevSprint, sprintProgress);
         float time = (player.tickCount + pt);
 
-        // 1. Nişan alma (ADS): silahı ekranın tam ortasına ve göz hizasına getir.
+        // 1. Nişan alma (ADS): silahı ekranın tam ortasına ve gez-arpacık hizasına getir.
         if (ads > 0.001F) {
             float tx = switch (gun) {
                 case PISTOL -> -0.34F;
@@ -149,41 +294,55 @@ public final class GunAnimator {
                 case SHOTGUN -> 0.10F;
                 case SNIPER -> 0.14F;
             };
-            pose.translate(tx * ads, ty * ads, 0.08F * ads);
+            pose.translate(tx * ads, ty * ads, 0.09F * ads);
         }
 
-        // 2. Silah çekme animasyonu.
+        // 2. Koşma eğimi (sprint tilt): koşarken silahı çapraz aşağı indir.
+        if (sprint > 0.001F) {
+            pose.translate(-0.10F * sprint, -0.09F * sprint, -0.02F * sprint);
+            pose.mulPose(new Matrix4f().rotate(Axis.YP.rotationDegrees(28F * sprint)));
+            pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(-14F * sprint)));
+            pose.mulPose(new Matrix4f().rotate(Axis.ZP.rotationDegrees(10F * sprint)));
+        }
+
+        // 3. Silah çekme (equip/draw) animasyonu.
         if (drawProgress > 0.001F) {
             float d = drawProgress * drawProgress;
             pose.translate(0F, -0.35F * d, 0.12F * d);
             pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(-28F * d)));
         }
 
-        // 3. Çok aşamalı şarjör değiştirme animasyonu (eğim -> şarjör çık/tak -> mekanizma çekme).
+        // 4. Çok aşamalı şarjör değiştirme animasyonu (yan eğ -> şarjör çık/tak -> mekanizma çekme).
         int reloadPct = GunHud.reloadPercent();
         if (reloadPct >= 0) {
             float r = reloadPct / 100.0F;
             float dip = Mth.sin(r * (float) Math.PI);
-            float magBump = (r > 0.45F && r < 0.72F) ? Mth.sin((r - 0.45F) / 0.27F * (float) Math.PI) * 0.08F : 0F;
-            float boltKick = r > 0.80F ? Mth.sin((r - 0.80F) / 0.20F * (float) Math.PI) * 0.06F : 0F;
-            pose.translate(-0.08F * dip, -0.18F * dip + magBump, 0.06F * dip + boltKick);
-            pose.mulPose(new Matrix4f().rotate(Axis.ZP.rotationDegrees(26F * dip)));
-            pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(-18F * dip)));
+            float magBump = (r > 0.45F && r < 0.72F) ? Mth.sin((r - 0.45F) / 0.27F * (float) Math.PI) * 0.09F : 0F;
+            float boltKick = r > 0.80F ? Mth.sin((r - 0.80F) / 0.20F * (float) Math.PI) * 0.07F : 0F;
+            pose.translate(-0.09F * dip, -0.20F * dip + magBump, 0.07F * dip + boltKick);
+            pose.mulPose(new Matrix4f().rotate(Axis.ZP.rotationDegrees(28F * dip)));
+            pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(-20F * dip)));
         }
 
-        // 4. Ateş geri tepmesi ve namlu kalkması.
-        if (kick > 0.001F) {
-            float adsDamp = 1.0F - ads * 0.45F;
-            pose.translate(0F, 0.025F * kick * adsDamp, 0.14F * kick * adsDamp);
-            pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(10.5F * kick * adsDamp)));
+        // 5. Yaylı ateş geri tepmesi, namlu kalkması, yan sallanma ve pompalı/sürgü döngüsü.
+        if (kick > 0.001F || Math.abs(roll) > 0.01F) {
+            float adsDamp = 1.0F - ads * 0.48F;
+            pose.translate(0F, 0.028F * kick * adsDamp, 0.16F * kick * adsDamp);
+            pose.mulPose(new Matrix4f().rotate(Axis.XP.rotationDegrees(11.5F * kick * adsDamp)));
+            pose.mulPose(new Matrix4f().rotate(Axis.ZP.rotationDegrees(roll)));
+        }
+        if (shotCycleTicks > 0 && (gun == Gun.SHOTGUN || gun == Gun.SNIPER)) {
+            float c = Mth.sin(shotCycleTicks / (gun == Gun.SHOTGUN ? 12.0F : 16.0F) * (float) Math.PI);
+            pose.translate(-0.04F * c, -0.03F * c, 0.05F * c);
+            pose.mulPose(new Matrix4f().rotate(Axis.ZP.rotationDegrees((gun == Gun.SHOTGUN ? 12F : 18F) * c)));
         }
 
-        // 5. İnce nefes salınımı ve yürüyüş hareketi (ADS sırasında azaltılır).
-        float swayScale = 1.0F - ads * 0.82F;
+        // 6. Doğal yürüyüş salınımı ve ince nefes hareketi (ADS sırasında sakinleşir).
+        float swayScale = 1.0F - ads * 0.85F;
         double speed = player.getDeltaMovement().horizontalDistance();
-        float walk = (float) Math.min(1.0, speed * 5.0);
-        float bobX = Mth.cos(time * 0.52F) * 0.018F * walk * swayScale;
-        float bobY = Math.abs(Mth.sin(time * 0.52F)) * 0.016F * walk * swayScale;
+        float walk = (float) Math.min(1.0, speed * 5.2);
+        float bobX = Mth.cos(time * 0.54F) * 0.020F * walk * swayScale;
+        float bobY = Math.abs(Mth.sin(time * 0.54F)) * 0.018F * walk * swayScale;
         float idleY = Mth.sin(time * 0.09F) * 0.004F * swayScale;
         pose.translate(bobX, idleY - bobY, 0F);
     }

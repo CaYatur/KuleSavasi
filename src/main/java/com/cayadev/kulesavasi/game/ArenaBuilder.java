@@ -115,11 +115,35 @@ public final class ArenaBuilder {
         List<Column> work = new ArrayList<>();
         int base = layout.groundY() + 1;
         int top = layout.middleWallTopY();
+        Box in = layout.inner();
+        int spanX = in.sizeX();
+        int spanZ = in.sizeZ();
         for (int[] col : middleColumns(layout)) {
             int x = col[0];
             int z = col[1];
-            int span = Math.abs(x - layout.originX()) + Math.abs(z - layout.originZ());
-            boolean pillar = span % 8 == 0;
+            // Duvarın yatay mı dikey mi olduğunu kontrol edip her iki uçtan %100 ayna simetrik aralık hesapla.
+            boolean vertical = layout.isMiddleWallColumn(x, Math.min(in.maxZ(), z + 1))
+                    && layout.isMiddleWallColumn(x, Math.max(in.minZ(), z - 1));
+            boolean horizontal = layout.isMiddleWallColumn(Math.min(in.maxX(), x + 1), z)
+                    && layout.isMiddleWallColumn(Math.max(in.minX(), x - 1), z);
+            int offZ = z - in.minZ();
+            int offX = x - in.minX();
+            boolean pillar;
+            boolean lantern;
+            int glassParity;
+            if (vertical && horizontal) {
+                pillar = true;
+                lantern = false;
+                glassParity = 0;
+            } else if (vertical) {
+                pillar = ArenaLayout.isSymmetricPillar(offZ, spanZ);
+                lantern = ArenaLayout.isSymmetricLantern(offZ, spanZ);
+                glassParity = Math.min(offZ, spanZ - 1 - offZ);
+            } else {
+                pillar = ArenaLayout.isSymmetricPillar(offX, spanX);
+                lantern = ArenaLayout.isSymmetricLantern(offX, spanX);
+                glassParity = Math.min(offX, spanX - 1 - offX);
+            }
             // Alt kaide ve üst taç her sütunda sağlam çerçeve oluşturur.
             work.add(new Column(x, z, base, Math.min(base + 2, top), MIDDLE));
             if (top - 2 > base + 2) {
@@ -137,10 +161,10 @@ public final class ArenaBuilder {
                     BlockState state;
                     if (rel % 12 == 0) {
                         state = POLISHED;
-                    } else if (rel % 12 == 6 && span % 4 == 0) {
+                    } else if (rel % 12 == 6 && lantern) {
                         state = LIGHT;
                     } else {
-                        state = (span + rel) % 2 == 0 ? TINTED : BLACK_GLASS;
+                        state = (glassParity + rel) % 2 == 0 ? TINTED : BLACK_GLASS;
                     }
                     work.add(new Column(x, z, y, y, state));
                 }
@@ -149,13 +173,14 @@ public final class ArenaBuilder {
         return work;
     }
 
-    /** Kuzey yan kanadı: içine girilebilir, siperli ve aydınlatmalı hedef karakolu (bunker). */
+    /** Kuzey yan kanadı: katman kayası orta çizgisine tam ortalanmış, içine girilebilir taktik hedef karakolu. */
     private static void buildObjectiveBunker(List<Column> work, ArenaLayout layout) {
         Box wing = layout.objectiveWing();
         int g = layout.groundY();
-        int cx = wing.centerX();
+        boolean evenX = wing.sizeX() % 2 == 0;
+        int cxL = wing.centerX();
+        int cxR = evenX ? cxL + 1 : cxL;
         int cz = wing.centerZ();
-        // Kanat zemini taş tuğla + orta fener şeridi.
         for (int x = wing.minX(); x <= wing.maxX(); x++) {
             for (int z = wing.minZ(); z <= wing.maxZ(); z++) {
                 boolean rim = x == wing.minX() || x == wing.maxX() || z == wing.minZ();
@@ -163,20 +188,21 @@ public final class ArenaBuilder {
                 work.add(new Column(x, z, g + 1, g + 10, AIR));
             }
         }
-        // 9x9 içine girilebilir taktik karakol (güneyde şeride bakan geniş 3 blokluk giriş).
-        int x0 = cx - 4;
-        int x1 = cx + 4;
+        // Orta çizgiye tam ortalanmış taktik karakol (çift genişlikte 10x9, tek genişlikte 9x9).
+        int x0 = cxL - 4;
+        int x1 = cxR + 4;
         int z0 = cz - 4;
         int z1 = cz + 4;
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 boolean wall = x == x0 || x == x1 || z == z0 || z == z1;
-                boolean door = z == z1 && Math.abs(x - cx) <= 1;
+                boolean door = z == z1 && x >= cxL - 1 && x <= cxR + 1;
                 boolean sideWindow = (x == x0 || x == x1) && Math.abs(z - cz) <= 1;
-                boolean backWindow = z == z0 && Math.abs(x - cx) <= 1;
+                boolean backWindow = z == z0 && x >= cxL - 1 && x <= cxR + 1;
                 boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-                if (Math.abs(x - cx) <= 2 && Math.abs(z - cz) <= 2) {
-                    boolean ring = Math.abs(x - cx) == 2 || Math.abs(z - cz) == 2;
+                boolean inPad = x >= cxL - 2 && x <= cxR + 2 && Math.abs(z - cz) <= 2;
+                if (inPad) {
+                    boolean ring = x == cxL - 2 || x == cxR + 2 || Math.abs(z - cz) == 2;
                     work.add(new Column(x, z, g, g, ring ? LIGHT : CHISELED));
                 }
                 if (wall && !door) {
@@ -187,24 +213,32 @@ public final class ArenaBuilder {
                 } else if (door) {
                     work.add(new Column(x, z, g + 4, g + 5, POLISHED));
                 }
-                // Tavan ve tavan aydınlatması.
+                // Tavan ve simetrik mazgallı parapet.
                 work.add(new Column(x, z, g + 6, g + 6, corner ? LIGHT : TILES));
                 if (wall) {
-                    work.add(new Column(x, z, g + 7, g + 7, (x + z) % 2 == 0 ? POLISHED : AIR));
+                    int symX = Math.min(x - x0, x1 - x);
+                    int symZ = Math.min(z - z0, z1 - z);
+                    boolean merlon = corner || ((symX + symZ) % 2 == 0);
+                    work.add(new Column(x, z, g + 7, g + 7, merlon ? POLISHED : AIR));
                 }
             }
         }
-        // İçeride köşe siperleri ve merkez vurgu kaidesi.
-        work.add(new Column(cx - 2, cz + 2, g + 1, g + 2, POLISHED));
-        work.add(new Column(cx + 2, cz + 2, g + 1, g + 2, POLISHED));
-        work.add(new Column(cx, cz, g + 5, g + 5, LIGHT));
+        // İçeride simetrik köşe siperleri ve merkez tavan ışıkları.
+        work.add(new Column(cxL - 2, cz + 2, g + 1, g + 2, POLISHED));
+        work.add(new Column(cxR + 2, cz + 2, g + 1, g + 2, POLISHED));
+        work.add(new Column(cxL, cz, g + 5, g + 5, LIGHT));
+        if (cxR != cxL) {
+            work.add(new Column(cxR, cz, g + 5, g + 5, LIGHT));
+        }
     }
 
-    /** Güney yan kanadı: içine girilebilir, merdivenle çıkılan, siperli gözetleme kulesi. */
+    /** Güney yan kanadı: katman kayası orta çizgisine tam ortalanmış, merdivenle çıkılan gözetleme kulesi. */
     private static void buildWatchtower(List<Column> work, ArenaLayout layout) {
         Box wing = layout.watchWing();
         int g = layout.groundY();
-        int cx = wing.centerX();
+        boolean evenX = wing.sizeX() % 2 == 0;
+        int cxL = wing.centerX();
+        int cxR = evenX ? cxL + 1 : cxL;
         int cz = wing.centerZ();
         for (int x = wing.minX(); x <= wing.maxX(); x++) {
             for (int z = wing.minZ(); z <= wing.maxZ(); z++) {
@@ -213,9 +247,9 @@ public final class ArenaBuilder {
                 work.add(new Column(x, z, g + 1, g + 15, AIR));
             }
         }
-        // 7x7 gözetleme kulesi gövdesi (kuzeyde şeride bakan 3 blokluk giriş).
-        int x0 = cx - 3;
-        int x1 = cx + 3;
+        // Orta çizgiye tam ortalanmış gözetleme kulesi (çift genişlikte 8x7, tek genişlikte 7x7).
+        int x0 = cxL - 3;
+        int x1 = cxR + 3;
         int z0 = cz - 3;
         int z1 = cz + 3;
         int deckY = g + 7;
@@ -223,39 +257,109 @@ public final class ArenaBuilder {
             for (int z = z0; z <= z1; z++) {
                 boolean wall = x == x0 || x == x1 || z == z0 || z == z1;
                 boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-                boolean door = z == z0 && Math.abs(x - cx) <= 1;
+                boolean door = z == z0 && x >= cxL - 1 && x <= cxR + 1;
+                boolean ladderHole = (x == cxL || x == cxR) && z == z1 - 1;
                 if (wall) {
                     if (door) {
                         work.add(new Column(x, z, g + 4, deckY, POLISHED));
                     } else {
                         work.add(new Column(x, z, g + 1, deckY, corner ? POLISHED : BRICKS));
-                        if (!corner && (x == cx || z == cz)) {
+                        if (!corner && ((x >= cxL && x <= cxR) || z == cz)) {
                             work.add(new Column(x, z, g + 3, g + 4, TINTED));
                         }
                     }
                 }
-                // Gözlem güvertesi tabanı (merdiven boşluğu hariç).
-                if (!(x == cx && z == z1 - 1)) {
+                if (!ladderHole) {
                     work.add(new Column(x, z, deckY, deckY, corner ? LIGHT : TILES));
                 }
-                // Güverte siperi (mazgallı korkuluk) + köşe direkleri + çatı.
                 if (wall) {
                     work.add(new Column(x, z, deckY + 1, deckY + 1, POLISHED));
+                    int symX = Math.min(x - x0, x1 - x);
+                    int symZ = Math.min(z - z0, z1 - z);
                     if (corner) {
                         work.add(new Column(x, z, deckY + 2, deckY + 4, POLISHED));
                         work.add(new Column(x, z, deckY + 5, deckY + 5, LIGHT));
-                    } else if ((x + z) % 2 == 0) {
+                    } else if ((symX + symZ) % 2 == 0) {
                         work.add(new Column(x, z, deckY + 2, deckY + 2, BRICKS));
                     }
                 }
                 work.add(new Column(x, z, deckY + 5, deckY + 5, corner ? LIGHT : TILES));
             }
         }
-        // Güney iç duvarda yukarı çıkan merdiven (g+1 .. deckY).
+        // Güney iç duvarda simetrik yukarı çıkan merdivenler (g+1 .. deckY).
         BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, Direction.NORTH);
-        work.add(new Column(cx, z1 - 1, g + 1, deckY, ladder));
-        work.add(new Column(cx, cz, g, g, LIGHT));
-        work.add(new Column(cx, cz, deckY + 4, deckY + 4, LIGHT));
+        work.add(new Column(cxL, z1 - 1, g + 1, deckY, ladder));
+        work.add(new Column(cxL, cz, g, g, LIGHT));
+        work.add(new Column(cxL, cz, deckY + 4, deckY + 4, LIGHT));
+        if (cxR != cxL) {
+            work.add(new Column(cxR, z1 - 1, g + 1, deckY, ladder));
+            work.add(new Column(cxR, cz, g, g, LIGHT));
+            work.add(new Column(cxR, cz, deckY + 4, deckY + 4, LIGHT));
+        }
+    }
+
+    /** Ele geçirilen Hedef Karakolu'nun çatı kenarı ve iç zemin çerçevesini kazanan takımın rengine boyar. */
+    public static void paintObjectiveBunker(ServerLevel level, ArenaLayout layout, TeamColor color) {
+        Box wing = layout.objectiveWing();
+        int g = layout.groundY();
+        boolean evenX = wing.sizeX() % 2 == 0;
+        int cxL = wing.centerX();
+        int cxR = evenX ? cxL + 1 : cxL;
+        int cz = wing.centerZ();
+        int x0 = cxL - 4;
+        int x1 = cxR + 4;
+        int z0 = cz - 4;
+        int z1 = cz + 4;
+        BlockState paint = concrete(color);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Context.asSystem(() -> {
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    boolean wall = x == x0 || x == x1 || z == z0 || z == z1;
+                    boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
+                    if (wall && !corner) {
+                        pos.set(x, g + 6, z);
+                        level.setBlock(pos, paint, FLAGS);
+                    }
+                    boolean innerPad = x >= cxL - 1 && x <= cxR + 1 && Math.abs(z - cz) <= 1;
+                    if (innerPad) {
+                        pos.set(x, g, z);
+                        level.setBlock(pos, paint, FLAGS);
+                    }
+                }
+            }
+        });
+    }
+
+    /** Ele geçirilen Gözetleme Kulesi'nin güverte korkuluğu ve çatı şeridini kazanan takımın rengine boyar. */
+    public static void paintWatchtower(ServerLevel level, ArenaLayout layout, TeamColor color) {
+        Box wing = layout.watchWing();
+        int g = layout.groundY();
+        boolean evenX = wing.sizeX() % 2 == 0;
+        int cxL = wing.centerX();
+        int cxR = evenX ? cxL + 1 : cxL;
+        int cz = wing.centerZ();
+        int x0 = cxL - 3;
+        int x1 = cxR + 3;
+        int z0 = cz - 3;
+        int z1 = cz + 3;
+        int deckY = g + 7;
+        BlockState paint = concrete(color);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        Context.asSystem(() -> {
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    boolean wall = x == x0 || x == x1 || z == z0 || z == z1;
+                    boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
+                    if (wall && !corner) {
+                        pos.set(x, deckY + 1, z);
+                        level.setBlock(pos, paint, FLAGS);
+                        pos.set(x, deckY + 5, z);
+                        level.setBlock(pos, paint, FLAGS);
+                    }
+                }
+            }
+        });
     }
 
     static List<int[]> middleColumns(ArenaLayout layout) {

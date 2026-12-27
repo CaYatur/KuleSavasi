@@ -99,17 +99,7 @@ public final class Blasts {
     }
 
     private static boolean allowed(ServerLevel level, BlockPos pos, Blast kind, @Nullable Entity igniter, @Nullable Origin origin) {
-        GameService game = GameService.get();
-        Match match = game == null || !WorldGuard.isArena(level) ? null : game.match();
-        if (match == null || match.phase() != Phase.BATTLE) {
-            return true;
-        }
-        if (kind == Blast.BREACH && !match.rules().breacher) {
-            if (igniter instanceof ServerPlayer player) {
-                player.sendOverlayMessage(Component.translatable("kulesavasi.blast.none", Component.translatable("block.kulesavasi." + kind.key() + "_tnt")).withStyle(ChatFormatting.RED));
-            }
-            return false;
-        }
+        // 0.8.1: Tüm özel TNT'lerde (Kule Delici dahil) kullanım/patlatma kotası tamamen kaldırıldı.
         return true;
     }
 
@@ -254,15 +244,23 @@ public final class Blasts {
                 PacketDistributor.sendToPlayer(p, payload);
             }
         }
-        // İlk şişme dalgası.
-        level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + 1.2, at.z, 36, 2.4, 1.2, 2.4, 0.06);
+        // İlk güçlü hacimsel şişme dalgası (14 blokluk geniş ve yoğun CS2 beyaz sis kubbesi).
+        level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + 1.4, at.z, 64, 3.6, 1.8, 3.6, 0.08);
         game.traps().effects().run(SmokeCloud.DEFAULT_DURATION, age -> {
-            if (age % 3 == 0) {
-                double expand = Math.min(1.0, (age + 6) / 28.0);
-                double r = SmokeCloud.DEFAULT_RADIUS * 0.68 * expand;
-                double h = SmokeCloud.DEFAULT_RADIUS * 0.42 * expand;
-                int count = age < 340 ? 22 : 10;
-                level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + h * 0.55, at.z, count, r * 0.65, h * 0.45, r * 0.65, 0.015);
+            if (age % 2 == 0) {
+                double expand = Math.min(1.0, (age + 5) / 24.0);
+                double r = SmokeCloud.DEFAULT_RADIUS * 0.74 * expand;
+                double h = SmokeCloud.DEFAULT_RADIUS * 0.46 * expand;
+                int count = age < 390 ? 34 : 14;
+                level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + h * 0.52, at.z, count, r * 0.68, h * 0.46, r * 0.68, 0.02);
+                if (age < 380 && age % 4 == 0) {
+                    // Kubbenin dış çeperinde dolgun yumuşak bulut halkası.
+                    double ang = age * 0.35;
+                    double ringR = r * 0.62;
+                    level.sendParticles(ModParticles.WHITE_SMOKE.get(),
+                            at.x + Math.cos(ang) * ringR, at.y + 1.6, at.z + Math.sin(ang) * ringR,
+                            8, 1.8, 1.2, 1.8, 0.015);
+                }
             }
             return true;
         });

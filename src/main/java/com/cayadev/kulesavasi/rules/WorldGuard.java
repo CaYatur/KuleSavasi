@@ -80,7 +80,8 @@ public final class WorldGuard {
             }
         }
         Phase phase = match == null ? Phase.LOBBY : match.phase();
-        Reason reason = RuleEngine.checkArena(phase, actor, action, zone);
+        int round = match == null ? 1 : match.round();
+        Reason reason = RuleEngine.checkArena(phase, round, actor, action, zone);
         if (reason.allowed() && phase.confined() && actor.kind() != Actor.Kind.SYSTEM && action != ActionType.INTERACT && isKitChest(match, pos)) {
             return Reason.KIT_CHEST;
         }

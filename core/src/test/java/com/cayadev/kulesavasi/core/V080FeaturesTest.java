@@ -61,9 +61,12 @@ final class V080FeaturesTest {
         Box out = layout.totalBounds();
         assertTrue(RuleEngine.mayStand(Phase.BUILD, layout, TeamColor.RED, out.maxX() + 10, layout.groundY() + 2, out.minZ()));
         assertTrue(RuleEngine.mayStand(Phase.BATTLE, layout, TeamColor.RED, out.maxX() + 20, layout.groundY() + 2, out.maxZ() + 20));
-        assertTrue(RuleEngine.isGameModeLocked(Phase.BUILD, true));
+        assertFalse(RuleEngine.isGameModeLocked(Phase.BUILD, true));
+        assertFalse(RuleEngine.isGameModeLocked(Phase.COUNTDOWN, true));
+        assertTrue(RuleEngine.isGameModeLocked(Phase.OPENING, true));
         assertTrue(RuleEngine.isGameModeLocked(Phase.BATTLE, true));
         assertFalse(RuleEngine.isGameModeLocked(Phase.LOBBY, true));
+        assertFalse(RuleEngine.isGameModeLocked(Phase.ENDED, true));
         assertFalse(RuleEngine.isGameModeLocked(Phase.BATTLE, false));
     }
 
@@ -180,5 +183,137 @@ final class V080FeaturesTest {
             assertFalse(Part.of(kind).isEmpty(), "Parça türü boş olmamalı: " + kind);
         }
         assertFalse(Part.of(Part.Kind.COVER).isEmpty());
+    }
+
+    @Test
+    void tamirAsamasindaOrtaSeritDuzenlenebilirAmaOrtaCizgiKorunur() {
+        Actor red = Actor.player(TeamColor.RED, true);
+        // 1. raunt yapımda orta şerit hâlâ kilitlidir.
+        assertEquals(Reason.ONLY_OWN_AREA, RuleEngine.checkArena(Phase.BUILD, 1, red, ActionType.BREAK, Zone.STRIP));
+        assertEquals(Reason.ONLY_OWN_AREA, RuleEngine.checkArena(Phase.BUILD, 1, red, ActionType.PLACE, Zone.STRIP));
+        // Tamir aşamasında (raunt > 1) orta şeritteki boşluklar kırılıp doldurulabilir.
+        assertEquals(Reason.ALLOWED, RuleEngine.checkArena(Phase.BUILD, 2, red, ActionType.BREAK, Zone.STRIP));
+        assertEquals(Reason.ALLOWED, RuleEngine.checkArena(Phase.BUILD, 2, red, ActionType.PLACE, Zone.STRIP));
+        assertEquals(Reason.ALLOWED, RuleEngine.checkArena(Phase.BUILD, 2, red, ActionType.BREAK, Zone.STRIP_UNDERGROUND));
+        // Kırılmaz orta çizgi ve orta duvar her zaman korunur.
+        assertEquals(Reason.ARENA_FLOOR, RuleEngine.checkArena(Phase.BUILD, 2, red, ActionType.BREAK, Zone.CENTER_LINE));
+        assertEquals(Reason.MIDDLE_WALL, RuleEngine.checkArena(Phase.BUILD, 2, red, ActionType.BREAK, Zone.MIDDLE_WALL));
+    }
+
+    @Test
+    void ortaDuvarSutunVeFenerleriTamSimetrik() {
+        for (int span = 12; span <= 220; span++) {
+            for (int i = 0; i < span; i++) {
+                assertEquals(
+                        ArenaLayout.isSymmetricPillar(i, span),
+                        ArenaLayout.isSymmetricPillar(span - 1 - i, span),
+                        "Sütun simetrisi bozuk: span=" + span + " i=" + i);
+                assertEquals(
+                        ArenaLayout.isSymmetricLantern(i, span),
+                        ArenaLayout.isSymmetricLantern(span - 1 - i, span),
+                        "Fener simetrisi bozuk: span=" + span + " i=" + i);
+            }
+            assertTrue(ArenaLayout.isSymmetricPillar(0, span));
+            assertTrue(ArenaLayout.isSymmetricPillar(span - 1, span));
+        }
+    }
+
+    @Test
+    void yanKanatlarOrtaCizgiyeTamOrtalanir() {
+        for (int teams : new int[] {2, 4}) {
+            ArenaLayout layout = new ArenaLayout(ArenaSettings.defaults(teams), 0, 0,
+                    List.of(TeamColor.RED, TeamColor.BLUE, TeamColor.GREEN, TeamColor.YELLOW).subList(0, teams));
+            Box obj = layout.objectiveWing();
+            Box watch = layout.watchWing();
+            // 2-blok katman kayası çizgisi (-1, 0) etrafında tam eşit sol ve sağ mesafe!
+            assertEquals(-1 - obj.minX(), obj.maxX() - 0, "Hedef kanadı orta çizgiye tam ortalanmalı (" + teams + " takım)");
+            assertEquals(-1 - watch.minX(), watch.maxX() - 0, "Gözetleme kanadı orta çizgiye tam ortalanmalı (" + teams + " takım)");
+            assertEquals(0.0, layout.objectiveExactCenter()[0], 0.001);
+            assertEquals(0.0, layout.watchExactCenter()[0], 0.001);
+        }
+    }
+
+    @Test
+    void yanKanatIcindekiOyuncuKuzeyVeGuneyEleGecirmeyiIlerletir() {
+        Roster roster = Roster.withDefaults();
+        UUID r1 = UUID.randomUUID();
+        UUID b1 = UUID.randomUUID();
+        roster.join(r1, "k1", roster.byColor(TeamColor.RED));
+        roster.join(b1, "m1", roster.byColor(TeamColor.BLUE));
+        Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(10, 10, 3, 10, 10, 100, false));
+        match.rules().watchHold = 20;
+        match.rules().idleAfter = 1;
+        match.rules().idleHold = 20;
+        match.setArenaReady(true);
+        assertEquals(Match.StartProblem.NONE, match.startBuild(roster, List.of(r1, b1), false));
+        assertTrue(match.setReady(r1, true));
+        assertTrue(match.setReady(b1, true));
+        for (int i = 0; i < 20; i++) {
+            match.tick();
+        }
+        match.setWallDown(true);
+        match.tick();
+        assertEquals(Phase.BATTLE, match.phase());
+        // Güney Gözetleme Kulesi ilerlemesi ve çekişme
+        match.holdWatch(Set.of(TeamColor.RED));
+        match.holdWatch(Set.of(TeamColor.RED));
+        assertEquals(TeamColor.RED, match.watchWorker());
+        assertEquals(2, match.watchWork());
+        match.holdWatch(Set.of(TeamColor.RED, TeamColor.BLUE));
+        assertTrue(match.watchContested());
+        // Kuzey Hedef Karakolu açılınca ilerleme ve çekişme
+        match.tick();
+        match.tick();
+        assertTrue(match.idleOpen());
+        match.holdIdle(Set.of(TeamColor.BLUE));
+        assertEquals(TeamColor.BLUE, match.idleHolder());
+        assertEquals(1, match.idleTicks());
+    }
+
+    @Test
+    void tumOzelTntlerVeKuleDeliciSinirsizKullanilir() {
+        TeamState team = new TeamState(TeamColor.RED, "Kırmızı", 0);
+        Rules rules = new Rules();
+        for (Blast kind : Blast.values()) {
+            for (int i = 0; i < 30; i++) {
+                assertTrue(team.useBlast(kind, rules), "Özel TNT sınırı olmamalı: " + kind);
+            }
+        }
+        assertEquals(14.0, SmokeCloud.DEFAULT_RADIUS, 0.01);
+        SmokeCloud wide = new SmokeCloud(0, 64, 0, SmokeCloud.DEFAULT_RADIUS, 40, SmokeCloud.DEFAULT_DURATION);
+        assertTrue(wide.densityAt(10, 64, 0) > 0.2F);
+    }
+
+    @Test
+    void jeneratorSabotajMiniOyunuZamanlamaVeAsamaMantigi() {
+        assertEquals(3, SabotageLogic.STAGES);
+        assertTrue(SabotageLogic.targetWidth(0) > SabotageLogic.targetWidth(1));
+        assertTrue(SabotageLogic.targetWidth(1) > SabotageLogic.targetWidth(2));
+        assertTrue(SabotageLogic.speed(2) > SabotageLogic.speed(0));
+        for (int s = 0; s < SabotageLogic.STAGES; s++) {
+            assertTrue(SabotageLogic.isHit(SabotageLogic.targetCenter(s), s));
+            assertFalse(SabotageLogic.isHit(0.01, s));
+            assertFalse(SabotageLogic.isHit(0.99, s));
+        }
+        // Savasta rakip alandaki TNT ile etkileşim (INTERACT) serbesttir.
+        Actor red = Actor.player(TeamColor.RED, true);
+        assertEquals(Reason.ALLOWED, RuleEngine.checkArena(Phase.BATTLE, 1, red, ActionType.INTERACT, Zone.area(TeamColor.BLUE)));
+    }
+
+    @Test
+    void arenaBoyutlariKucukOrtaBuyukFarkliVeGecerlidir() {
+        for (int teams : new int[] {2, 4, 6, 8}) {
+            ArenaSettings s = ArenaSettings.small(teams);
+            ArenaSettings m = ArenaSettings.defaults(teams).sized(1);
+            ArenaSettings l = ArenaSettings.large(teams);
+            assertEquals("", s.problem());
+            assertEquals("", m.problem());
+            assertEquals("", l.problem());
+            ArenaLayout ls = new ArenaLayout(s, 0, 0, List.of(TeamColor.RED, TeamColor.BLUE));
+            ArenaLayout lm = new ArenaLayout(m, 0, 0, List.of(TeamColor.RED, TeamColor.BLUE));
+            ArenaLayout ll = new ArenaLayout(l, 0, 0, List.of(TeamColor.RED, TeamColor.BLUE));
+            assertTrue(ls.inner().sizeX() < lm.inner().sizeX() && lm.inner().sizeX() < ll.inner().sizeX(), "sizeX artmalı: " + teams);
+            assertTrue(ls.inner().sizeZ() < lm.inner().sizeZ() && lm.inner().sizeZ() < ll.inner().sizeZ(), "sizeZ artmalı: " + teams);
+        }
     }
 }

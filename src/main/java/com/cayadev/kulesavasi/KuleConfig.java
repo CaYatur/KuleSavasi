@@ -168,7 +168,7 @@ public final class KuleConfig {
         B.pop().push("explosives");
         count("big_per_round", "Takım başına rauntta büyük TNT", 4, 0, 200, (rules, value) -> rules.bigBlasts = value);
         count("fire_per_round", "Takım başına rauntta ateş TNT'si", 8, 0, 200, (rules, value) -> rules.fireBlasts = value);
-        flag("breacher", "Kule delici: tek bir sağlam bloğu kırar", false, (rules, value) -> rules.breacher = value);
+        flag("breacher", "Kule delici: tek bir sağlam bloğu kırar", true, (rules, value) -> rules.breacher = value);
         B.pop();
     }
 

@@ -24,6 +24,8 @@ public final class ModPayloads {
 
     private static final Map<ServerPlayer, LinesPayload> LAST_LINES = new WeakHashMap<>();
     private static final Map<ServerPlayer, BoundsPayload> LAST_BOUNDS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, CapturePayload> NEXT_CAPTURE = new WeakHashMap<>();
+    private static final Map<ServerPlayer, CapturePayload> LAST_CAPTURE = new WeakHashMap<>();
 
     private ModPayloads() {
     }
@@ -44,10 +46,13 @@ public final class ModPayloads {
         registrar.playToClient(RepairPayload.TYPE, RepairPayload.CODEC);
         registrar.playToClient(TrapStatusPayload.TYPE, TrapStatusPayload.CODEC);
         registrar.playToClient(TrapRenamePayload.TYPE, TrapRenamePayload.CODEC);
+        registrar.playToClient(CapturePayload.TYPE, CapturePayload.CODEC);
+        registrar.playToClient(SabotagePayload.Open.TYPE, SabotagePayload.Open.CODEC);
         registrar.playToClient(ImagePayloads.Open.TYPE, ImagePayloads.Open.CODEC);
         registrar.playToClient(ImagePayloads.Data.TYPE, ImagePayloads.Data.CODEC);
         registrar.playToServer(SteerPayload.TYPE, SteerPayload.CODEC, SteerPayload::handle);
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.CODEC, ActionPayload::handle);
+        registrar.playToServer(SabotagePayload.Result.TYPE, SabotagePayload.Result.CODEC, SabotagePayload.Result::handle);
         registrar.playToServer(ImagePayloads.Config.TYPE, ImagePayloads.Config.CODEC, ImagePayloads.Config::handle);
         registrar.playToServer(ImagePayloads.Upload.TYPE, ImagePayloads.Upload.CODEC, ImagePayloads.Upload::handle);
         registrar.playToServer(ImagePayloads.Request.TYPE, ImagePayloads.Request.CODEC, ImagePayloads.Request::handle);
@@ -73,6 +78,15 @@ public final class ModPayloads {
                     PacketDistributor.sendToPlayer(player, bounds);
                 }
             }
+            if (player.connection.hasChannel(CapturePayload.TYPE)) {
+                CapturePayload cap = NEXT_CAPTURE.remove(player);
+                if (cap == null) {
+                    cap = CapturePayload.OFF;
+                }
+                if (!cap.equals(LAST_CAPTURE.put(player, cap))) {
+                    PacketDistributor.sendToPlayer(player, cap);
+                }
+            }
         }
     }
 
@@ -86,6 +100,13 @@ public final class ModPayloads {
     public static void sendTrapStatus(ServerPlayer player, TrapStatusPayload payload) {
         if (player.connection.hasChannel(TrapStatusPayload.TYPE)) {
             PacketDistributor.sendToPlayer(player, payload);
+        }
+    }
+
+    /** Bu tick için oyuncunun grafiksel ele geçirme çubuğunu işaretler; çıkınca otomatik kapanır. */
+    public static void markCapture(ServerPlayer player, CapturePayload payload) {
+        if (player != null && payload != null) {
+            NEXT_CAPTURE.put(player, payload);
         }
     }
 
@@ -112,7 +133,7 @@ public final class ModPayloads {
             slots.add(layout.owner(i));
         }
         PlayerState st = match.player(player.getUUID());
-        return new BoundsPayload(true, match.phase(), st == null ? null : st.team(), st != null && st.alive(),
+        return new BoundsPayload(true, match.phase(), match.round(), st == null ? null : st.team(), st != null && st.alive(),
                 com.cayadev.kulesavasi.rules.WorldGuard.actorOf(player).editor(), !match.wallDown(),
                 layout.originX(), layout.originZ(), layout.settings(), slots);
     }

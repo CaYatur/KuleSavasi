@@ -135,8 +135,12 @@ public final class Lines {
         for (com.cayadev.kulesavasi.core.Crate crate : match.crates()) {
             lines.add((crate.left > 0 ? text("crate.falling", crate.x, crate.z, clock(crate.left)) : text("crate", crate.x, crate.y, crate.z)).withStyle(ChatFormatting.AQUA));
         }
-        if (match.watchWorker() == self.team()) {
+        if (match.watchOwner() != null) {
+            lines.add(text("watch.owner", GameService.teamName(match.team(match.watchOwner()))).withColor(match.watchOwner().rgb()));
+        } else if (match.watchWorker() != null) {
             lines.add(text("watch.taking", percent(match.watchWork(), match.rules().watchHold)).withStyle(ChatFormatting.GOLD));
+        } else {
+            lines.add(text("watch.neutral").withStyle(ChatFormatting.GRAY));
         }
         if (match.team(self.team()).fortress() > 0) {
             lines.add(text("fortress", clock(match.team(self.team()).fortress())).withStyle(ChatFormatting.LIGHT_PURPLE));

@@ -26,9 +26,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** Resim Panosu yapılandırma ekranı: URL veya yerel dosya, 1..8 blok boyut, sığdırma modu, çerçeve ve parlaklık. */
+/** Resim Panosu yapılandırma ekranı: URL veya bilgisayardan dosya seçme, 1..8 blok boyut, sığdırma modu, çerçeve ve parlaklık. */
 public final class ImageFrameScreen extends Screen {
     private final BlockPos pos;
+    private final String originalSource;
     private String imageId;
     private int frameW;
     private int frameH;
@@ -40,6 +41,7 @@ public final class ImageFrameScreen extends Screen {
     private EditBox sourceBox;
     private Component status = Component.empty();
     private boolean busy;
+    private boolean picking;
 
     public ImageFrameScreen(ImagePayloads.Open open) {
         super(Component.translatable("kulesavasi.image.title"));
@@ -50,7 +52,14 @@ public final class ImageFrameScreen extends Screen {
         this.fitMode = ImageFrameSpec.FitMode.parse(open.fitMode());
         this.border = open.border();
         this.glow = open.glow();
-        this.sourceText = open.sourceLabel();
+        this.sourceText = open.sourceLabel() == null ? "" : open.sourceLabel();
+        this.originalSource = this.sourceText.trim();
+    }
+
+    private void syncSource() {
+        if (sourceBox != null) {
+            sourceText = sourceBox.getValue();
+        }
     }
 
     @Override
@@ -58,57 +67,163 @@ public final class ImageFrameScreen extends Screen {
         int cx = width / 2;
         int y = Math.max(28, height / 2 - 96);
 
-        sourceBox = new EditBox(font, cx - 140, y + 14, 280, 20, Component.translatable("kulesavasi.image.source"));
+        // Sol: URL veya dosya yolu kutusu; Sağ: bilgisayardan doğrudan "Dosya Seç" düğmesi.
+        sourceBox = new EditBox(font, cx - 150, y + 14, 212, 20, Component.translatable("kulesavasi.image.source"));
         sourceBox.setMaxLength(1024);
         sourceBox.setValue(sourceText);
         sourceBox.setHint(Component.translatable("kulesavasi.image.source.hint"));
         addRenderableWidget(sourceBox);
 
-        int row1 = y + 46;
-        addRenderableWidget(Button.builder(Component.literal("-"), b -> { frameW = ImageFrameSpec.clampBlocks(frameW - 1); rebuildWidgets(); }).bounds(cx - 140, row1, 24, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.width", frameW), b -> {}).bounds(cx - 114, row1, 86, 20).build()).active = false;
-        addRenderableWidget(Button.builder(Component.literal("+"), b -> { frameW = ImageFrameSpec.clampBlocks(frameW + 1); rebuildWidgets(); }).bounds(cx - 26, row1, 24, 20).build());
+        Button pickBtn = Button.builder(Component.translatable("kulesavasi.image.choose_file"), b -> openFilePicker())
+                .bounds(cx + 66, y + 14, 84, 20).build();
+        pickBtn.active = !busy && !picking;
+        addRenderableWidget(pickBtn);
 
-        addRenderableWidget(Button.builder(Component.literal("-"), b -> { frameH = ImageFrameSpec.clampBlocks(frameH - 1); rebuildWidgets(); }).bounds(cx + 4, row1, 24, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.height", frameH), b -> {}).bounds(cx + 30, row1, 86, 20).build()).active = false;
-        addRenderableWidget(Button.builder(Component.literal("+"), b -> { frameH = ImageFrameSpec.clampBlocks(frameH + 1); rebuildWidgets(); }).bounds(cx + 118, row1, 22, 20).build());
+        int row1 = y + 46;
+        addRenderableWidget(Button.builder(Component.literal("-"), b -> {
+            syncSource();
+            frameW = ImageFrameSpec.clampBlocks(frameW - 1);
+            rebuildWidgets();
+        }).bounds(cx - 150, row1, 24, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.width", frameW), b -> {})
+                .bounds(cx - 124, row1, 96, 20).build()).active = false;
+        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+            syncSource();
+            frameW = ImageFrameSpec.clampBlocks(frameW + 1);
+            rebuildWidgets();
+        }).bounds(cx - 26, row1, 24, 20).build());
+
+        addRenderableWidget(Button.builder(Component.literal("-"), b -> {
+            syncSource();
+            frameH = ImageFrameSpec.clampBlocks(frameH - 1);
+            rebuildWidgets();
+        }).bounds(cx + 4, row1, 24, 20).build());
+        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.height", frameH), b -> {})
+                .bounds(cx + 30, row1, 96, 20).build()).active = false;
+        addRenderableWidget(Button.builder(Component.literal("+"), b -> {
+            syncSource();
+            frameH = ImageFrameSpec.clampBlocks(frameH + 1);
+            rebuildWidgets();
+        }).bounds(cx + 128, row1, 22, 20).build());
 
         int row2 = y + 74;
         addRenderableWidget(Button.builder(Component.translatable("kulesavasi.image.fit." + fitMode.key()), b -> {
+            syncSource();
             fitMode = fitMode.next();
             rebuildWidgets();
-        }).bounds(cx - 140, row2, 92, 20).build());
+        }).bounds(cx - 150, row2, 98, 20).build());
 
         addRenderableWidget(Button.builder(Component.translatable(border ? "kulesavasi.image.border.on" : "kulesavasi.image.border.off"), b -> {
+            syncSource();
             border = !border;
             rebuildWidgets();
-        }).bounds(cx - 44, row2, 90, 20).build());
+        }).bounds(cx - 48, row2, 96, 20).build());
 
         addRenderableWidget(Button.builder(Component.translatable(glow ? "kulesavasi.image.glow.on" : "kulesavasi.image.glow.off"), b -> {
+            syncSource();
             glow = !glow;
             rebuildWidgets();
-        }).bounds(cx + 50, row2, 90, 20).build());
+        }).bounds(cx + 52, row2, 98, 20).build());
 
         int row3 = y + 106;
-        Button applyBtn = Button.builder(Component.translatable("kulesavasi.image.apply"), b -> apply()).bounds(cx - 140, row3, 136, 22).build();
-        applyBtn.active = !busy;
+        Button applyBtn = Button.builder(Component.translatable("kulesavasi.image.apply"), b -> apply())
+                .bounds(cx - 150, row3, 146, 22).build();
+        applyBtn.active = !busy && !picking;
         addRenderableWidget(applyBtn);
 
-        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.menu.back"), b -> onClose()).bounds(cx + 4, row3, 136, 22).build());
+        addRenderableWidget(Button.builder(Component.translatable("kulesavasi.menu.back"), b -> onClose())
+                .bounds(cx + 4, row3, 146, 22).build());
+    }
+
+    private void openFilePicker() {
+        if (picking || busy) {
+            return;
+        }
+        syncSource();
+        picking = true;
+        status = Component.translatable("kulesavasi.image.picking").withStyle(ChatFormatting.AQUA);
+        rebuildWidgets();
+        CompletableFuture.runAsync(() -> {
+            String chosen = null;
+            boolean failed = false;
+            try {
+                chosen = pickNativeImageFile();
+            } catch (Throwable t) {
+                failed = true;
+            }
+            String result = chosen;
+            boolean err = failed;
+            if (minecraft != null) {
+                minecraft.execute(() -> {
+                    picking = false;
+                    if (err) {
+                        status = Component.translatable("kulesavasi.image.err.picker").withStyle(ChatFormatting.RED);
+                    } else if (result != null && !result.isBlank()) {
+                        sourceText = result;
+                        status = Component.translatable("kulesavasi.image.picked").withStyle(ChatFormatting.GREEN);
+                    } else {
+                        status = Component.empty();
+                    }
+                    rebuildWidgets();
+                });
+            }
+        });
+    }
+
+
+    /** Harici kütüphane olmadan Windows/macOS/Linux yerel dosya seçme penceresini açar. */
+    private static String pickNativeImageFile() throws Exception {
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        ProcessBuilder pb;
+        if (os.contains("win")) {
+            String ps = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; "
+                    + "Add-Type -AssemblyName System.Windows.Forms; "
+                    + "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+                    + "$d.Title = 'Resim Sec'; "
+                    + "$d.Filter = 'Resim Dosyalari (*.png;*.jpg;*.jpeg;*.webp;*.gif)|*.png;*.jpg;*.jpeg;*.webp;*.gif|Tum Dosyalar (*.*)|*.*'; "
+                    + "if ($d.ShowDialog() -eq 'OK') { Write-Output $d.FileName }";
+            pb = new ProcessBuilder("powershell.exe", "-NoProfile", "-STA", "-Command", ps);
+        } else if (os.contains("mac")) {
+            pb = new ProcessBuilder("osascript", "-e",
+                    "POSIX path of (choose file of type {\"public.image\"} with prompt \"Resim Seç\")");
+        } else {
+            pb = new ProcessBuilder("zenity", "--file-selection", "--title=Resim Seç",
+                    "--file-filter=Resimler | *.png *.jpg *.jpeg *.webp *.gif");
+        }
+        pb.redirectErrorStream(true);
+        Process proc = pb.start();
+        String output;
+        try (InputStream in = proc.getInputStream()) {
+            output = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).trim();
+        }
+        proc.waitFor();
+        if (output.isEmpty()) {
+            return null;
+        }
+        // Son geçerli satırı al (PowerShell olası uyarılarını atla).
+        String[] lines = output.split("\\R");
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String line = lines[i].trim();
+            if (!line.isEmpty() && Files.isRegularFile(Path.of(line))) {
+                return line;
+            }
+        }
+        return null;
     }
 
     private void apply() {
-        sourceText = sourceBox.getValue().trim();
-        if (sourceText.isEmpty() || sourceText.equals(imageId)) {
-            ClientPacketDistributor.sendToServer(new ImagePayloads.Config(pos, imageId, frameW, frameH, fitMode.key(), border, glow, sourceText));
+        syncSource();
+        String trimmed = sourceText.trim();
+        // Kaynak boşsa veya mevcut yüklenmiş resimle aynıysa yalnız boyut/mod/çerçeve/parlaklık ayarını anında uygula.
+        if (trimmed.isEmpty() || trimmed.equals(imageId) || (!imageId.isEmpty() && trimmed.equals(originalSource))) {
+            ClientPacketDistributor.sendToServer(new ImagePayloads.Config(pos, imageId, frameW, frameH, fitMode.key(), border, glow, trimmed));
             onClose();
             return;
         }
         busy = true;
         status = Component.translatable("kulesavasi.image.loading").withStyle(ChatFormatting.YELLOW);
         rebuildWidgets();
-        String input = sourceText;
-        CompletableFuture.runAsync(() -> loadAndUpload(input));
+        CompletableFuture.runAsync(() -> loadAndUpload(trimmed));
     }
 
     private void loadAndUpload(String input) {
@@ -121,7 +236,7 @@ public final class ImageFrameScreen extends Screen {
                 }
                 HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
                 HttpRequest req = HttpRequest.newBuilder(URI.create(input)).timeout(Duration.ofSeconds(12))
-                        .header("User-Agent", "KuleSavasi/0.8.0").GET().build();
+                        .header("User-Agent", "KuleSavasi/0.8.1").GET().build();
                 HttpResponse<InputStream> resp = client.send(req, HttpResponse.BodyHandlers.ofInputStream());
                 if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
                     fail("kulesavasi.image.err.fetch");
@@ -194,7 +309,7 @@ public final class ImageFrameScreen extends Screen {
         int cx = width / 2;
         int y = Math.max(28, height / 2 - 96);
         graphics.centeredText(font, title, cx, y - 14, 0xFFFFFFFF);
-        graphics.text(font, Component.translatable("kulesavasi.image.source"), cx - 140, y + 2, 0xFFD0D8E0, true);
+        graphics.text(font, Component.translatable("kulesavasi.image.source"), cx - 150, y + 2, 0xFFD0D8E0, true);
         if (!status.getString().isEmpty()) {
             graphics.centeredText(font, status, cx, y + 136, 0xFFFFFFFF);
         }

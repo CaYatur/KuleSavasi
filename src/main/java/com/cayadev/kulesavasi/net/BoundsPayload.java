@@ -16,10 +16,10 @@ import org.jspecify.annotations.Nullable;
  * İstemci tarafı ön blok koyma denetimi (hayalet blok / block-glitch tırmanma engeli) için
  * arena geometrisi ve oyuncu kural bağlamı.
  */
-public record BoundsPayload(boolean active, Phase phase, @Nullable TeamColor team, boolean alive, boolean editor,
+public record BoundsPayload(boolean active, Phase phase, int round, @Nullable TeamColor team, boolean alive, boolean editor,
                             boolean wallStanding, int originX, int originZ, ArenaSettings settings,
                             List<@Nullable TeamColor> slots) implements CustomPacketPayload {
-    public static final BoundsPayload OFF = new BoundsPayload(false, Phase.LOBBY, null, false, false, false, 0, 0,
+    public static final BoundsPayload OFF = new BoundsPayload(false, Phase.LOBBY, 1, null, false, false, false, 0, 0,
             ArenaSettings.defaults(2), List.of());
     public static final Type<BoundsPayload> TYPE = new Type<>(KuleSavasi.id("bounds"));
     public static final StreamCodec<FriendlyByteBuf, BoundsPayload> CODEC = StreamCodec.ofMember((p, buf) -> {
@@ -28,6 +28,7 @@ public record BoundsPayload(boolean active, Phase phase, @Nullable TeamColor tea
             return;
         }
         buf.writeVarInt(p.phase.ordinal());
+        buf.writeVarInt(p.round);
         buf.writeVarInt(p.team == null ? -1 : p.team.ordinal());
         buf.writeBoolean(p.alive);
         buf.writeBoolean(p.editor);
@@ -56,6 +57,7 @@ public record BoundsPayload(boolean active, Phase phase, @Nullable TeamColor tea
         Phase[] phases = Phase.values();
         TeamColor[] colors = TeamColor.values();
         Phase phase = phases[Math.clamp(buf.readVarInt(), 0, phases.length - 1)];
+        int round = Math.max(1, buf.readVarInt());
         int tOrd = buf.readVarInt();
         TeamColor team = tOrd >= 0 && tOrd < colors.length ? colors[tOrd] : null;
         boolean alive = buf.readBoolean();
@@ -71,7 +73,7 @@ public record BoundsPayload(boolean active, Phase phase, @Nullable TeamColor tea
             int ord = buf.readVarInt();
             slots.add(ord >= 0 && ord < colors.length ? colors[ord] : null);
         }
-        return new BoundsPayload(true, phase, team, alive, editor, wallStanding, ox, oz, s, slots);
+        return new BoundsPayload(true, phase, round, team, alive, editor, wallStanding, ox, oz, s, slots);
     });
 
     public ArenaLayout layout() {

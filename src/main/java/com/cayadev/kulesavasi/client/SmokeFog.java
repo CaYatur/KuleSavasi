@@ -32,7 +32,7 @@ public final class SmokeFog {
                 peak = d;
             }
         }
-        smoothed += (peak - smoothed) * 0.22F;
+        smoothed += (peak - smoothed) * 0.28F;
         if (smoothed < 0.005F && peak == 0F) {
             smoothed = 0F;
         }

@@ -157,12 +157,13 @@ public final class Supplies {
         int goal = match.rules().crateOpen;
         TeamColor winner = crate.step(activeTeams, goal);
         int pct = crate.percent(goal);
+        String crateHolderName = crate.holder != null ? GameService.teamName(match.team(crate.holder)).getString() : "";
+        for (ServerPlayer p : holders) {
+            com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
+                    true, com.cayadev.kulesavasi.net.CapturePayload.CRATE, pct, crate.holder, crateHolderName, crate.contested, false, 0, false));
+        }
         if (crate.contested) {
             if (now % 5 == 0) {
-                Component msg = Component.translatable("kulesavasi.capture.contested", pct).withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-                for (ServerPlayer p : holders) {
-                    p.sendOverlayMessage(msg);
-                }
                 level.sendParticles(new DustParticleOptions(0xFF4040, 1.4F), crate.x + 0.5, crate.y + 1.3, crate.z + 0.5, 10, 0.5, 0.3, 0.5, 0);
             }
             if (now % 15 == 0) {
@@ -172,11 +173,6 @@ public final class Supplies {
         }
         if (!holders.isEmpty()) {
             int color = crate.holder != null ? crate.holder.rgb() : 0xFFFFFF;
-            Component ownerName = crate.holder != null ? GameService.teamName(match.team(crate.holder)) : Component.empty();
-            Component msg = Component.translatable("kulesavasi.crate.progress", ownerName, pct).withColor(color);
-            for (ServerPlayer p : holders) {
-                p.sendOverlayMessage(msg);
-            }
             if (now % 6 == 0) {
                 level.sendParticles(new DustParticleOptions(color, 1.1F), crate.x + 0.5, crate.y + 1.2, crate.z + 0.5, 6, 0.4, 0.3, 0.4, 0);
             }
@@ -211,12 +207,13 @@ public final class Supplies {
     // --- Güney yan kanattaki Gözetleme Kulesi (tug-of-war + çekişmeli)
 
     public static Vec3 watchPoint(Match match) {
-        int[] wc = match.layout().watchCenter();
-        return new Vec3(wc[0] + 0.5, wc[1], wc[2] + 0.5);
+        double[] wc = match.layout().watchExactCenter();
+        return new Vec3(wc[0], wc[1], wc[2]);
     }
 
     private void watch(Match match) {
         Vec3 point = watchPoint(match);
+        double radius = 5.0;
         Set<TeamColor> present = EnumSet.noneOf(TeamColor.class);
         List<ServerPlayer> inside = new java.util.ArrayList<>();
         for (PlayerState state : match.players()) {
@@ -227,31 +224,41 @@ public final class Supplies {
             if (player != null && WorldGuard.isArena(player.level())) {
                 double dx = player.getX() - point.x;
                 double dz = player.getZ() - point.z;
-                if (dx * dx + dz * dz <= WATCH_RADIUS * WATCH_RADIUS && player.getY() >= point.y - 1 && player.getY() <= point.y + 13) {
+                if (dx * dx + dz * dz <= radius * radius && player.getY() >= point.y - 1 && player.getY() <= point.y + 14) {
                     present.add(state.team());
                     inside.add(player);
                 }
             }
         }
+        TeamColor prevOwner = match.watchOwner();
         match.holdWatch(present);
+        TeamColor newOwner = match.watchOwner();
+        if (newOwner != null && newOwner != prevOwner) {
+            com.cayadev.kulesavasi.game.ArenaBuilder.paintWatchtower(game.arena(), match.layout(), newOwner);
+            game.arena().playSound(null, BlockPos.containing(point.x, point.y + 7, point.z),
+                    SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.BLOCKS, 1.4F, 1.05F);
+            DustParticleOptions burst = new DustParticleOptions(newOwner.rgb(), 1.8F);
+            for (int i = 0; i < 24; i++) {
+                double angle = Math.PI * 2 * i / 24;
+                game.arena().sendParticles(burst, point.x + Math.cos(angle) * 3.4, point.y + 8.0, point.z + Math.sin(angle) * 3.4, 2, 0.2, 0.6, 0.2, 0.04);
+            }
+            game.broadcast(Component.translatable("kulesavasi.watch.captured",
+                    GameService.teamName(match.team(newOwner))).withColor(newOwner.rgb()));
+        }
         int now = game.server().getTickCount();
         int pct = match.rules().watchHold <= 0 ? 0 : Math.clamp((int) Math.round(match.watchWork() * 100.0 / match.rules().watchHold), 0, 100);
-        if (match.watchContested() && now % 5 == 0) {
-            Component msg = Component.translatable("kulesavasi.capture.contested", pct).withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-            for (ServerPlayer p : inside) {
-                p.sendOverlayMessage(msg);
-            }
-        } else if (!inside.isEmpty() && match.watchWorker() != null && now % 5 == 0) {
-            Component name = GameService.teamName(match.team(match.watchWorker()));
-            Component msg = Component.translatable("kulesavasi.watch.progress", name, pct).withColor(match.watchWorker().rgb());
-            for (ServerPlayer p : inside) {
-                p.sendOverlayMessage(msg);
-            }
+        boolean owned = newOwner != null && (match.watchWorker() == null || match.watchWorker() == newOwner) && !match.watchContested();
+        TeamColor barTeam = match.watchWorker() != null ? match.watchWorker() : newOwner;
+        int barPct = owned ? 100 : pct;
+        String barName = barTeam == null ? "" : GameService.teamName(match.team(barTeam)).getString();
+        for (ServerPlayer p : inside) {
+            com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
+                    true, com.cayadev.kulesavasi.net.CapturePayload.WATCHTOWER, barPct, barTeam, barName, match.watchContested(), false, 0, owned));
         }
         if (now % 10 != 0) {
             return;
         }
-        int color = match.watchContested() ? 0xFF4040 : match.watchWorker() != null ? match.watchWorker().rgb() : match.watchOwner() != null ? match.watchOwner().rgb() : 0xB0E0FF;
+        int color = match.watchContested() ? 0xFF4040 : match.watchWorker() != null ? match.watchWorker().rgb() : newOwner != null ? newOwner.rgb() : 0xB0E0FF;
         DustParticleOptions dust = new DustParticleOptions(color, 1.3F);
         double deckY = point.y + 7.2;
         for (int i = 0; i < 12; i++) {

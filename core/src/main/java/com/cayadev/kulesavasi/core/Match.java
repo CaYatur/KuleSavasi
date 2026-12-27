@@ -1433,6 +1433,24 @@ public final class Match {
         events().add(new MatchEvent.GeneratorChanged(color, !works, worker));
     }
 
+    /** 3 aşamalı devre kesme mini oyunu tamamlanınca rakip jeneratörü anında bozar. */
+    public boolean sabotageGenerator(TeamColor color, UUID enemy) {
+        TeamState team = team(color);
+        PlayerState attacker = enemy == null ? null : players.get(enemy);
+        if (phase != Phase.BATTLE || paused || team == null || attacker == null || !attacker.alive()
+                || attacker.team() == color || team.post(PostKind.GENERATOR) == null
+                || team.generatorDown > 0 || team.generatorSafe > 0 || truceBetween(color, attacker.team())) {
+            return false;
+        }
+        team.generatorWork = 0;
+        team.generatorDown = rules.generatorDown;
+        team.generatorSafe = rules.generatorSafe;
+        attacker.count(Stat.SABOTAGES, 1);
+        award(attacker.team(), rules.pointsSabotage);
+        events().add(new MatchEvent.GeneratorChanged(color, false, enemy));
+        return true;
+    }
+
     // --- Hareket hedefi ve son direniş
 
     /** Hedef karakolundaki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme. */

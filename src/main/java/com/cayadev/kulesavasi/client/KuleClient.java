@@ -80,7 +80,9 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerPayloads);
         modBus.addListener(KuleClient::registerRenderers);
         modBus.addListener(KuleClient::registerParticles);
+        modBus.addListener(KuleClient::registerItemExtensions);
         NeoForge.EVENT_BUS.register(KuleClient.class);
+        NeoForge.EVENT_BUS.register(GunHud.class);
         NeoForge.EVENT_BUS.register(ScreenEffects.class);
         NeoForge.EVENT_BUS.register(GunAnimator.class);
         NeoForge.EVENT_BUS.register(SmokeFog.class);
@@ -128,6 +130,28 @@ public final class KuleClient {
         event.registerSpriteSet(ModParticles.WHITE_SMOKE.get(), WhiteSmokeParticle.Provider::new);
     }
 
+    /** 3. şahısta silah tutan oyunculara çift elli nişan (BOW_AND_ARROW / CROSSBOW_HOLD) duruşu verir. */
+    private static void registerItemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        net.neoforged.neoforge.client.extensions.common.IClientItemExtensions gunPose = new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,
+                                                                              net.minecraft.world.InteractionHand hand,
+                                                                              ItemStack stack) {
+                if (hand != net.minecraft.world.InteractionHand.MAIN_HAND) {
+                    return null;
+                }
+                boolean aiming = entity == Minecraft.getInstance().player ? GunAnimator.isAiming() : entity.isCrouching();
+                return aiming ? net.minecraft.client.model.HumanoidModel.ArmPose.BOW_AND_ARROW
+                        : net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
+            }
+        };
+        event.registerItem(gunPose,
+                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.PISTOL),
+                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.RIFLE),
+                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SHOTGUN),
+                com.cayadev.kulesavasi.item.ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SNIPER));
+    }
+
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.CLONE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.IMAGE_FRAME_ENTITY.get(), ImageFrameRenderer::new);
@@ -140,6 +164,7 @@ public final class KuleClient {
         event.registerAboveAll(KuleSavasi.id("repair"), RepairHud::render);
         event.registerAboveAll(KuleSavasi.id("clone_hud"), CloneControl::render);
         event.registerAboveAll(KuleSavasi.id("trap_status"), TrapStatusHud::render);
+        event.registerAboveAll(KuleSavasi.id("capture_bar"), CaptureHud::render);
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
@@ -152,6 +177,8 @@ public final class KuleClient {
         event.register(RepairPayload.TYPE, (payload, context) -> RepairHud.update(payload));
         event.register(com.cayadev.kulesavasi.net.TrapStatusPayload.TYPE, (payload, context) -> TrapStatusHud.update(payload));
         event.register(com.cayadev.kulesavasi.net.TrapRenamePayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new TrapRenameScreen(payload.current())));
+        event.register(com.cayadev.kulesavasi.net.CapturePayload.TYPE, (payload, context) -> CaptureHud.update(payload));
+        event.register(com.cayadev.kulesavasi.net.SabotagePayload.Open.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new GeneratorSabotageScreen(payload)));
         event.register(ImagePayloads.Open.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new ImageFrameScreen(payload)));
         event.register(ImagePayloads.Data.TYPE, (payload, context) -> ClientImageCache.receiveChunk(payload));
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
@@ -208,6 +235,7 @@ public final class KuleClient {
         ClientImageCache.clear();
         CloneControl.clear();
         TrapStatusHud.clear();
+        CaptureHud.clear();
     }
 
     /** #17: İstemci tarafı ön blok koyma denetimi — yasak bölgede hayalet blok (ghost block) oluşmadan iptal edilir! */
@@ -226,7 +254,7 @@ public final class KuleClient {
                 ? clicked
                 : clicked.relative(event.getFace() == null ? net.minecraft.core.Direction.UP : event.getFace());
         Actor actor = new Actor(Actor.Kind.PLAYER, bounds.team(), bounds.alive(), bounds.editor());
-        Reason reason = RuleEngine.checkArena(bounds.phase(), actor, ActionType.PLACE,
+        Reason reason = RuleEngine.checkArena(bounds.phase(), bounds.round(), actor, ActionType.PLACE,
                 clientLayout.zoneAt(target.getX(), target.getY(), target.getZ(), bounds.wallStanding()));
         if (!reason.allowed()) {
             event.setCanceled(true);

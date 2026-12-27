@@ -67,6 +67,12 @@ public final class RuleEvents {
     public static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getEntity() instanceof ServerPlayer player && WorldGuard.guarded(player.level())
                 && event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) {
+            if (WorldGuard.isArena(player.level())
+                    && player.level().getBlockState(event.getPos()).is(com.cayadev.kulesavasi.block.ModBlocks.GENERATOR.get())
+                    && GameService.get().field().tryStartSabotage(player, event.getPos())) {
+                event.setCanceled(true);
+                return;
+            }
             Reason reason = WorldGuard.check(player.level(), event.getPos(), WorldGuard.actorOf(player), ActionType.BREAK);
             if (!reason.allowed()) {
                 event.setCanceled(true);
@@ -120,19 +126,34 @@ public final class RuleEvents {
             player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.trap.one_way"));
             return;
         }
-        Reason touch = WorldGuard.check(level, pos, actor, ActionType.INTERACT);
         BlockState state = level.getBlockState(pos);
+        if (WorldGuard.isArena(level) && event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND
+                && state.is(com.cayadev.kulesavasi.block.ModBlocks.GENERATOR.get())
+                && GameService.get().field().tryStartSabotage(player, pos)) {
+            event.setCanceled(true);
+            return;
+        }
+        Reason touch = WorldGuard.check(level, pos, actor, ActionType.INTERACT);
         boolean holding = !event.getItemStack().isEmpty();
         boolean placingBlock = holding && event.getItemStack().getItem() instanceof BlockItem;
+        // Savaş sırasında rakip alandaki normal/özel TNT'leri çakmak veya ateş topuyla yakmaya açıkça izin ver!
+        Match activeMatch = WorldGuard.isArena(level) ? GameService.get().match() : null;
+        boolean ignitingEnemyTnt = activeMatch != null && activeMatch.phase() == Phase.BATTLE
+                && state.getBlock() instanceof TntBlock
+                && (event.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)
+                    || event.getItemStack().is(net.minecraft.world.item.Items.FIRE_CHARGE));
         // #28: Dış duvar/zemin/orta çizgi gibi bloğun iç yüzüne tıklayıp yanına blok koyarken hedef konum (beside) denetlenir!
         BlockPos targetPos = (placingBlock && event.getFace() != null && !state.canBeReplaced()) ? pos.relative(event.getFace()) : pos;
-        Reason use = WorldGuard.check(level, targetPos, actor, placingBlock ? ActionType.PLACE : ActionType.ITEM_ON_BLOCK);
-        // Bu bloklar eldeki eşyayla başka bloğa döner; dokunmak değil, müdahaledir.
-        boolean altered = state.getBlock() instanceof TntBlock || state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CakeBlock;
+        Reason use = ignitingEnemyTnt && touch.allowed()
+                ? Reason.ALLOWED
+                : WorldGuard.check(level, targetPos, actor, placingBlock ? ActionType.PLACE : ActionType.ITEM_ON_BLOCK);
+        // Bu bloklar eldeki eşyayla başka bloğa döner; savaşta TNT yakma hariç müdahaledir.
+        boolean altered = (!ignitingEnemyTnt && state.getBlock() instanceof TntBlock)
+                || state.getBlock() instanceof AbstractCauldronBlock || state.getBlock() instanceof CakeBlock;
         if (!touch.allowed() || altered && !use.allowed()) {
             event.setUseBlock(TriState.FALSE);
         }
-        if (holding && use.allowed() && event.getFace() != null) {
+        if (holding && use.allowed() && !ignitingEnemyTnt && event.getFace() != null) {
             BlockPos beside = pos.relative(event.getFace());
             if (!placingBlock && !state.canBeReplaced()) {
                 use = WorldGuard.check(level, beside, actor, ActionType.ITEM_ON_BLOCK);

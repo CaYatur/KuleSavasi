@@ -264,18 +264,100 @@ public final class BattleField {
             if (pos == null) {
                 continue;
             }
-            UUID enemy = null;
             UUID friend = null;
             for (PlayerState state : here) {
-                if (state.alive() && state.protection() == 0 && near(players.get(state.id()), pos, HELP)) {
-                    if (state.team() == team.color()) {
-                        friend = state.id();
-                    } else {
-                        enemy = state.id();
-                    }
+                if (state.alive() && state.protection() == 0 && state.team() == team.color() && near(players.get(state.id()), pos, HELP)) {
+                    friend = state.id();
                 }
             }
-            match.tendGenerator(team.color(), enemy, friend, match.fixTime(friend));
+            // Rakip sabotajı artık yanında durarak değil, jeneratöre sol/sağ tıklayınca açılan 3 aşamalı mini oyunla yapılır.
+            match.tendGenerator(team.color(), null, friend, match.fixTime(friend));
+        }
+    }
+
+    /** Rakip jeneratöre sol/sağ tıklayınca 3 aşamalı devre kesme sabotaj mini oyununu açar. */
+    public boolean tryStartSabotage(ServerPlayer player, BlockPos pos) {
+        Match match = game.match();
+        if (match == null || match.phase() != Phase.BATTLE || match.paused()) {
+            return false;
+        }
+        PlayerState attacker = match.player(player.getUUID());
+        if (attacker == null || !attacker.alive() || attacker.protection() > 0 || !near(player, pos, 4.5)) {
+            return false;
+        }
+        for (TeamState team : match.teams()) {
+            BlockPos genPos = Posts.pos(team, PostKind.GENERATOR);
+            if (genPos == null || !genPos.equals(pos)) {
+                continue;
+            }
+            if (team.color() == attacker.team()) {
+                return false;
+            }
+            if (match.truceBetween(team.color(), attacker.team())) {
+                return false;
+            }
+            if (team.generatorDown() > 0) {
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.sabotage.already_down").withStyle(net.minecraft.ChatFormatting.GRAY));
+                return true;
+            }
+            if (team.generatorSafe() > 0) {
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.sabotage.protected").withStyle(net.minecraft.ChatFormatting.YELLOW));
+                return true;
+            }
+            if (player.connection.hasChannel(com.cayadev.kulesavasi.net.SabotagePayload.Open.TYPE)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new com.cayadev.kulesavasi.net.SabotagePayload.Open(pos, team.color()));
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** 3/3 devre kesme mini oyunu tamamlanınca jeneratörü elektrik kıvılcımlarıyla anında bozar. */
+    public void completeSabotage(ServerPlayer player, BlockPos pos) {
+        Match match = game.match();
+        if (match == null || match.phase() != Phase.BATTLE || !near(player, pos, 5.2)) {
+            return;
+        }
+        for (TeamState team : match.teams()) {
+            BlockPos genPos = Posts.pos(team, PostKind.GENERATOR);
+            if (genPos != null && genPos.equals(pos)) {
+                if (match.sabotageGenerator(team.color(), player.getUUID())) {
+                    game.arena().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                            pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 28, 0.5, 0.5, 0.5, 0.18);
+                    game.arena().playSound(null, pos, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(),
+                            net.minecraft.sounds.SoundSource.BLOCKS, 1.2F, 1.5F);
+                    player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("kulesavasi.sabotage.done").withStyle(net.minecraft.ChatFormatting.GREEN));
+                }
+                return;
+            }
+        }
+    }
+
+    /** Mini oyunda yanlış zamanlama: elektrik çarpma sesi + savunan takıma uyarı! */
+    public void missSabotage(ServerPlayer player, BlockPos pos) {
+        Match match = game.match();
+        if (match == null || match.phase() != Phase.BATTLE) {
+            return;
+        }
+        game.arena().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 10, 0.35, 0.35, 0.35, 0.12);
+        game.arena().playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASS.value(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 1.2F, 0.55F);
+        for (TeamState team : match.teams()) {
+            BlockPos genPos = Posts.pos(team, PostKind.GENERATOR);
+            if (genPos != null && genPos.equals(pos)) {
+                net.minecraft.network.chat.Component alert = net.minecraft.network.chat.Component.translatable("kulesavasi.sabotage.alert")
+                        .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD);
+                for (PlayerState member : match.players()) {
+                    if (member.team() == team.color()) {
+                        ServerPlayer defender = game.server().getPlayerList().getPlayer(member.id());
+                        if (defender != null) {
+                            defender.sendOverlayMessage(alert);
+                        }
+                    }
+                }
+                return;
+            }
         }
     }
 
@@ -479,42 +561,54 @@ public final class BattleField {
     }
 
     private void idle(Match match, List<PlayerState> here, Map<UUID, ServerPlayer> players) {
-        if (!match.idleOpen()) {
-            return;
-        }
-        int[] oc = match.layout().objectiveCenter();
-        Vec3 center = new Vec3(oc[0] + 0.5, oc[1], oc[2] + 0.5);
-        double radius = 4.2;
+        double[] oc = match.layout().objectiveExactCenter();
+        Vec3 center = new Vec3(oc[0], oc[1], oc[2]);
+        double radius = 5.2;
         Set<TeamColor> standing = EnumSet.noneOf(TeamColor.class);
         List<ServerPlayer> inside = new ArrayList<>();
         for (PlayerState state : here) {
             ServerPlayer player = players.get(state.id());
             double dx = player.getX() - center.x;
             double dz = player.getZ() - center.z;
-            if (state.alive() && dx * dx + dz * dz <= radius * radius && Math.abs(player.getY() - center.y) < 5) {
+            if (state.alive() && dx * dx + dz * dz <= radius * radius && player.getY() >= center.y - 1 && player.getY() <= center.y + 6) {
                 standing.add(state.team());
                 inside.add(player);
             }
         }
+        if (!match.idleOpen()) {
+            // Hedef karakolu henüz açılmadıysa içeri girenlere kilit durumunu şık çubukta göster.
+            for (ServerPlayer p : inside) {
+                com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
+                        true, com.cayadev.kulesavasi.net.CapturePayload.OBJECTIVE, 0, null, "", false, true, 0, false));
+            }
+            return;
+        }
+        TeamColor beforeHolder = match.idleHolder();
         match.holdIdle(standing);
+        if (!match.idleOpen() && beforeHolder != null) {
+            // Hedef Karakolu ele geçirildi! Yapıyı kazanan takımın rengine boya ve kutla.
+            ArenaBuilder.paintObjectiveBunker(game.arena(), match.layout(), beforeHolder);
+            game.arena().playSound(null, BlockPos.containing(center), net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+                    net.minecraft.sounds.SoundSource.BLOCKS, 1.4F, 1.0F);
+            DustParticleOptions burst = new DustParticleOptions(beforeHolder.rgb(), 1.8F);
+            for (int i = 0; i < 28; i++) {
+                double angle = Math.PI * 2 * i / 28;
+                game.arena().sendParticles(burst, center.x + Math.cos(angle) * 3.5, center.y + 1.5, center.z + Math.sin(angle) * 3.5, 2, 0.2, 0.8, 0.2, 0.04);
+            }
+            game.broadcast(net.minecraft.network.chat.Component.translatable("kulesavasi.objective.captured",
+                    GameService.teamName(match.team(beforeHolder))).withColor(beforeHolder.rgb()));
+            return;
+        }
         int now = game.server().getTickCount();
         int pct = match.rules().idleHold <= 0 ? 0 : Math.clamp((int) Math.round(match.idleTicks() * 100.0 / match.rules().idleHold), 0, 100);
-        if (match.idleContested() && now % 5 == 0) {
-            net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable("kulesavasi.capture.contested", pct)
-                    .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD);
-            for (ServerPlayer p : inside) {
-                p.sendOverlayMessage(msg);
-            }
-        } else if (!inside.isEmpty() && match.idleHolder() != null && now % 5 == 0) {
-            net.minecraft.network.chat.Component name = GameService.teamName(match.team(match.idleHolder()));
-            net.minecraft.network.chat.Component msg = net.minecraft.network.chat.Component.translatable("kulesavasi.objective.progress", name, pct)
-                    .withColor(match.idleHolder().rgb());
-            for (ServerPlayer p : inside) {
-                p.sendOverlayMessage(msg);
-            }
+        TeamColor holder = match.idleHolder();
+        String holderName = holder == null ? "" : GameService.teamName(match.team(holder)).getString();
+        for (ServerPlayer p : inside) {
+            com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
+                    true, com.cayadev.kulesavasi.net.CapturePayload.OBJECTIVE, pct, holder, holderName, match.idleContested(), false, 0, false));
         }
         if (now % 10 == 0) {
-            int color = match.idleContested() ? 0xFF4040 : match.idleHolder() == null ? 0xFFFFFF : match.idleHolder().rgb();
+            int color = match.idleContested() ? 0xFF4040 : holder == null ? 0xFFFFFF : holder.rgb();
             DustParticleOptions dust = new DustParticleOptions(color, 1.5F);
             for (int i = 0; i < 20; i++) {
                 double angle = Math.PI * 2 * i / 20;

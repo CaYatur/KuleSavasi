@@ -18,9 +18,9 @@ public final class WhiteSmokeParticle extends SingleQuadParticle {
         this.xd = vx * 0.35 + (random.nextDouble() - 0.5) * 0.03;
         this.yd = Math.max(0.005, vy * 0.25 + random.nextDouble() * 0.018);
         this.zd = vz * 0.35 + (random.nextDouble() - 0.5) * 0.03;
-        this.lifetime = 85 + random.nextInt(45);
+        this.lifetime = 85 + this.random.nextInt(45);
         this.targetSize = 2.2F + random.nextFloat() * 1.4F;
-        this.quadSize = this.targetSize * 0.45F;
+        this.quadSize = 2.6F + this.random.nextFloat() * 1.9F;
         float shade = 0.88F + random.nextFloat() * 0.10F;
         this.rCol = shade;
         this.gCol = shade + 0.01F;

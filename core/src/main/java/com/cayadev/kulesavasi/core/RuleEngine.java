@@ -5,8 +5,13 @@ public final class RuleEngine {
     private RuleEngine() {
     }
 
-    /** Arena içindeki karar. */
+    /** Arena içindeki karar (varsayılan 1. raunt). */
     public static Reason checkArena(Phase phase, Actor actor, ActionType action, Zone zone) {
+        return checkArena(phase, 1, actor, action, zone);
+    }
+
+    /** Arena içindeki karar (tamir raundunda tarafsız şerit düzenlemesini destekler). */
+    public static Reason checkArena(Phase phase, int round, Actor actor, ActionType action, Zone zone) {
         if (actor.kind() == Actor.Kind.SYSTEM) {
             return Reason.ALLOWED;
         }
@@ -18,7 +23,7 @@ public final class RuleEngine {
             return fixed;
         }
         return switch (actor.kind()) {
-            case PLAYER -> checkPlayer(phase, actor, action, zone);
+            case PLAYER -> checkPlayer(phase, round, actor, action, zone);
             case MACHINE -> checkMachine(phase, actor, zone);
             case PROJECTILE, EXPLOSION -> checkRemote(phase, actor, zone);
             case UNKNOWN, SYSTEM -> Reason.ALLOWED;
@@ -55,7 +60,7 @@ public final class RuleEngine {
         };
     }
 
-    private static Reason checkPlayer(Phase phase, Actor actor, ActionType action, Zone zone) {
+    private static Reason checkPlayer(Phase phase, int round, Actor actor, ActionType action, Zone zone) {
         if (actor.team() == null) {
             return Reason.NOT_IN_MATCH;
         }
@@ -68,6 +73,11 @@ public final class RuleEngine {
             case BUILD:
                 if (zone.type() == ZoneType.TEAM_AREA) {
                     return zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ENEMY_AREA;
+                }
+                // Tamir aşamasında (round > 1) orta tarafsız şeritteki boşluklar kırılıp düzeltilebilir;
+                // kırılmaz katman kayası orta çizgisi ve orta duvar checkFixedParts tarafından korunur.
+                if (round > 1 && (zone.type() == ZoneType.STRIP || zone.type() == ZoneType.STRIP_UNDERGROUND)) {
+                    return Reason.ALLOWED;
                 }
                 return Reason.ONLY_OWN_AREA;
             case COUNTDOWN:
@@ -138,8 +148,8 @@ public final class RuleEngine {
         return true;
     }
 
-    /** Aktif maç sürerken maç oyuncusunun elle oyun modu değiştirmesi (F3+F4 / F3+N / /gamemode) kilitli mi. */
+    /** Yalnız savaş aşamalarında (OPENING / BATTLE) elle oyun modu değiştirme (F3+F4 / F3+N / /gamemode) kilitlidir; yapım ve tamirde serbesttir. */
     public static boolean isGameModeLocked(Phase phase, boolean inMatch) {
-        return inMatch && phase != null && phase.running();
+        return inMatch && (phase == Phase.OPENING || phase == Phase.BATTLE);
     }
 }

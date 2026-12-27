@@ -69,6 +69,7 @@ public final class Guns {
         long reloadStart;
         long reloadEnd;
         int hits;
+        int headshots;
         boolean ads;
         GunPayload sent;
         List<Integer> glow = List.of();
@@ -117,9 +118,13 @@ public final class Guns {
         return hand(id).shield;
     }
 
-    /** Kalkanı yeni kırılanın yavaşlaması. */
+    /** Kalkanı yeni kırılanın veya nişan (ADS) alanın yavaşlaması. */
     public double slow(Match match, UUID id) {
-        return stunned(match, id) ? -0.3 : 0;
+        if (stunned(match, id)) {
+            return -0.3;
+        }
+        Hand hand = hands.get(id);
+        return hand != null && active(match) && hand.ads ? -0.22 : 0;
     }
 
     public boolean stunned(Match match, UUID id) {
@@ -244,7 +249,7 @@ public final class Guns {
             int progress = hand.reloading == null ? -1 : (int) (100 * (clock - hand.reloadStart) / Math.max(1, hand.reloadEnd - hand.reloadStart));
             int wait = gun == null ? 0 : (int) Math.max(0, (hand.special.getOrDefault(gun, 0L) - clock + 19) / 20);
             next = new GunPayload(true, (int) Math.ceil(hand.shield.points()), (hand.shield.downFor(clock) + 19) / 20, gun == null ? -1 : GunItem.loaded(stack),
-                    gun == null ? 0 : gun.clip(), player.getInventory().countItem(ModItems.CLIP.get()), progress / 5 * 5, wait, hand.hits);
+                    gun == null ? 0 : gun.clip(), player.getInventory().countItem(ModItems.CLIP.get()), progress / 5 * 5, wait, hand.hits, hand.headshots);
         }
         if (!next.equals(hand.sent)) {
             hand.sent = next;
@@ -400,12 +405,13 @@ public final class Guns {
                 : !player.onGround() ? gun.spread() * 1.4 : gun.spread();
         player.setSprinting(player.isSprinting() && gun == Gun.PISTOL);
         sound(level, eye, ModSounds.of(gun), gun == Gun.SNIPER ? 7 : 4, 0.96F + level.getRandom().nextFloat() * 0.08F);
-        // Namlu alevi ve kovan fırlatma efekti.
+        // Zengin namlu alevi patlaması ve pirinç kovan fırlatma efekti.
         Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 muzzle = eye.add(look.scale(0.95)).add(right.scale(aiming ? 0.0 : 0.2)).add(0, -0.12, 0);
-        level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, gun == Gun.SHOTGUN ? 5 : 2, 0.04, 0.04, 0.04, 0.02);
-        level.sendParticles(new DustParticleOptions(0xE8C252, 0.45F), muzzle.x + right.x * 0.15, muzzle.y - 0.04, muzzle.z + right.z * 0.15, 1, 0.05, 0.05, 0.05, 0.08);
+        Vec3 muzzle = eye.add(look.scale(0.95)).add(right.scale(aiming ? 0.02 : 0.22)).add(0, -0.10, 0);
+        level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, gun == Gun.SHOTGUN ? 6 : 3, 0.05, 0.05, 0.05, 0.03);
+        level.sendParticles(new DustParticleOptions(0xFFAE34, 0.75F), muzzle.x, muzzle.y, muzzle.z, 2, 0.04, 0.04, 0.04, 0.02);
+        level.sendParticles(new DustParticleOptions(0xE8C252, 0.55F), muzzle.x + right.x * 0.20, muzzle.y - 0.02, muzzle.z + right.z * 0.20, 2, 0.06, 0.08, 0.06, 0.09);
         int back = Math.clamp(player.connection.latency() / 50 + 1, 0, HISTORY - 1);
         List<UUID> struck = new ArrayList<>();
         List<Target> others = new ArrayList<>();
@@ -468,11 +474,12 @@ public final class Guns {
         }
         Vec3 step = path.normalize();
         level.sendParticles(ParticleTypes.SMOKE, start.x, start.y, start.z, 1, 0.02, 0.02, 0.02, 0.01);
-        for (double at = 1.6; at < length; at += Math.max(1.8, length / 16)) {
+        for (double at = 1.2; at < length; at += Math.max(1.3, length / 22)) {
             level.sendParticles(TRACER, start.x + step.x * at, start.y + step.y * at, start.z + step.z * at, 1, 0, 0, 0, 0);
         }
         if (!soft) {
-            level.sendParticles(ParticleTypes.CRIT, stop.x, stop.y, stop.z, 4, 0.06, 0.06, 0.06, 0.12);
+            level.sendParticles(ParticleTypes.CRIT, stop.x, stop.y, stop.z, 6, 0.08, 0.08, 0.08, 0.15);
+            level.sendParticles(new DustParticleOptions(0xD8D4CC, 0.7F), stop.x, stop.y, stop.z, 4, 0.08, 0.08, 0.08, 0.04);
             level.sendParticles(ParticleTypes.SMOKE, stop.x, stop.y, stop.z, 2, 0.05, 0.05, 0.05, 0.02);
         }
     }
@@ -485,6 +492,9 @@ public final class Guns {
         ServerLevel level = victim.level();
         long clock = match.clock();
         hand.hits++;
+        if (headshot) {
+            hand.headshots++;
+        }
         game.struck(victimId, shooter.getUUID());
         game.clones().bodyHurt(victimId);
         BulletShield shield = hand(victimId).shield;
