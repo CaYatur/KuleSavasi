@@ -144,14 +144,17 @@ public final class RuleEvents {
         Reason touch = WorldGuard.check(level, pos, actor, ActionType.INTERACT);
         boolean holding = !event.getItemStack().isEmpty();
         boolean placingBlock = holding && event.getItemStack().getItem() instanceof BlockItem;
+        boolean placingOnFace = placingBlock || (holding && (event.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem
+                || event.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)
+                || event.getItemStack().is(net.minecraft.world.item.Items.FIRE_CHARGE)));
         // Savaş sırasında rakip alandaki normal/özel TNT'leri çakmak veya ateş topuyla yakmaya açıkça izin ver!
         Match activeMatch = WorldGuard.isArena(level) ? GameService.get().match() : null;
         boolean ignitingEnemyTnt = activeMatch != null && activeMatch.phase() == Phase.BATTLE
                 && state.getBlock() instanceof TntBlock
                 && (event.getItemStack().is(net.minecraft.world.item.Items.FLINT_AND_STEEL)
                     || event.getItemStack().is(net.minecraft.world.item.Items.FIRE_CHARGE));
-        // #28: Dış duvar/zemin/orta çizgi gibi bloğun iç yüzüne tıklayıp yanına blok koyarken hedef konum (beside) denetlenir!
-        BlockPos targetPos = (placingBlock && event.getFace() != null && !state.canBeReplaced()) ? pos.relative(event.getFace()) : pos;
+        // #28: Dış duvar/zemin/orta çizgi gibi bloğun yüzüne tıklayıp üstüne/yanına blok, ateş veya sıvı koyarken hedef konum (beside) denetlenir!
+        BlockPos targetPos = (placingOnFace && !ignitingEnemyTnt && event.getFace() != null && !state.canBeReplaced()) ? pos.relative(event.getFace()) : pos;
         Reason use = ignitingEnemyTnt && touch.allowed()
                 ? Reason.ALLOWED
                 : WorldGuard.check(level, targetPos, actor, placingBlock ? ActionType.PLACE : ActionType.ITEM_ON_BLOCK);

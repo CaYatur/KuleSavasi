@@ -246,7 +246,7 @@ public final class KuleClient {
             return;
         }
         ItemStack held = event.getItemStack();
-        boolean placing = held.getItem() instanceof BlockItem || held.getItem() instanceof BucketItem;
+        boolean placing = held.getItem() instanceof BlockItem || held.getItem() instanceof BucketItem || held.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || held.is(net.minecraft.world.item.Items.FIRE_CHARGE);
         if (!placing) {
             return;
         }
