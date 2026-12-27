@@ -136,6 +136,19 @@ public final class PageScreen extends Screen {
         minecraft.gui.setScreen(new KuleScreen());
     }
 
+    private int refreshIn;
+
+    /** Tuzak sayfaları açıkken durum (bekleme, dolum) canlı kalsın diye saniyede bir yenilenir. */
+    @Override
+    public void tick() {
+        if ((page.id().equals("tuzaklar") || page.id().equals("tuzak")) && ++refreshIn >= 20) {
+            refreshIn = 0;
+            if (minecraft.player != null) {
+                minecraft.player.connection.sendCommand("kule sayfa " + page.id() + " yenile");
+            }
+        }
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);

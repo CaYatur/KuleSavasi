@@ -600,6 +600,14 @@ public final class Traps implements Circuit.World {
 
     /** Oyuncuya gösterilen ad: tetik ve etkiler. */
     public static Component name(TrapCoreBlockEntity core) {
+        if (core.customName != null && !core.customName.isEmpty()) {
+            return Component.literal(core.customName);
+        }
+        return summary(core);
+    }
+
+    /** Tetiği ve etkileriyle kısa özet; özel ad verilmiş olsa da değişmez. */
+    public static Component summary(TrapCoreBlockEntity core) {
         var text = Component.empty();
         boolean first = true;
         if (core.node.trigger != null) {
@@ -628,6 +636,23 @@ public final class Traps implements Circuit.World {
             return null;
         }
         return core;
+    }
+
+    /** Bu oyuncu bu çekirdeği görebilir mi: yalnız kendi takımının çekirdeği, her aşamada. */
+    static TrapCoreBlockEntity viewable(ServerPlayer player, BlockPos pos) {
+        TrapCoreBlockEntity core = pos == null ? null : core(pos);
+        Traps traps = get();
+        Match match = traps == null ? null : traps.game.match();
+        PlayerState state = match == null ? null : match.player(player.getUUID());
+        if (core == null || core.isRemoved() || state == null || traps.owner(core) != state.team()) {
+            return null;
+        }
+        return core;
+    }
+
+    /** Çekirdeğin sahibi takım. */
+    TeamColor teamOf(TrapCoreBlockEntity core) {
+        return owner(core);
     }
 
     public BlockPos selection(ServerPlayer player) {

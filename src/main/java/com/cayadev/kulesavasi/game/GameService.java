@@ -428,6 +428,7 @@ public final class GameService {
             arena.setThunderLevel(0);
         }
         boundaries.tick();
+        com.cayadev.kulesavasi.trap.TrapSight.tick(this);
         museum.tick();
         outsiders.tick();
         Veil.tick(this);

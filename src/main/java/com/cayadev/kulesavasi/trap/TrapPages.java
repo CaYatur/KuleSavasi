@@ -4,6 +4,7 @@ import com.cayadev.kulesavasi.core.Match;
 import com.cayadev.kulesavasi.core.PlayerState;
 import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.core.trap.Part;
+import com.cayadev.kulesavasi.core.trap.TrapStatus;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.net.PagePayload;
 import java.util.ArrayList;
@@ -77,13 +78,73 @@ public final class TrapPages {
         return new PagePayload.Entry(label, command, icon, hint, enabled, closes);
     }
 
-    /** Seçili çekirdeğin sayfası. */
+    static boolean usesExplosive(TrapCoreBlockEntity core) {
+        for (Part part : core.node.effects) {
+            if (part == Part.CHARGE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static TrapStatus.State state(GameService game, TrapCoreBlockEntity core) {
+        Match match = game.match();
+        TeamColor team = game.traps().teamOf(core);
+        boolean powered = team == null || Traps.powered(match, team);
+        return TrapStatus.of(powered, core.node.charges, core.node.cooldown, usesExplosive(core), core.chargeCount);
+    }
+
+    private static ChatFormatting color(TrapStatus.State state) {
+        return switch (state) {
+            case READY -> ChatFormatting.GREEN;
+            case COOLDOWN -> ChatFormatting.YELLOW;
+            case EMPTY, NO_EXPLOSIVE, GENERATOR_OFF -> ChatFormatting.RED;
+        };
+    }
+
+    /** Durum rozeti: Hazır, Bekliyor: Xs, Dolum bitti, Patlayıcı yok, Jeneratör kapalı. */
+    static MutableComponent badge(GameService game, TrapCoreBlockEntity core) {
+        TrapStatus.State state = state(game, core);
+        MutableComponent label = state == TrapStatus.State.COOLDOWN
+                ? text("status.cooldown", TrapStatus.seconds(core.node.cooldown))
+                : text("status." + state.key());
+        return label.withStyle(color(state));
+    }
+
+    static Component charges(GameService game, TrapCoreBlockEntity core) {
+        if (TrapStatus.unlimited(core.node.charges)) {
+            return text("status.unlimited");
+        }
+        int max = Math.max(core.node.charges, game.match().rules().trapCharges);
+        return Component.literal(core.node.charges + "/" + max);
+    }
+
+    /** Tek satırlık canlı durum: rozet, dolum, varsa patlayıcı. */
+    static MutableComponent statusLine(GameService game, TrapCoreBlockEntity core) {
+        MutableComponent line = badge(game, core).append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(text("status.charges", charges(game, core)).withStyle(ChatFormatting.GRAY));
+        if (usesExplosive(core)) {
+            line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(text("status.explosive", core.chargeCount).withStyle(core.chargeCount > 0 ? ChatFormatting.GRAY : ChatFormatting.RED));
+        }
+        return line;
+    }
+
+    /** Seçili çekirdeğin sayfası. Savaşta da açılır ama yalnız okunur; ayar yalnız yapımda değişir. */
     public static PagePayload core(GameService game, ServerPlayer player, boolean open) {
-        TrapCoreBlockEntity core = Traps.editable(player, game.traps().selection(player));
+        TrapCoreBlockEntity core = Traps.viewable(player, game.traps().selection(player));
         if (core == null) {
             return null;
         }
+        boolean editable = Traps.editable(player, core.getBlockPos()) != null;
         List<Component> text = new ArrayList<>();
+        if (core.customName != null && !core.customName.isEmpty()) {
+            text.add(text("named", core.customName, Traps.summary(core)).withStyle(ChatFormatting.AQUA));
+        }
+        text.add(statusLine(game, core));
+        if (!editable) {
+            text.add(text("readonly").withStyle(ChatFormatting.GRAY));
+        }
         text.add(text("where", core.getBlockPos().toShortString(), core.direction.getSerializedName().toUpperCase(java.util.Locale.ROOT)));
         warnings(game, core, text);
         for (long wire : core.node.wires) {
@@ -99,16 +160,18 @@ public final class TrapPages {
                 label.append(" ").append(amount(part, value(core, slot)));
             }
             buttons.add(button(label, "tuzak sec " + slot, part == null ? "" : part.icon(), part == null ? Component.empty() : Component.translatable("kulesavasi.part." + part.key() + ".hint"),
-                    true, false));
-            boolean adjustable = part != null && part.adjustable();
+                    editable, false));
+            boolean adjustable = editable && part != null && part.adjustable();
             buttons.add(button(Component.literal("-"), "tuzak azalt " + slot, "", Component.empty(), adjustable, false));
             buttons.add(button(Component.literal("+"), "tuzak artir " + slot, "", Component.empty(), adjustable, false));
         }
-        buttons.add(button(text("test").withStyle(ChatFormatting.GREEN), "tuzak dene", "minecraft:armor_stand", text("test.hint"), true, true));
-        buttons.add(button(text("turn"), "tuzak yon", "minecraft:compass", text("turn.hint"), true, false));
-        buttons.add(button(text("clear").withStyle(ChatFormatting.RED), "tuzak bosalt", "", text("clear.hint"), true, false));
+        buttons.add(button(text("test").withStyle(ChatFormatting.GREEN), "tuzak dene", "minecraft:armor_stand", text("test.hint"), editable, true));
+        buttons.add(button(text("turn"), "tuzak yon", "minecraft:compass", text("turn.hint"), editable, false));
+        buttons.add(button(text("clear").withStyle(ChatFormatting.RED), "tuzak bosalt", "", text("clear.hint"), editable, false));
+        buttons.add(button(text("rename"), "tuzak adlandir", "minecraft:name_tag", text("rename.hint"), true, false));
         buttons.add(button(text("list"), "sayfa tuzaklar", "", Component.empty(), true, false));
-        return new PagePayload("tuzak", text("title"), text, buttons, 3, open);
+        Component title = core.customName != null && !core.customName.isEmpty() ? Component.literal(core.customName) : text("title");
+        return new PagePayload("tuzak", title, text, buttons, 3, open);
     }
 
     private static void warnings(GameService game, TrapCoreBlockEntity core, List<Component> text) {
@@ -187,8 +250,10 @@ public final class TrapPages {
         buttons.add(button(text("renew", saved).withStyle(ChatFormatting.GREEN), "tuzak yenile", "minecraft:anvil", text("renew.hint"), building && saved > 0, false));
         for (TrapCoreBlockEntity core : cores) {
             BlockPos pos = core.getBlockPos();
-            MutableComponent label = Component.literal(pos.toShortString() + " ").append(Traps.name(core)).append(building ? Component.empty() : text("charges", core.node.charges));
-            buttons.add(button(label, "tuzak ac " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), core.node.trigger == null ? "" : core.node.trigger.icon(), Component.empty(), building, false));
+            MutableComponent label = Component.literal(pos.toShortString() + " ").append(Traps.name(core).copy().withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY)).append(statusLine(game, core));
+            buttons.add(button(label, "tuzak ac " + pos.getX() + " " + pos.getY() + " " + pos.getZ(), core.node.trigger == null ? "" : core.node.trigger.icon(),
+                    core.customName == null ? Component.empty() : Traps.summary(core), true, false));
         }
         return new PagePayload("tuzaklar", text("list"), text, buttons, 1, open);
     }

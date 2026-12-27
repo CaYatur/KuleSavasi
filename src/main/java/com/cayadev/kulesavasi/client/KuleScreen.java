@@ -76,7 +76,7 @@ final class KuleScreen extends Screen {
                     rows.add(row(send("kulesavasi.menu.respawn", "canlan", true)));
                 }
                 if (hud.inMatch() && hud.phase() == Phase.BATTLE) {
-                    rows.add(row(page("savas", true), page("atolye", true)));
+                    rows.add(row(page("savas", true), page("atolye", true), page("tuzaklar", true)));
                     rows.add(row(page("klon", true), send("kulesavasi.menu.page.harita", "harita", false)));
                 }
                 rows.add(borders());

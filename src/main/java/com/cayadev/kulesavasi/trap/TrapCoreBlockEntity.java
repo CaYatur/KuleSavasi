@@ -39,6 +39,8 @@ public class TrapCoreBlockEntity extends BlockEntity {
     public Direction direction = Direction.NORTH;
     public UUID owner;
     public String ownerName = "";
+    /** Takımın verdiği özel ad; yoksa null. */
+    public String customName;
     /** Yuvadaki patlayıcı ve sayısı. */
     public String charge = "";
     public int chargeCount;
@@ -144,6 +146,7 @@ public class TrapCoreBlockEntity extends BlockEntity {
         output.store("yon", Direction.CODEC, direction);
         output.storeNullable("kuran", UUIDUtil.CODEC, owner);
         output.putString("kuranAdi", ownerName);
+        output.putString("ozelAd", customName == null ? "" : customName);
         output.putString("patlayici", charge);
         output.putInt("patlayiciSayisi", chargeCount);
         output.putInt("dolum", node.charges);
@@ -178,6 +181,7 @@ public class TrapCoreBlockEntity extends BlockEntity {
         direction = input.read("yon", Direction.CODEC).orElse(Direction.NORTH);
         owner = input.read("kuran", UUIDUtil.CODEC).orElse(null);
         ownerName = input.getStringOr("kuranAdi", "");
+        customName = com.cayadev.kulesavasi.core.trap.TrapName.clean(input.getStringOr("ozelAd", ""));
         charge = input.getStringOr("patlayici", "");
         chargeCount = input.getIntOr("patlayiciSayisi", 0);
         node.charges = input.getIntOr("dolum", 3);

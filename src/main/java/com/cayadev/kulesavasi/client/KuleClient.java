@@ -140,6 +140,7 @@ public final class KuleClient {
         event.registerAboveAll(KuleSavasi.id("gun"), GunHud::render);
         event.registerAboveAll(KuleSavasi.id("repair"), RepairHud::render);
         event.registerAboveAll(KuleSavasi.id("clone_hud"), CloneControl::render);
+        event.registerAboveAll(KuleSavasi.id("trap_status"), TrapStatusHud::render);
     }
 
     private static void registerPayloads(RegisterClientPayloadHandlersEvent event) {
@@ -150,6 +151,8 @@ public final class KuleClient {
         });
         event.register(SmokePayload.TYPE, (payload, context) -> SmokeFog.update(payload));
         event.register(RepairPayload.TYPE, (payload, context) -> RepairHud.update(payload));
+        event.register(com.cayadev.kulesavasi.net.TrapStatusPayload.TYPE, (payload, context) -> TrapStatusHud.update(payload));
+        event.register(com.cayadev.kulesavasi.net.TrapRenamePayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new TrapRenameScreen(payload.current())));
         event.register(ImagePayloads.Open.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new ImageFrameScreen(payload)));
         event.register(ImagePayloads.Data.TYPE, (payload, context) -> ClientImageCache.receiveChunk(payload));
         event.register(OpenMenuPayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new KuleScreen()));
@@ -205,6 +208,7 @@ public final class KuleClient {
         RepairHud.clear();
         ClientImageCache.clear();
         CloneControl.clear();
+        TrapStatusHud.clear();
     }
 
     /** #17: İstemci tarafı ön blok koyma denetimi — yasak bölgede hayalet blok (ghost block) oluşmadan iptal edilir! */

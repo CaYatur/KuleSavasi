@@ -42,6 +42,8 @@ public final class ModPayloads {
         registrar.playToClient(BoundsPayload.TYPE, BoundsPayload.CODEC);
         registrar.playToClient(SmokePayload.TYPE, SmokePayload.CODEC);
         registrar.playToClient(RepairPayload.TYPE, RepairPayload.CODEC);
+        registrar.playToClient(TrapStatusPayload.TYPE, TrapStatusPayload.CODEC);
+        registrar.playToClient(TrapRenamePayload.TYPE, TrapRenamePayload.CODEC);
         registrar.playToClient(ImagePayloads.Open.TYPE, ImagePayloads.Open.CODEC);
         registrar.playToClient(ImagePayloads.Data.TYPE, ImagePayloads.Data.CODEC);
         registrar.playToServer(SteerPayload.TYPE, SteerPayload.CODEC, SteerPayload::handle);
@@ -78,6 +80,18 @@ public final class ModPayloads {
         if (player.connection.hasChannel(OpenMenuPayload.TYPE)) {
             sendHud(game);
             PacketDistributor.sendToPlayer(player, OpenMenuPayload.INSTANCE);
+        }
+    }
+
+    public static void sendTrapStatus(ServerPlayer player, TrapStatusPayload payload) {
+        if (player.connection.hasChannel(TrapStatusPayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, payload);
+        }
+    }
+
+    public static void sendTrapRename(ServerPlayer player, String current) {
+        if (player.connection.hasChannel(TrapRenamePayload.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new TrapRenamePayload(current));
         }
     }
 

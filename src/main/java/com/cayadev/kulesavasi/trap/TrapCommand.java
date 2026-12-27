@@ -78,6 +78,36 @@ public final class TrapCommand {
                     }
                     return null;
                 })))
+                .then(literal("adlandir").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    GameService game = GameService.get();
+                    TrapCoreBlockEntity core = Traps.viewable(player, game.traps().selection(player));
+                    if (core == null) {
+                        context.getSource().sendFailure(TrapPages.text("error.view"));
+                        return 0;
+                    }
+                    ModPayloads.sendTrapRename(player, core.customName == null ? "" : core.customName);
+                    return 1;
+                }))
+                .then(literal("isim").then(Commands.argument("ad", StringArgumentType.greedyString()).executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    GameService game = GameService.get();
+                    TrapCoreBlockEntity core = Traps.viewable(player, game.traps().selection(player));
+                    if (core == null) {
+                        context.getSource().sendFailure(TrapPages.text("error.view"));
+                        return 0;
+                    }
+                    String raw = StringArgumentType.getString(context, "ad");
+                    core.customName = com.cayadev.kulesavasi.core.trap.TrapName.clears(raw) ? null
+                            : com.cayadev.kulesavasi.core.trap.TrapName.clean(com.cayadev.kulesavasi.core.trap.TrapName.unquote(raw));
+                    core.setChanged();
+                    player.sendOverlayMessage(core.customName == null ? TrapPages.text("renamed.cleared") : TrapPages.text("renamed", core.customName));
+                    PagePayload page = TrapPages.core(game, player, true);
+                    if (page != null) {
+                        ModPayloads.sendPage(player, page);
+                    }
+                    return 1;
+                })))
                 .then(literal("yenile").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     GameService game = GameService.get();
