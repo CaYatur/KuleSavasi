@@ -208,7 +208,7 @@ final class GunBattle {
         d.check("kırık kalkanda mermi öldürücü can hasarı verir", () -> m1.player.getHealth() < health || !st(m1).alive());
         d.run(() -> {
             if (!st(m1).alive()) {
-                m1.command("kule vazgec");
+                m1.command(st(m1).dead() ? "kule canlan" : "kule vazgec");
             }
             m1.player.setHealth(20);
         });
@@ -228,7 +228,7 @@ final class GunBattle {
         d.check("mermi kalkan sonrası öldürebilir", () -> again > 0 && (!st(m1).alive() || m1.player.getHealth() < 3));
         d.run(() -> {
             if (!st(m1).alive()) {
-                m1.command("kule vazgec");
+                m1.command(st(m1).dead() ? "kule canlan" : "kule vazgec");
             }
             m1.player.setHealth(20);
         });
