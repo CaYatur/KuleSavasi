@@ -219,8 +219,8 @@ public final class Pages {
                 MutableComponent line = Component.literal("  " + member.name() + ": ");
                 boolean first = true;
                 for (Stat stat : Stat.values()) {
-                    if (member.stat(stat) > 0) {
-                        line.append(first ? "" : ", ").append(Component.translatable(stat.key(), member.stat(stat)));
+                    if (stat.shown(member.stat(stat)) > 0) {
+                        line.append(first ? "" : ", ").append(Component.translatable(stat.key(), stat.shown(member.stat(stat))));
                         first = false;
                     }
                 }
@@ -268,6 +268,10 @@ public final class Pages {
         PRESETS.put("explosives.breach_tnt_price", List.of("150", "200", "9", "25", "50", "100"));
         PRESETS.put("match.friendly_fire", List.of("false", "true"));
         PRESETS.put("vote.ask_pause_on_disconnect", List.of("true", "false"));
+        PRESETS.put("show.enabled", List.of("true", "false"));
+        PRESETS.put("show.bomb_seconds", List.of("18", "20", "15"));
+        PRESETS.put("show.stage_seconds", List.of("30", "45", "20"));
+        PRESETS.put("show.custom_music", List.of("true", "false"));
     }
 
     private static PagePayload settings(GameService game, ServerPlayer player, boolean open) {

@@ -46,6 +46,13 @@ public final class KuleConfig {
     public static final ModConfigSpec.IntValue VOTE_TIME;
     public static final ModConfigSpec.IntValue BENCH_TIME;
     public static final ModConfigSpec.BooleanValue ASK_PAUSE;
+    public static final ModConfigSpec.BooleanValue SHOW_ENABLED;
+    public static final ModConfigSpec.IntValue SHOW_BOMB;
+    public static final ModConfigSpec.IntValue SHOW_STAGE;
+    public static final ModConfigSpec.BooleanValue SHOW_CUSTOM_MUSIC;
+    public static final ModConfigSpec.IntValue SHOW_MUSIC_VOLUME;
+    public static final ModConfigSpec.BooleanValue SHOW_MUTE_OTHERS;
+    public static final ModConfigSpec.BooleanValue SHOW_SOFT_FLASH;
     /** Maçın kurallarına kopyalanan ayarlar. */
     private static final List<Consumer<Rules>> RULES = new ArrayList<>();
     public static final ModConfigSpec.ConfigValue<List<? extends String>> KIT;
@@ -177,6 +184,14 @@ public final class KuleConfig {
         flag("breacher", "Kule delici: tek bir sağlam bloğu kırar", true, (rules, value) -> rules.breacher = value);
         flag("special_tnt_in_build", "Yapımda özel TNT depolama izni (kapalıyken yalnız savaşta alınabilir)", false, (rules, value) -> rules.specialTntInBuild = value);
         count("breach_tnt_price", "Kule Delici TNT atölye fiyatı (puan)", 150, 1, 1000, (rules, value) -> rules.breachTntPrice = value);
+        B.pop().push("show");
+        SHOW_ENABLED = B.comment("Raunt sonunda bomba ve kazanan sahnesi. Harita ve eşyalar değişmez, yalnız ekranda görünür").define("enabled", true);
+        SHOW_BOMB = B.comment("Bomba sahnesinin süresi").defineInRange("bomb_seconds", 18, 10, 40);
+        SHOW_STAGE = B.comment("Kazanan sahnesinin süresi").defineInRange("stage_seconds", 30, 10, 90);
+        SHOW_CUSTOM_MUSIC = B.comment("Oyuncular sahne için kendi müziğini yükleyebilir").define("custom_music", true);
+        SHOW_MUSIC_VOLUME = B.comment("Sahne müziğinin sesi, yüzde. Bu istemcide geçerlidir").defineInRange("music_volume", 80, 0, 100);
+        SHOW_MUTE_OTHERS = B.comment("Başkalarının yüklediği müzik yerine hazır müzik çalar. Bu istemcide geçerlidir").define("mute_others", false);
+        SHOW_SOFT_FLASH = B.comment("Patlamanın beyaz ışığını kısar. Bu istemcide geçerlidir").define("soft_flash", false);
         B.pop();
     }
 

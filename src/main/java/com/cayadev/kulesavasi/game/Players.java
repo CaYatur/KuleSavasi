@@ -86,6 +86,10 @@ public final class Players {
      * hem aşama değişince hem de oyuncu dönünce kullanılır.
      */
     public void sync(ServerPlayer player) {
+        if (game.show().holds(player)) {
+            // Gösteri bitince oyuncu bıraktığı yere döner, sonra yeniden uydurulur.
+            return;
+        }
         Match match = game.match();
         PlayerState state = stateOf(player);
         if (state == null) {
@@ -251,7 +255,7 @@ public final class Players {
         return Boolean.TRUE.equals(INTERNAL_MODE.get());
     }
 
-    private static void setMode(ServerPlayer player, GameType mode) {
+    static void setMode(ServerPlayer player, GameType mode) {
         if (player.gameMode.getGameModeForPlayer() != mode) {
             INTERNAL_MODE.set(Boolean.TRUE);
             try {
@@ -272,7 +276,7 @@ public final class Players {
         calm(player);
     }
 
-    private static void calm(ServerPlayer player) {
+    static void calm(ServerPlayer player) {
         player.clearFire();
         player.setAirSupply(player.getMaxAirSupply());
         player.resetFallDistance();
@@ -341,6 +345,9 @@ public final class Players {
     // --- Her tick
 
     void tick(ServerPlayer player) {
+        if (game.show().holds(player)) {
+            return;
+        }
         PlayerState state = stateOf(player);
         Match match = game.match();
         if (state == null || match.phase() == Phase.LOBBY || !WorldGuard.isArena(player.level())) {

@@ -60,6 +60,11 @@ public final class Outsiders {
         return watching.containsKey(player.getUUID()) && match != null && match.outsiders() && match.phase() == Phase.BATTLE && match.player(player.getUUID()) == null;
     }
 
+    /** Savaş biterken hâlâ izliyordu; aşama değiştiği için {@link #watching} artık doğru söylemez. */
+    boolean present(ServerPlayer player) {
+        return watching.containsKey(player.getUUID());
+    }
+
     /** @return izlemiyorsa false */
     public boolean leave(ServerPlayer player) {
         if (watching.remove(player.getUUID()) == null) {

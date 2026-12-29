@@ -62,6 +62,7 @@ public final class KuleSavasi {
         NeoForge.EVENT_BUS.register(FairPlay.class);
         NeoForge.EVENT_BUS.register(Hands.class);
         NeoForge.EVENT_BUS.register(Blasts.class);
+        com.cayadev.kulesavasi.game.Show.register(modBus);
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

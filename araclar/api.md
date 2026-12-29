@@ -1,55 +1,40 @@
-BUL neoforge/client/event/(Render|Submit|Viewport|sound|RegisterRender|Client|Input)
-BUL extensions/.*Sound
-SINIF net.neoforged.neoforge.client.extensions.common.ISoundInstanceExtension
-SINIF net.minecraft.client.multiplayer.ClientLevel
-SINIF net.minecraft.client.multiplayer.PlayerInfo
-SINIF net.minecraft.client.multiplayer.ClientChunkCache
-SINIF net.minecraft.client.renderer.LevelRenderer
-SINIF net.minecraft.client.renderer.GameRenderer
-SINIF net.minecraft.client.renderer.SubmitNodeCollector
-SINIF net.minecraft.client.renderer.OrderedSubmitNodeCollector
-SINIF net.minecraft.client.renderer.rendertype.RenderTypes
-SINIF net.minecraft.client.renderer.rendertype.RenderType
-SINIF net.minecraft.client.renderer.rendertype.RenderSetup
-SINIF net.minecraft.client.renderer.RenderPipelines
-SINIF net.minecraft.client.gui.GuiGraphicsExtractor
-SINIF net.minecraft.client.Minecraft
-SINIF net.minecraft.client.Options
-SINIF net.minecraft.client.gui.Gui
-SINIF net.minecraft.world.level.chunk.LevelChunkSection
-SINIF net.minecraft.world.level.chunk.LevelChunk
-SINIF net.minecraft.world.level.chunk.PalettedContainer
-SINIF net.minecraft.server.level.ServerPlayer
-SINIF net.neoforged.neoforge.client.event.RenderGuiLayerEvent
-SINIF net.neoforged.neoforge.client.event.RenderGuiLayerEvent$Pre
-SINIF net.neoforged.neoforge.client.gui.VanillaGuiLayers
-SINIF net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent
-SINIF net.neoforged.neoforge.client.event.RenderNameTagEvent$CanRender
-SINIF net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Post
-SINIF net.neoforged.neoforge.client.event.ClientTickEvent$Pre
-SINIF net.neoforged.neoforge.client.event.InputEvent$Key
-SINIF net.minecraft.client.renderer.state.level.LevelRenderState
-SINIF net.minecraft.client.renderer.state.level.CameraRenderState
-SINIF net.minecraft.client.renderer.PlayerSkinRenderCache
-SINIF net.minecraft.client.resources.PlayerSkin
-SINIF net.minecraft.world.entity.player.PlayerSkin
-SINIF net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent
-SINIF net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent
-SINIF net.minecraft.client.gui.screens.Screen
-SINIF net.minecraft.client.gui.components.AbstractSliderButton
-SINIF net.minecraft.client.gui.components.EditBox
-SINIF net.minecraft.client.gui.components.Checkbox
-SINIF net.minecraft.client.KeyMapping
-SINIF net.minecraft.client.input.MouseButtonEvent
-SINIF net.minecraft.client.gui.Hud
-SINIF net.minecraft.world.level.lighting.LevelLightEngine
-SINIF net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket
-KOD net.minecraft.client.sounds.SoundEngine void play|PlayResult play
-KOD net.minecraft.client.Camera void (setup|update|alignWithEntity)
-KOD net.minecraft.client.Minecraft void (setCameraEntity|handleKeybinds)
-KOD net.minecraft.client.renderer.entity.EntityRenderDispatcher (submit|extractEntity)
-KOD net.minecraft.client.model.player.PlayerModel void setupAnim
-KOD net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer void (submit|renderArmorPiece)
-KOD net.minecraft.client.player.AbstractClientPlayer (getSkin|getPlayerInfo)
-KOD net.minecraft.server.level.ServerPlayer void setCamera
-KOD net.minecraft.server.network.PlayerChunkSender void (markChunkPendingToSend|sendNextChunks|dropChunk)
+BUL neoforge/client/event/(ViewportEvent|MovementInput|InputEvent|RenderLiving|RenderPlayer|SelectMusic|ScreenEvent)
+SINIF net.neoforged.neoforge.client.event.ViewportEvent
+SINIF net.neoforged.neoforge.client.event.ViewportEvent$ComputeFov
+SINIF net.neoforged.neoforge.client.event.ViewportEvent$ComputeCameraAngles
+SINIF net.neoforged.neoforge.client.event.ViewportEvent$RenderFog
+SINIF net.neoforged.neoforge.client.event.ViewportEvent$ComputeFogColor
+SINIF net.neoforged.neoforge.client.event.MovementInputUpdateEvent
+SINIF net.minecraft.client.player.ClientInput
+SINIF net.minecraft.world.level.chunk.DataLayer
+SINIF net.minecraft.world.level.lighting.LayerLightEventListener
+SINIF net.minecraft.client.sounds.WeighedSoundEvents
+SINIF net.minecraft.client.resources.sounds.Sound$Type
+SINIF net.minecraft.client.resources.sounds.TickableSoundInstance
+SINIF net.minecraft.util.valueproviders.ConstantFloat
+SINIF net.minecraft.util.valueproviders.SampledFloat
+SINIF com.mojang.authlib.GameProfile
+SINIF net.minecraft.world.entity.player.PlayerModelPart
+SINIF net.minecraft.world.entity.Avatar
+SINIF net.minecraft.client.entity.ClientAvatarEntity
+SINIF net.minecraft.client.renderer.entity.state.AvatarRenderState
+SINIF net.minecraft.client.renderer.entity.state.HumanoidRenderState
+SINIF net.neoforged.neoforge.client.renderstate.BaseRenderState
+SINIF net.minecraft.util.context.ContextKey
+SINIF net.minecraft.client.renderer.fog.FogData
+SINIF net.minecraft.client.sounds.MusicManager
+SINIF net.minecraft.client.gui.components.Button
+SINIF net.minecraft.client.gui.components.Button$Builder
+SINIF net.minecraft.client.gui.components.AbstractWidget
+SINIF net.neoforged.neoforge.client.event.RenderLivingEvent$Pre
+SINIF net.neoforged.neoforge.client.event.RenderLivingEvent
+SINIF net.minecraft.client.multiplayer.ClientPacketListener
+SINIF net.minecraft.world.entity.LivingEntity
+SINIF net.minecraft.sounds.SoundSource
+SINIF net.minecraft.resources.Identifier
+KOD net.minecraft.client.Camera (isDetached|calculateFov|extractRenderState|tick)
+KOD net.minecraft.client.model.HumanoidModel void setupAnim
+KOD net.minecraft.client.sounds.SoundEngine (calculateVolume|getVolume|tickInGameSound|updateCategoryVolume)
+KOD net.minecraft.client.renderer.entity.player.AvatarRenderer void (extractRenderState|setupRotations)
+KOD net.minecraft.client.multiplayer.ClientLevel void (setSectionRangeDirty|setSectionDirtyWithNeighbors|setBlocksDirty)
+KOD net.minecraft.client.renderer.fog.FogRenderer FogData setupFog
