@@ -33,11 +33,18 @@ jobs:
       - name: Derle
         run: |
           ./gradlew itestClasses classes --console=plain
-          for k in $(find build ~/.gradle/caches -name '*sources*.jar' 2>/dev/null | grep -i minecraft | head -3); do
-            echo "kaynak $k"
-            unzip -p "$k" net/minecraft/world/entity/Entity.java 2>/dev/null | grep -n -B12 -A4 'logical side not permitted' || true
-            unzip -p "$k" net/minecraft/world/entity/Entity.java 2>/dev/null | grep -n -A8 'boolean \(canSimulateMovement\|isLocalInstanceAuthoritative\|isEffectiveAi\)' || true
-            unzip -p "$k" net/minecraft/world/entity/item/PrimedTnt.java 2>/dev/null | grep -n -A28 'void tick()' || true
+          for k in $(find build .gradle ~/.gradle -name '*.jar' -size +8M 2>/dev/null); do
+            if unzip -l "$k" net/minecraft/world/entity/Entity.class > /dev/null 2>&1; then
+              echo "kaynak $k"; mkdir -p /tmp/sinif; unzip -qo "$k" 'net/minecraft/world/entity/*' 'net/minecraft/client/gui/Gui*.class' 'net/minecraft/client/gui/Hud*.class' 'net/minecraft/client/Options.class' -d /tmp/sinif || true
+              javap -c -p -cp /tmp/sinif net.minecraft.world.entity.Entity > /tmp/entity.txt || true
+              grep -n -B22 -A6 'logical side not permitted' /tmp/entity.txt || true
+              grep -n -A12 'boolean \(canSimulateMovement\|isLocalInstanceAuthoritative\|isClientAuthoritative\|isLocalClientAuthoritative\)' /tmp/entity.txt || true
+              for c in $(cd /tmp/sinif && grep -rl canSimulateMovement . | grep -v '\$' | sed 's#^./##; s#.class##' | head -30); do javap -c -p -cp /tmp/sinif "${c//\//.}" | grep -A8 'boolean canSimulateMovement' | sed "s#^#$c #" || true; done
+              javap -c -p -cp /tmp/sinif net.minecraft.world.entity.item.PrimedTnt | grep -A45 'public void tick()' || true
+              for c in Gui Hud; do javap -p -cp /tmp/sinif net.minecraft.client.gui.$c | grep -i 'hid\|visib' || true; done
+              javap -p -cp /tmp/sinif net.minecraft.client.Options | grep -i 'hid' || true
+              break
+            fi
           done
       - name: Maçı oyna, resimleri al
         run: |

@@ -259,6 +259,10 @@ final class Towers {
             }
         }
         set(-r + 2, 1, r - 5, look.base);
+        set(-r + 3, 6, r - 3, "lantern", "hanging=true");
+        set(-r + 5, 6, r - 1, "lantern", "hanging=true");
+        set(-r + 2, 1, r - 1, "hay_block");
+        set(-r + 2, 2, r - 1, "lantern");
     }
 
     private void yard() {

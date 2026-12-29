@@ -62,14 +62,19 @@ public final class ShowcaseClient {
         page("silahlar", "menu-silah-sec");
         ask("duvar", 4000);
         shoot("orta-duvar");
+        bare("orta-duvar-2");
+        slot(8);
         ask("acilis", 0);
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < 14; i++) {
             shoot("acilis-" + i);
-            Thread.sleep(500);
+            Thread.sleep(150);
         }
+        Thread.sleep(3000);
+        bare("acilis-son");
         ask("savas", 0);
         slot(0);
-        Thread.sleep(3000);
+        // Yeni tarif bildirimleri geçsin.
+        Thread.sleep(16000);
         shoot("silah-1");
         aim(true);
         Thread.sleep(1500);
@@ -96,10 +101,9 @@ public final class ShowcaseClient {
         shoot("dolu");
         // Menüler
         page("", "menu-k");
+        ask("atolye", 1500);
         page("atolye", "menu-atolye");
-        page("roller", "menu-roller");
-        page("tuzaklar", "menu-tuzaklar");
-        page("ayarlar", "menu-ayarlar");
+        page("savas", "menu-savas");
         get(() -> {
             mc().gui.setScreen(new GunRefitScreen());
             return null;
@@ -123,9 +127,10 @@ public final class ShowcaseClient {
         bare("sis-4");
         for (String trap : new String[] {"kafes", "diken", "ates"}) {
             ask(trap, 0);
-            shoot("tuzak-" + trap + "-1");
-            shoot("tuzak-" + trap + "-2");
-            bare("tuzak-" + trap + "-3");
+            for (int i = 0; i < 5; i++) {
+                shoot("tuzak-" + trap + "-" + i);
+            }
+            bare("tuzak-" + trap + "-son");
             Thread.sleep(1500);
         }
         ask("zindan", 2500);
@@ -146,6 +151,8 @@ public final class ShowcaseClient {
         bare("arsiv-3");
         ask("arsivgoz3", 6000);
         bare("arsiv-4");
+        ask("arsivgoz4", 6000);
+        bare("arsiv-5");
         ask("son", 0);
     }
 
@@ -248,26 +255,32 @@ public final class ShowcaseClient {
 
     private static boolean told;
 
+    /** Göstergeyi gizleyen alan oyunun kendisinde aranır; bulunan alanlar bir kez yazılır. */
     private void hide(boolean on) throws Exception {
         get(() -> {
-            for (Object owner : new Object[] {mc().options, mc().gui}) {
-                for (Class<?> type = owner.getClass(); type != Object.class; type = type.getSuperclass()) {
+            java.util.List<Object> owners = new java.util.ArrayList<>(java.util.List.of(mc().options, mc().gui));
+            for (int i = 0; i < owners.size() && i < 40; i++) {
+                Object owner = owners.get(i);
+                for (Class<?> type = owner.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
                     for (var field : type.getDeclaredFields()) {
-                        if (field.getType() == boolean.class && field.getName().toLowerCase(java.util.Locale.ROOT).contains("hid")) {
-                            try {
-                                field.setAccessible(true);
+                        try {
+                            String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                            field.setAccessible(true);
+                            if (field.getType() == boolean.class && (name.equals("hidegui") || name.equals("hidden") || name.equals("ishidden") || name.equals("hudhidden"))) {
                                 field.setBoolean(owner, on);
-                                told = true;
-                            } catch (ReflectiveOperationException e) {
-                                throw new IllegalStateException(e);
+                                if (!told) {
+                                    KuleSavasi.LOGGER.info("DENEME gizleyen alan {} {}", type.getName(), field.getName());
+                                }
+                            } else if (i == 1 && field.getType().getName().startsWith("net.minecraft.client.gui.") && field.get(owner) != null) {
+                                owners.add(field.get(owner));
                             }
-                        }
-                        if (!told && owner == mc().gui) {
-                            KuleSavasi.LOGGER.info("DENEME gui alanı {} {}", field.getType().getSimpleName(), field.getName());
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            KuleSavasi.LOGGER.info("DENEME alan okunamadı {}", field.getName());
                         }
                     }
                 }
             }
+            told = true;
             return null;
         });
     }

@@ -196,12 +196,12 @@ final class Showcase {
             case "savas" -> battle();
             case "nisanci" -> d.run(() -> {
                 me().getInventory().setItem(0, gun(Gun.SNIPER, Optic.SCOPE_8X, Muzzle.SUPPRESSOR, Underbarrel.NONE));
-                go(42.5, 27, 44.5, BLUE_X + 10, 34, 41.5);
-                stand(r2, BLUE_X + 8, 34, 41.5, 40, 27, 44);
+                go(41.5, 28.05, 42.5, BLUE_X + 9.5, 35, 42.5);
+                stand(r2, BLUE_X + 9.5, 34, 42.5, 40, 28, 42);
             });
             case "sis" -> smoke();
             case "sis2" -> d.run(() -> go(35.5, 11, 36.5, 0, 6, 42));
-            case "ustten" -> d.run(() -> go(43.5, 27, 38.5, BLUE_X, 18, 41));
+            case "ustten" -> d.run(() -> go(41.5, 28.05, 42.5, BLUE_X, 16, 41));
             case "kafes" -> trap(Part.CAGE, 20);
             case "diken" -> trap(Part.SPIKES, 1);
             case "ates" -> trap(Part.FLAME, 5);
@@ -212,10 +212,17 @@ final class Showcase {
                 me().getAbilities().flying = true;
                 me().onUpdateAbilities();
                 d.note("arşivde yer " + me().position() + " dünya " + me().level().dimension());
-                tour(0, 58, 118, 0, 12, 41);
+                tour(0, 72, 81, 0, 8, 38);
             });
-            case "arsivgoz2" -> d.run(() -> tour(-14, 24, 93, 3, 16, 41));
-            case "arsivgoz3" -> d.run(() -> tour(12, 40, 100, -30, 18, 41));
+            case "arsivgoz2" -> d.run(() -> tour(78, 58, 80, -6, 8, 30));
+            case "arsivgoz3" -> d.run(() -> tour(80, 34, 74, -20, 14, 36));
+            case "arsivgoz4" -> d.run(() -> tour(0, 50, 81, 0, 14, 20));
+            case "atolye" -> d.run(() -> {
+                while (m().team(TeamColor.RED).points() < 60) {
+                    m().award(TeamColor.RED, 1);
+                }
+                go(47.5, 1, 37.5, 48.5, 1.5, 34.5);
+            });
             case "son" -> d.check("istemci sonuna kadar oynadı", true);
             default -> throw new IllegalArgumentException(step);
         }
@@ -390,7 +397,7 @@ final class Showcase {
             }
         });
         d.waitFor("duvarın inişi", 1200, () -> m().phase() == Phase.OPENING || m().phase() == Phase.BATTLE);
-        d.run(() -> go(43.5, 27, 44.5, 0, 22, 41));
+        d.run(() -> go(41.5, 28.05, 42.5, -10, 14, 41));
     }
 
     private static ItemStack gun(Gun gun, Optic optic, Muzzle muzzle, Underbarrel under) {
@@ -452,23 +459,24 @@ final class Showcase {
     }
 
     private void trap(Part part, int value) throws Exception {
-        BlockPos at = p(39, 0, 41);
+        BlockPos at = p(50, 0, 57);
         d.run(() -> {
-            stand(r1, 30, 1, 41.5, 40, 1.6, 41);
-            stand(friend, 45, 1, 44.5, 39, 1.6, 41);
+            stand(r1, 44.5, 1, 57.5, 56, 1.6, 57);
+            stand(friend, 52.5, 1, 54.0, 50, 1.6, 57);
             r1.player.setHealth(20);
             r1.player.clearFire();
+            me().getInventory().setItem(0, gun(Gun.RIFLE, Optic.HOLO, Muzzle.COMPENSATOR, Underbarrel.NONE));
             core(at, Part.PRESSURE, part, value);
-            go(38.2, 1, 47.5, 39.5, 1.2, 41.5);
+            go(54.5, 1, 58.8, 50, 1.3, 57);
         });
-        d.ticks(30);
-        d.run(() -> stand(r1, 39.5, 1, 41.5, 45, 1.6, 41.5));
-        d.ticks(part == Part.CAGE ? 12 : 4);
+        d.ticks(40);
+        d.run(() -> stand(r1, 50.5, 1, 57.5, 54.5, 1.6, 58.5));
+        d.ticks(part == Part.CAGE ? 10 : 3);
     }
 
     private void dungeon() throws Exception {
         d.run(() -> {
-            put(p(39, 0, 41), Blocks.GRAVEL);
+            put(p(50, 0, 57), Blocks.GRASS_BLOCK);
             stand(r1, 20, 1, 41.5, 0, 1, 41);
             stand(friend, 21, 1, 41.5, 0, 1, 41);
             r1.vulnerable();
@@ -484,9 +492,9 @@ final class Showcase {
         d.run(() -> {
             friend.player.setShiftKeyDown(false);
             double x = post.getX() - ox + 0.5;
-            stand(friend, x - 5, 1, 38.5, x, 1.6, post.getZ());
-            face(r1, x - 5, 1.6, 40);
-            go(x - 5.5, 1, 41, x, 1.5, post.getZ() + 0.5);
+            stand(friend, x - 3.2, 1, 42.2, x, 1.6, 47);
+            stand(r1, x + 0.9, 1, 45.9, x, 1.6, 41);
+            go(x - 0.2, 1, 39.6, x + 0.2, 1.7, 46);
         });
         d.ticks(20);
     }
