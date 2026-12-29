@@ -415,9 +415,9 @@ public final class GunAnimator {
                 if (UNCONFIRMED.isEmpty() && !wantedFire) {
                     wantedFire = true;
                     send(player, ActionPayload.FIRE);
+                    clock.delay(now, AmmoRules.DRY_FIRE_INTERVAL);
+                    clickAt = -99;
                 }
-                clock.delay(now, AmmoRules.DRY_FIRE_INTERVAL);
-                clickAt = -99;
                 return;
             }
             double rate = gun.ticksPerShot(GunHud.state().rapid());
