@@ -176,7 +176,8 @@ public final class ClientItest {
             report.check("eşyaların resmi tam: " + part.size() + " eşya, ekranda " + shown, counts[3] == 0 && shown > 0);
             close();
         }
-        for (String gun : List.of("gun_pistol", "gun_rifle", "gun_shotgun", "gun_sniper")) {
+        for (com.cayadev.kulesavasi.core.gun.Gun kind : com.cayadev.kulesavasi.core.gun.Gun.values()) {
+            String gun = "gun_" + kind.key();
             put(0, "kulesavasi:" + gun);
             Thread.sleep(300);
             get(() -> {
@@ -186,9 +187,46 @@ public final class ClientItest {
             Thread.sleep(900);
             int[] counts = shoot("elde-" + gun);
             report.check("elde çizilir: " + gun, counts[3] == 0 && get(() -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(mc().player.getMainHandItem().getItem()).getPath().equals(gun)));
-            use();
+            if (!kind.isLauncher()) {
+                fire(kind);
+            }
         }
-        shoot("ates");
+    }
+
+    /** Sol tuşa basılı tutulur: silah kendi hızında atar, mermi sunucuda da eksilir, istemci çökmez. */
+    private void fire(com.cayadev.kulesavasi.core.gun.Gun gun) throws Exception {
+        int before = rounds();
+        get(() -> {
+            mc().options.keyAttack.setDown(true);
+            return null;
+        });
+        Thread.sleep(350);
+        int[] counts = shoot("ates-" + gun.key());
+        Thread.sleep(650);
+        get(() -> {
+            mc().options.keyAttack.setDown(false);
+            return null;
+        });
+        Thread.sleep(500);
+        int spent = before - rounds();
+        boolean auto = gun.defaultFireMode() == com.cayadev.kulesavasi.core.gun.FireMode.AUTO;
+        report.note(gun.key() + " bir saniyede " + spent + " mermi attı");
+        report.check("tetik çalışır: " + gun.key(), counts[3] == 0 && (auto ? spent >= 4 : spent == 1));
+        get(() -> {
+            mc().options.keyUse.setDown(true);
+            return null;
+        });
+        Thread.sleep(900);
+        shoot("nisan-" + gun.key());
+        get(() -> {
+            mc().options.keyUse.setDown(false);
+            return null;
+        });
+        Thread.sleep(300);
+    }
+
+    private int rounds() throws Exception {
+        return get(() -> com.cayadev.kulesavasi.gun.GunItem.loaded(mc().player.getMainHandItem()));
     }
 
     private void use() throws Exception {

@@ -297,7 +297,7 @@ public final class GunHud {
         int col = (a << 24) | (st.hasLaser() ? 0xFF4444 : 0xF0FFF0);
         int sh = (a / 2) << 24;
         double fov = Math.toRadians(Minecraft.getInstance().options.fov().get());
-        double radius = Math.tan(Math.toRadians(GunAnimator.spread(player, st))) / Math.tan(fov / 2) * h / 2;
+        double radius = Math.tan(Math.toRadians(GunAnimator.spread(player, gun, st))) / Math.tan(fov / 2) * h / 2;
         float gap = (float) Math.clamp(radius, 2, h * .3);
         int len = gun.weaponClass() == Gun.WeaponClass.SHOTGUN ? 4 : 6;
         for (int pass = 0; pass < 2; pass++) {

@@ -33,6 +33,12 @@ def main():
         rh = m.anchor['rhand']
         n = e.write_item(os.path.join(R, f'models/item/gun_{key}.json'), f'kulesavasi:block/gun/{key}_esya', third=third, grip=rh, hide=hide,
                          gui=11.5 if key in ('pistol', 'deagle') else 15.5)
+        if key == 'rpg7':
+            # Roket eşyası da namludaki roketin aynısıdır
+            w = Model('roket'); w.boxes = [q for q in fn().boxes if q['part'] == 'rocket']
+            w.bake().save(f'{tex}/roket_esya.png', optimize=True)
+            lo, hi = w.bounds()
+            w.write_item(os.path.join(R, 'models/item/rpg_rocket.json'), 'kulesavasi:block/gun/roket_esya', third=.6, grip=tuple((lo + hi) / 2), gui=14.5)
         print(key, len(m.boxes), 'kutu,', n, 'eşya parçası')
 
 

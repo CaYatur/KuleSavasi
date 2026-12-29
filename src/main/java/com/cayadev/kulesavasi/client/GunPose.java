@@ -535,9 +535,9 @@ final class GunPose {
         Optic optic = v.state.optic();
         float[] rail = model.anchor("optic");
         return switch (optic) {
-            case IRON -> new float[] {model.anchor("iron")[1], model.anchor("iron")[2], g.sidearm() ? .34F : g == Gun.RPG7 ? .30F : g == Gun.AK47 ? .28F : .19F};
-            case RED_DOT -> new float[] {rail[1] + 1.45F, rail[2], g.sidearm() ? .34F : .20F};
-            case HOLO -> new float[] {rail[1] + 1.6F, rail[2], g.sidearm() ? .34F : .20F};
+            case IRON -> new float[] {model.anchor("iron")[1], model.anchor("iron")[2], g.sidearm() ? .25F : g == Gun.RPG7 ? .22F : g == Gun.AK47 ? .19F : .14F};
+            case RED_DOT -> new float[] {rail[1] + 1.45F, rail[2], g.sidearm() ? .27F : .17F};
+            case HOLO -> new float[] {rail[1] + 1.6F, rail[2], g.sidearm() ? .27F : .17F};
             case ACOG_2X -> new float[] {rail[1] + 1.55F, rail[2] + 1.9F, g.sidearm() ? .32F : .13F};
             case SCOPE_4X, SCOPE_8X -> new float[] {rail[1] + 1.75F, rail[2] + 3.6F, g.sidearm() ? .30F : .14F};
         };

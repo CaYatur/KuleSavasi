@@ -150,9 +150,9 @@ public final class GunAnimator {
     }
 
     /** Sunucunun atışı dağıtacağı yarıçap, derece. Nişangâh bunu çizer. */
-    static double spread(LocalPlayer player, GunState state) {
+    static double spread(LocalPlayer player, Gun gun, GunState state) {
         double speed = Math.min(1, player.position().subtract(player.xOld, player.yOld, player.zOld).horizontalDistance());
-        return SpreadModel.degrees(held, state, ads, speed, player.onGround(), player.isShiftKeyDown(), player.isSprinting(), bloom);
+        return SpreadModel.degrees(gun, state, ads, speed, player.onGround(), player.isShiftKeyDown(), player.isSprinting(), bloom);
     }
 
     static float shotPulse() {
@@ -317,7 +317,7 @@ public final class GunAnimator {
             reloadEnding = false;
         }
 
-        boolean control = mc.gui.screen() == null && mc.mouseHandler.isMouseGrabbed() && !player.isSpectator();
+        boolean control = mc.gui.screen() == null && !player.isSpectator();
         mouse(player);
         trigger(player, gun, state, control && mc.options.keyAttack.isDown(), control);
         burst(player, gun, state);

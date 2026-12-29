@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında, sürüm 0.7.0. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Son sürüm 0.10.0, ayrıntısı dosyanın sonunda. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -106,3 +106,14 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **FPS Silah, 3. Şahıs & HUD Düzeltmeleri:** Şarjör dolum yüzdesi `-1 / 5 * 5 == 0` hatası giderilerek sol-tık ateş, sağ-tık ADS ve boş alt çubuk sorunu çözüldü; 3. şahıs silah açısı yatay hizalandı, ince CS nişangâhı ve eksik dil anahtarları (`kulesavasi.lines.watch.neutral` vb.) tamamlandı.
 - **Arşivden Devam Et (Gez'den Ayrı):** Yanlışlıkla bitirilen maçlar için arşiv kayıtlarında tam maç durumu (takımlar, puanlar, haklar, raunt, aşama, kurallar) saklanır; `K → Arşiv` menüsündeki ayrı **Maça devam et** düğmesi veya `/kule arsiv devam <kayıt>` komutu ile maç kaldığı yerden devam ettirilebilir.
 - **Hedef Karakolu Savaş Başından Açık:** Hedef Karakolu artık `BATTLE` başlar başlamaz ele geçirilebilir (kilitli beklemez).
+
+## 0.10.0: silahların yenilenmesi (dal `silah-paketi`)
+
+Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki silah satırları eskidir.
+
+- **Modeller tek yerden:** `tools/silah/silahlar.py` tanımlar, `python3 tools/silah/uret.py` hem birinci şahıs modelini (`gunmodel/*.txt`) hem eşya modelini (`models/item/gun_*.json`) hem dokuyu yazar. Üretilen dosyaları elle değiştirme. Efekt dokuları `efekt.py`, sesler `ses.py` (numpy ve ffmpeg ister, `sounds.json` da oradan yazılır). Hiçbir ses veya doku başka oyundan alınmadı.
+- **Çekirdek hesaplar (`core/gun`):** `FireClock` küsuratlı atış saati (sunucu 2 tick erken gelen atışı kabul eder), `SpreadModel` gerçek sapma (sunucu ve nişangâh aynı hesabı kullanır), `RecoilPattern` tepme deseni, `ReloadTimeline` doldurma anları (sunucunun sesi ve istemcinin eli aynı anı kullanır).
+- **Sunucu (`Guns`):** Mermi `kulesavasi:bullet` hasar tipidir ve darbe sonrası korumaya takılmaz. Saçmalar `Strike` içinde hedef başına toplanır. Atış sesini, alevi ve çarpma efektini sunucu üretmez; `KIND_SHOT_FX` ve `KIND_BULLET_HOLE` olaylarını yollar.
+- **İstemci:** `GunAnimator` her karede bir çalışır (tetik, tepme, nişan, doldurma saati). `GunPose` girdiden poz üretir ve Minecraft'a bağlı değildir. `GunViewmodelRenderer` çizer, `Hands` elleri kaplamadan boyar, `GunFx` ses, kovan, duman, mermi izi ve çarpma üretir.
+- **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
+- **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
