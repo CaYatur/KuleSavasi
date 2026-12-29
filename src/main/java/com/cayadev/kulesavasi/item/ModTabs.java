@@ -36,7 +36,7 @@ public final class ModTabs {
                     output.accept(Guns.loaded(gun));
                 }
                 output.accept(ModItems.CLIP.get());
-                output.accept(ModItems.RPG_ROCKET.get());
+                output.accept(ModItems.RK7_ROCKET.get());
                 output.accept(ModItems.FRAG_GRENADE.get());
                 output.accept(ModItems.SMOKE_GRENADE.get());
                 output.accept(ModItems.FLASHBANG.get());

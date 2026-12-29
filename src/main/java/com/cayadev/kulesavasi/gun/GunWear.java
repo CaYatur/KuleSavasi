@@ -32,7 +32,7 @@ public final class GunWear {
             return;
         }
         Entity blast = event.getDamageSource().getDirectEntity();
-        if (blast instanceof RpgRocketEntity || blast instanceof ThrownGrenadeEntity) {
+        if (blast instanceof RocketEntity || blast instanceof ThrownGrenadeEntity) {
             boolean first = WORN.computeIfAbsent(blast, key -> new HashSet<>()).add(event.getEntity().getId());
             for (EquipmentSlot slot : new ArrayList<>(event.getArmorMap().keySet())) {
                 int max = event.getArmorItemStack(slot).getMaxDamage();

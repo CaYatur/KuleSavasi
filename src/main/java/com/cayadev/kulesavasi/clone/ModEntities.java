@@ -1,7 +1,7 @@
 package com.cayadev.kulesavasi.clone;
 
 import com.cayadev.kulesavasi.KuleSavasi;
-import com.cayadev.kulesavasi.gun.RpgRocketEntity;
+import com.cayadev.kulesavasi.gun.RocketEntity;
 import com.cayadev.kulesavasi.gun.TargetDummyEntity;
 import com.cayadev.kulesavasi.gun.ThrownGrenadeEntity;
 import java.util.function.Supplier;
@@ -20,7 +20,7 @@ public final class ModEntities {
     public static final Supplier<EntityType<ThrownGrenadeEntity>> THROWN_GRENADE = TYPES.registerEntityType("thrown_grenade", ThrownGrenadeEntity::new, MobCategory.MISC,
             builder -> builder.sized(0.28F, 0.28F).clientTrackingRange(48).updateInterval(2));
 
-    public static final Supplier<EntityType<RpgRocketEntity>> RPG_ROCKET = TYPES.registerEntityType("rpg_rocket", RpgRocketEntity::new, MobCategory.MISC,
+    public static final Supplier<EntityType<RocketEntity>> RK7_ROCKET = TYPES.registerEntityType("rk7_rocket", RocketEntity::new, MobCategory.MISC,
             builder -> builder.sized(0.35F, 0.35F).clientTrackingRange(96).updateInterval(1));
 
     public static final Supplier<EntityType<TargetDummyEntity>> TARGET_DUMMY = TYPES.registerEntityType("target_dummy", TargetDummyEntity::new, MobCategory.MISC,

@@ -35,7 +35,7 @@ public final class StateFile {
     }
 
     public static GameState fromJson(String json) {
-        GameState state = GSON.fromJson(json, GameState.class);
+        GameState state = GSON.fromJson(OldIds.inState(json), GameState.class);
         if (state == null || state.roster() == null || state.regions() == null) {
             throw new JsonParseException("Durum dosyası eksik");
         }

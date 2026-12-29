@@ -40,7 +40,7 @@ public final class Bans {
     private static final Map<Item, String> NAMES = new HashMap<>();
 
     /** Yapımda sandıkta da saklanamayan savaş eşyaları. */
-    private static final java.util.List<String> WAR_IDS = java.util.List.of("kulesavasi:gun_", "kulesavasi:rpg_rocket", "kulesavasi:frag_grenade", "kulesavasi:smoke_grenade", "kulesavasi:flashbang", "kulesavasi:molotov", "kulesavasi:armor_plate", "kulesavasi:repair_kit", "kulesavasi:pop_cover", "kulesavasi:siege_", "kulesavasi:grapple", "kulesavasi:clone_device", "kulesavasi:infinite_ammo");
+    private static final java.util.List<String> WAR_IDS = java.util.List.of("kulesavasi:gun_", "kulesavasi:rk7_rocket", "kulesavasi:frag_grenade", "kulesavasi:smoke_grenade", "kulesavasi:flashbang", "kulesavasi:molotov", "kulesavasi:armor_plate", "kulesavasi:repair_kit", "kulesavasi:pop_cover", "kulesavasi:siege_", "kulesavasi:grapple", "kulesavasi:clone_device", "kulesavasi:infinite_ammo");
 
     private Bans() {
     }

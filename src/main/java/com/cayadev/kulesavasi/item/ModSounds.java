@@ -13,16 +13,16 @@ public final class ModSounds {
 
     // Yakın silah atışları
     public static final Supplier<SoundEvent> PISTOL = sound("gun.pistol");
-    public static final Supplier<SoundEvent> DEAGLE = sound("gun.deagle");
-    public static final Supplier<SoundEvent> MP5 = sound("gun.mp5");
-    public static final Supplier<SoundEvent> VECTOR = sound("gun.vector");
+    public static final Supplier<SoundEvent> BARON = sound("gun.baron");
+    public static final Supplier<SoundEvent> HM9 = sound("gun.hm9");
+    public static final Supplier<SoundEvent> VX45 = sound("gun.vx45");
     public static final Supplier<SoundEvent> RIFLE = sound("gun.rifle");
-    public static final Supplier<SoundEvent> AK47 = sound("gun.ak47");
+    public static final Supplier<SoundEvent> KZ47 = sound("gun.kz47");
     public static final Supplier<SoundEvent> SHOTGUN = sound("gun.shotgun");
-    public static final Supplier<SoundEvent> MK14 = sound("gun.mk14");
+    public static final Supplier<SoundEvent> DM14 = sound("gun.dm14");
     public static final Supplier<SoundEvent> SNIPER = sound("gun.sniper");
-    public static final Supplier<SoundEvent> M249 = sound("gun.m249");
-    public static final Supplier<SoundEvent> RPG_FIRE = sound("gun.rpg_fire");
+    public static final Supplier<SoundEvent> LT60 = sound("gun.lt60");
+    public static final Supplier<SoundEvent> RK7_FIRE = sound("gun.rk7_fire");
 
     // Susturulmuş atışlar
     public static final Supplier<SoundEvent> SUPPRESSED_LIGHT = sound("gun.suppressed_light");
@@ -95,30 +95,30 @@ public final class ModSounds {
     public static SoundEvent of(Gun gun, boolean suppressed) {
         if (suppressed && gun.supportsSuppressor()) {
             return switch (gun) {
-                case PISTOL, MP5, VECTOR -> SUPPRESSED_LIGHT.get();
-                case RIFLE, AK47 -> SUPPRESSED_RIFLE.get();
+                case PISTOL, HM9, VX45 -> SUPPRESSED_LIGHT.get();
+                case RIFLE, KZ47 -> SUPPRESSED_RIFLE.get();
                 default -> SUPPRESSED_HEAVY.get();
             };
         }
         return switch (gun) {
             case PISTOL -> PISTOL.get();
-            case DEAGLE -> DEAGLE.get();
-            case MP5 -> MP5.get();
-            case VECTOR -> VECTOR.get();
+            case BARON -> BARON.get();
+            case HM9 -> HM9.get();
+            case VX45 -> VX45.get();
             case RIFLE -> RIFLE.get();
-            case AK47 -> AK47.get();
+            case KZ47 -> KZ47.get();
             case SHOTGUN -> SHOTGUN.get();
-            case MK14 -> MK14.get();
+            case DM14 -> DM14.get();
             case SNIPER -> SNIPER.get();
-            case M249 -> M249.get();
-            case RPG7 -> RPG_FIRE.get();
+            case LT60 -> LT60.get();
+            case RK7 -> RK7_FIRE.get();
         };
     }
 
     public static SoundEvent distantOf(Gun gun) {
         return switch (gun) {
-            case PISTOL, MP5, VECTOR -> DISTANT_LIGHT.get();
-            case RIFLE, AK47, M249 -> DISTANT_RIFLE.get();
+            case PISTOL, HM9, VX45 -> DISTANT_LIGHT.get();
+            case RIFLE, KZ47, LT60 -> DISTANT_RIFLE.get();
             default -> DISTANT_HEAVY.get();
         };
     }

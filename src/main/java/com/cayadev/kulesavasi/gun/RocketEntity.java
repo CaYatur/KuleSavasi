@@ -34,17 +34,17 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** RK-7 Roketi: kalın duman izli hızlı kuşatma roketi, duvar yıkımı ve tam kaos (WorldGuard saygılı). */
-public final class RpgRocketEntity extends Entity implements ItemSupplier {
+public final class RocketEntity extends Entity implements ItemSupplier {
     private UUID ownerId;
     private TeamColor ownerTeam;
     private int life = 100;
 
-    public RpgRocketEntity(EntityType<? extends RpgRocketEntity> type, Level level) {
+    public RocketEntity(EntityType<? extends RocketEntity> type, Level level) {
         super(type, level);
     }
 
-    public static RpgRocketEntity spawn(ServerLevel level, ServerPlayer shooter) {
-        RpgRocketEntity rocket = new RpgRocketEntity(ModEntities.RPG_ROCKET.get(), level);
+    public static RocketEntity spawn(ServerLevel level, ServerPlayer shooter) {
+        RocketEntity rocket = new RocketEntity(ModEntities.RK7_ROCKET.get(), level);
         rocket.ownerId = shooter.getUUID();
         Match match = GameService.get() != null ? GameService.get().match() : null;
         PlayerState st = match != null ? match.player(shooter.getUUID()) : null;
@@ -65,7 +65,7 @@ public final class RpgRocketEntity extends Entity implements ItemSupplier {
 
     @Override
     public ItemStack getItem() {
-        return new ItemStack(ModItems.RPG_ROCKET.get());
+        return new ItemStack(ModItems.RK7_ROCKET.get());
     }
 
     @Override
@@ -147,12 +147,12 @@ public final class RpgRocketEntity extends Entity implements ItemSupplier {
             }
             float dmg = (float) (com.cayadev.kulesavasi.core.gun.DamageTable.ROCKET * (1.0 - dist / radius));
             if (target instanceof TargetDummyEntity dummy) {
-                dummy.recordGunDamage(shooter, dmg, BallisticsMath.HitZone.BODY, "rpg7");
+                dummy.recordGunDamage(shooter, dmg, BallisticsMath.HitZone.BODY, "rk7");
                 continue;
             }
             if (target instanceof ServerPlayer sp) {
                 if (shooter != null && GameService.get() != null) {
-                    GameService.get().guns().noteLastWeapon(sp.getUUID(), shooter.getUUID(), "rpg7", false);
+                    GameService.get().guns().noteLastWeapon(sp.getUUID(), shooter.getUUID(), "rk7", false);
                 }
                 if (sp.connection.hasChannel(CombatEventPayload.TYPE) && shooter != null && sp != shooter) {
                     PacketDistributor.sendToPlayer(sp, CombatEventPayload.damageDir(at.x, at.z, dmg));

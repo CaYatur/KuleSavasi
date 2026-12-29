@@ -128,7 +128,7 @@ public final class GunFx {
         Vec3 look = look(player);
         Vec3 right = right(player);
         Vec3 up = right.cross(look);
-        double reach = gun.sidearm() ? .55 : gun == Gun.VECTOR || gun == Gun.MP5 ? .72 : .92;
+        double reach = gun.sidearm() ? .55 : gun == Gun.VX45 || gun == Gun.HM9 ? .72 : .92;
         return player.getEyePosition().add(look.scale(reach)).add(right.scale(.13 * (1 - ads))).add(up.scale(-.13 + .05 * ads));
     }
 

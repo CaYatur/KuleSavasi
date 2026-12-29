@@ -180,7 +180,7 @@ public final class KuleClient {
     private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.CLONE.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.THROWN_GRENADE.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
-        event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.RPG_ROCKET.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+        event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.RK7_ROCKET.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
         event.registerEntityRenderer(com.cayadev.kulesavasi.clone.ModEntities.TARGET_DUMMY.get(), TargetDummyRenderer::new);
         event.registerBlockEntityRenderer(ModBlocks.IMAGE_FRAME_ENTITY.get(), ImageFrameRenderer::new);
     }

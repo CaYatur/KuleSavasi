@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 final class V0101PlaytestTest {
     @Test
     void agTakilincaBirikenAtislarYutulmaz() {
-        for (Gun gun : new Gun[] {Gun.RIFLE, Gun.VECTOR, Gun.M249, Gun.PISTOL}) {
+        for (Gun gun : new Gun[] {Gun.RIFLE, Gun.VX45, Gun.LT60, Gun.PISTOL}) {
             FireClock client = FireClock.client();
             FireClock server = FireClock.server();
             int sent = 0;
@@ -98,8 +98,8 @@ final class V0101PlaytestTest {
     @Test
     void kalkanBirazDahaDayanir() {
         assertEquals(125, BulletShield.FULL);
-        int[][] near = {{Gun.PISTOL.ordinal(), 9}, {Gun.DEAGLE.ordinal(), 4}, {Gun.MP5.ordinal(), 10}, {Gun.VECTOR.ordinal(), 14}, {Gun.RIFLE.ordinal(), 7},
-                {Gun.AK47.ordinal(), 6}, {Gun.SHOTGUN.ordinal(), 2}, {Gun.MK14.ordinal(), 4}, {Gun.SNIPER.ordinal(), 2}, {Gun.M249.ordinal(), 8}};
+        int[][] near = {{Gun.PISTOL.ordinal(), 9}, {Gun.BARON.ordinal(), 4}, {Gun.HM9.ordinal(), 10}, {Gun.VX45.ordinal(), 14}, {Gun.RIFLE.ordinal(), 7},
+                {Gun.KZ47.ordinal(), 6}, {Gun.SHOTGUN.ordinal(), 2}, {Gun.DM14.ordinal(), 4}, {Gun.SNIPER.ordinal(), 2}, {Gun.LT60.ordinal(), 8}};
         for (int[] row : near) {
             Gun gun = Gun.values()[row[0]];
             assertEquals(row[1], DamageTable.shotsToBreak(gun, 5, HitZone.BODY), gun.name());

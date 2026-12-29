@@ -198,7 +198,7 @@ ESYA_KONUM = {
         'ground': {'translation': [0, 2.4, 0], 'scale': [.5] * 3},
         'fixed': {'rotation': [0, 90, 0], 'scale': [1.1] * 3},
     },
-    'rpg_rocket': {
+    'rk7_rocket': {
         'firstperson_righthand': {'rotation': [34, -28, 0], 'translation': [.6, 3.4, 0], 'scale': [.62] * 3},
         'thirdperson_righthand': {'rotation': [-20, 0, 0], 'translation': [0, 3.4, 1.2], 'scale': [.72] * 3},
         'gui': {'rotation': [60, -50, 0], 'translation': [0, 0, 0], 'scale': [1.12] * 3},
@@ -228,7 +228,7 @@ def yaz(kok, uret=('gun_clip', 'infinite_ammo', 'target_dummy')):
         kit.D = eski
         konum(yol, ad)
         print(ad, len(m.boxes), 'kutu,', n, 'eşya parçası, atlas', m.size)
-    konum(f'{kok}/models/item/rpg_rocket.json', 'rpg_rocket')
+    konum(f'{kok}/models/item/rk7_rocket.json', 'rk7_rocket')
 
 
 def konum(yol, ad):

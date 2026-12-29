@@ -135,7 +135,7 @@ final class GunPose {
         if (pistol) {
             left = Mat.ID.move(rhand[0], rhand[1] - .15, rhand[2] + .15).rotX(8);
             leftShape = Hands.Shape.WRAP;
-        } else if (g == Gun.RPG7 || g == Gun.VECTOR) {
+        } else if (g == Gun.RK7 || g == Gun.VX45) {
             left = Mat.ID.move(lhand[0], lhand[1] + .1, lhand[2] + .15).rotX(6);
             leftShape = Hands.Shape.WRAP;
         } else {
@@ -145,7 +145,7 @@ final class GunPose {
         boolean ironSight = v.state.optic() == Optic.IRON;
         if (!ironSight) {
             hidden.add("iron");
-            if (g != Gun.RPG7) {
+            if (g != Gun.RK7) {
                 hidden.add("iron2");
             }
         }
@@ -154,7 +154,7 @@ final class GunPose {
         }
 
         float slide = v.action;
-        if (v.empty && !g.isBoltAction() && !g.isPumpAction() && g != Gun.AK47 && g != Gun.M249) {
+        if (v.empty && !g.isBoltAction() && !g.isPumpAction() && g != Gun.KZ47 && g != Gun.LT60) {
             slide = 1;
         }
         if (v.reload >= 0) {
@@ -186,13 +186,13 @@ final class GunPose {
                 moved.put("slide", m);
                 moved.put("iron2", m);
             }
-            case DEAGLE -> {
+            case BARON -> {
                 Mat m = Mat.ID.move(0, 0, 2.3 * back);
                 moved.put("slide", m);
                 moved.put("hammer", Mat.ID.rotXAt(-18 * back, 0, 3.0));
             }
-            case M249 -> moved.put("bolt", Mat.ID.move(0, 0, 2.6 * back));
-            case SNIPER, SHOTGUN, RPG7 -> {
+            case LT60 -> moved.put("bolt", Mat.ID.move(0, 0, 2.6 * back));
+            case SNIPER, SHOTGUN, RK7 -> {
             }
             default -> moved.put("bolt", Mat.ID.move(0, 0, 2.5 * back));
         }
@@ -237,8 +237,8 @@ final class GunPose {
     private float reload(float[] lhand, float slide) {
         ReloadTimeline line = ReloadTimeline.of(g, v.tactical);
         return switch (g) {
-            case RPG7 -> rocket(line, lhand);
-            case M249 -> belt(line, lhand);
+            case RK7 -> rocket(line, lhand);
+            case LT60 -> belt(line, lhand);
             default -> magazine(line, lhand, slide);
         };
     }
@@ -252,10 +252,10 @@ final class GunPose {
         boolean pistol = g.sidearm();
         float[] grab = model.anchor("mag");
         float chamber = line.chambers() ? ramp(t, in + .02F, mix(in, last, .45F)) - ramp(t, last + .01F, mix(last, 1, .6F)) : 0;
-        boolean rightHandle = g == Gun.AK47 || g == Gun.MK14;
+        boolean rightHandle = g == Gun.KZ47 || g == Gun.DM14;
 
         // Silah yukarı kalkar, şarjör yuvası oyuncuya döner; kurma anında sürgü tarafı görünür.
-        float magRoll = pistol ? -24 : g == Gun.VECTOR ? -30 : -27;
+        float magRoll = pistol ? -24 : g == Gun.VX45 ? -30 : -27;
         float boltRoll = rightHandle ? 20 : g == Gun.SNIPER ? 12 : pistol ? -10 : -14;
         rRoll += hold * mix(magRoll, boltRoll, chamber);
         rPitch += hold * (pistol ? 20 : 16) - chamber * 6;
@@ -266,7 +266,7 @@ final class GunPose {
 
         // Şarjör
         float drop = pistol ? 13 : 12;
-        float rock = g == Gun.AK47 || g == Gun.MK14 ? 22 : 0;
+        float rock = g == Gun.KZ47 || g == Gun.DM14 ? 22 : 0;
         float mid = (out + in) / 2;
         Mat mag = track(t,
                 key(out - .02, 0, 0, 0, 0, 0, 0),
@@ -315,15 +315,15 @@ final class GunPose {
             } else if (reach <= .4F) {
                 leftShape = Hands.Shape.CUP;
             }
-            boolean locked = pistol || g == Gun.RIFLE || g == Gun.MP5 || g == Gun.VECTOR || g == Gun.MK14;
+            boolean locked = pistol || g == Gun.RIFLE || g == Gun.HM9 || g == Gun.VX45 || g == Gun.DM14;
             slide = t < last && locked ? 1 : 0;
             if (pistol) {
                 slide = t < last ? 1 + .12F * pull : Math.max(0, 1 - (t - last) / .02F);
-            } else if (g == Gun.AK47) {
+            } else if (g == Gun.KZ47) {
                 slide = pull * 1.15F;
-            } else if (g == Gun.MK14) {
+            } else if (g == Gun.DM14) {
                 slide = t < last ? 1 + .1F * pull : 0;
-            } else if (g == Gun.MP5 || g == Gun.VECTOR) {
+            } else if (g == Gun.HM9 || g == Gun.VX45) {
                 moved.put("charge", Mat.ID.move(0, 0, 2.2 * pull));
             } else if (g == Gun.SNIPER) {
                 boltByHand(pull);
@@ -352,12 +352,12 @@ final class GunPose {
     private Mat handle(float pull) {
         float[] at = model.anchor("charge");
         return switch (g) {
-            case PISTOL, DEAGLE -> Mat.ID.move(-.35, at[1] + .55, at[2] - 1.5 + 1.2 * pull).rotY(-72).rotX(-14).rotZ(84);
-            // M4 kurma kolu yerine gövdenin solundaki sürgü mandalına vurur
+            case PISTOL, BARON -> Mat.ID.move(-.35, at[1] + .55, at[2] - 1.5 + 1.2 * pull).rotY(-72).rotX(-14).rotZ(84);
+            // TK-4 kurma kolu yerine gövdenin solundaki sürgü mandalına vurur
             case RIFLE -> Mat.ID.move(-2.5 + 1.0 * pull, -.6, -1.4).rotY(-62).rotZ(10);
             // Gövdenin altından geçip sağdaki kolu çeker
-            case AK47, MK14 -> Mat.ID.move(at[0] + .3, at[1] - .7, at[2] + .3 + 2.5 * pull).rotZ(-16).rotX(74);
-            case MP5, VECTOR -> Mat.ID.move(at[0] - .5, at[1] + .3, at[2] + .3 + 2.2 * pull).rotY(24).rotZ(20);
+            case KZ47, DM14 -> Mat.ID.move(at[0] + .3, at[1] - .7, at[2] + .3 + 2.5 * pull).rotZ(-16).rotX(74);
+            case HM9, VX45 -> Mat.ID.move(at[0] - .5, at[1] + .3, at[2] + .3 + 2.2 * pull).rotY(24).rotZ(20);
             default -> left;
         };
     }
@@ -535,10 +535,10 @@ final class GunPose {
         Optic optic = v.state.optic();
         float[] rail = model.anchor("optic");
         return switch (optic) {
-            case IRON -> new float[] {model.anchor("iron")[1], model.anchor("iron")[2], g.sidearm() ? .25F : g == Gun.RPG7 ? .22F : g == Gun.AK47 ? .19F : .14F};
+            case IRON -> new float[] {model.anchor("iron")[1], model.anchor("iron")[2], g.sidearm() ? .25F : g == Gun.RK7 ? .22F : g == Gun.KZ47 ? .19F : .14F};
             case RED_DOT -> new float[] {rail[1] + 1.45F, rail[2], g.sidearm() ? .27F : .17F};
             case HOLO -> new float[] {rail[1] + 1.6F, rail[2], g.sidearm() ? .27F : .17F};
-            case ACOG_2X -> new float[] {rail[1] + 1.55F, rail[2] + 1.9F, g.sidearm() ? .32F : .13F};
+            case SCOPE_2X -> new float[] {rail[1] + 1.55F, rail[2] + 1.9F, g.sidearm() ? .32F : .13F};
             case SCOPE_4X, SCOPE_8X -> new float[] {rail[1] + 1.75F, rail[2] + 3.6F, g.sidearm() ? .30F : .14F};
         };
     }
@@ -552,7 +552,7 @@ final class GunPose {
         float free = 1 - ads;
         float x = mix(hip[0] * UNIT + (g.sidearm() ? 0 : .012F), 0, ads);
         float y = mix(hip[1] * UNIT + (g.sidearm() ? .018F : .004F), -sight[0] * UNIT, ads);
-        float z = mix(hip[2] * UNIT - (g.sidearm() ? .02F : g == Gun.RPG7 ? .16F : .12F), -sight[2] - sight[1] * UNIT, ads);
+        float z = mix(hip[2] * UNIT - (g.sidearm() ? .02F : g == Gun.RK7 ? .16F : .12F), -sight[2] - sight[1] * UNIT, ads);
         // Kalçadan nişana geçerken hafif yay çizer
         float arc = 4 * ads * free;
         y -= .012F * arc;

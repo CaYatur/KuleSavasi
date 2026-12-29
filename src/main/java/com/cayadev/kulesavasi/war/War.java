@@ -83,7 +83,7 @@ public final class War {
             for (var e : game.arena().getEntities(com.cayadev.kulesavasi.clone.ModEntities.THROWN_GRENADE.get(), x -> true)) {
                 e.discard();
             }
-            for (var e : game.arena().getEntities(com.cayadev.kulesavasi.clone.ModEntities.RPG_ROCKET.get(), x -> true)) {
+            for (var e : game.arena().getEntities(com.cayadev.kulesavasi.clone.ModEntities.RK7_ROCKET.get(), x -> true)) {
                 e.discard();
             }
         }

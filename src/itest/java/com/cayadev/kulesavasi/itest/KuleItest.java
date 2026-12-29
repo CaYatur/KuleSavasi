@@ -169,6 +169,16 @@ public final class KuleItest {
      */
     private void freePlay() throws Exception {
         d.check("denemede maç yok", () -> m() == null);
+        d.run(() -> k1.player.getInventory().clearContent());
+        d.console("give kirmizi1 kulesavasi:gun_hm9");
+        d.check("/give yeni kimlikle silah verir", () -> k1.player.getInventory().countItem(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.HM9)) == 1);
+        // 0.10.2 öncesinin kimlikleri (OldIds)
+        d.console("give kirmizi1 kulesavasi:gun_mp5[kulesavasi:gun_state={loaded:5,optic:\"acog_2x\"}]");
+        d.check("/give eski kimliği de anlar, nişangâhı korur", () -> k1.player.getInventory().countItem(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.HM9)) == 2
+                && java.util.stream.IntStream.range(0, 36).mapToObj(k1.player.getInventory()::getItem)
+                .anyMatch(stack -> com.cayadev.kulesavasi.gun.GunItem.of(stack) != null && com.cayadev.kulesavasi.gun.GunItem.state(stack).optic()
+                        == com.cayadev.kulesavasi.core.gun.Attachment.Optic.SCOPE_2X && com.cayadev.kulesavasi.gun.GunItem.state(stack).loaded() == 5));
+        d.run(() -> k1.player.getInventory().clearContent());
         BlockPos feet = d.get(() -> k1.player.blockPosition().atY(150));
         BlockPos glass = feet.offset(0, 1, 4);
         d.run(() -> {
@@ -181,7 +191,7 @@ public final class KuleItest {
             world.setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());
             k1.at(feet.getX(), feet.getY(), feet.getZ());
             k1.player.getInventory().setItem(8, new ItemStack(ModItems.INFINITE_AMMO.get()));
-            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.DEAGLE));
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.BARON));
         });
         d.ticks(3);
         fireAt(glass);
@@ -377,7 +387,7 @@ public final class KuleItest {
             barrel.setItem(2, bundle);
             // Raf sınırını delecek savaş malları
             barrel.setItem(5, new ItemStack(ModItems.CLIP.get(), 16));
-            barrel.setItem(6, new ItemStack(ModItems.RPG_ROCKET.get()));
+            barrel.setItem(6, new ItemStack(ModItems.RK7_ROCKET.get()));
             barrel.setItem(7, new ItemStack(ModItems.FRAG_GRENADE.get()));
             barrel.setItem(8, new ItemStack(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SNIPER)));
             ((net.minecraft.world.Container) a().getBlockEntity(p(43, G + 1, 41))).setItem(3, new ItemStack(ModItems.INFINITE_AMMO.get()));
@@ -875,14 +885,14 @@ public final class KuleItest {
         d.run(() -> {
             var inventory = k1.player.getInventory();
             inventory.setItem(8, new ItemStack(Items.IRON_INGOT, 3));
-            var gun = com.cayadev.kulesavasi.core.gun.Gun.DEAGLE;
-            ItemStack deagle = com.cayadev.kulesavasi.gun.Guns.loaded(gun);
-            com.cayadev.kulesavasi.gun.GunItem.setState(deagle, com.cayadev.kulesavasi.gun.GunItem.state(deagle).consumeRound(gun).consumeRound(gun)
+            var gun = com.cayadev.kulesavasi.core.gun.Gun.BARON;
+            ItemStack baron = com.cayadev.kulesavasi.gun.Guns.loaded(gun);
+            com.cayadev.kulesavasi.gun.GunItem.setState(baron, com.cayadev.kulesavasi.gun.GunItem.state(baron).consumeRound(gun).consumeRound(gun)
                     .withOptic(com.cayadev.kulesavasi.core.gun.Attachment.Optic.RED_DOT));
-            inventory.setItem(10, deagle);
+            inventory.setItem(10, baron);
             inventory.setItem(11, new ItemStack(ModItems.FRAG_GRENADE.get(), 4));
             inventory.setItem(12, new ItemStack(ModItems.CLIP.get(), 7));
-            inventory.setItem(13, new ItemStack(ModItems.RPG_ROCKET.get(), 2));
+            inventory.setItem(13, new ItemStack(ModItems.RK7_ROCKET.get(), 2));
             inventory.setItem(14, new ItemStack(ModItems.CLONE.get()));
             ItemStack crate = new ItemStack(Items.SHULKER_BOX);
             crate.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(
@@ -894,7 +904,7 @@ public final class KuleItest {
             k1.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ModItems.ARMOR_PLATE.get(), 3));
             put(box.getX(), box.getY(), box.getZ(), Blocks.BARREL.defaultBlockState());
             var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
-            barrel.setItem(3, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MP5));
+            barrel.setItem(3, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.HM9));
             barrel.setItem(4, new ItemStack(ModItems.CHESTPLATE.get()));
             barrel.setItem(5, new ItemStack(Items.BREAD, 9));
         });
@@ -968,7 +978,7 @@ public final class KuleItest {
         });
         d.check("sandıktaki silah ve zırh yerine gelir, kopyalar silinir", () -> {
             var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
-            return com.cayadev.kulesavasi.gun.GunItem.of(barrel.getItem(3)) == com.cayadev.kulesavasi.core.gun.Gun.MP5 && barrel.getItem(4).is(ModItems.CHESTPLATE.get())
+            return com.cayadev.kulesavasi.gun.GunItem.of(barrel.getItem(3)) == com.cayadev.kulesavasi.core.gun.Gun.HM9 && barrel.getItem(4).is(ModItems.CHESTPLATE.get())
                     && barrel.getItem(5).getCount() == 9 && barrel.getItem(7).isEmpty() && barrel.getItem(8).isEmpty() && m().depot().isEmpty();
         });
         d.run(() -> {
@@ -1156,6 +1166,8 @@ public final class KuleItest {
         }
         d.waitFor("istemci", 3600, () -> guest() != null);
         d.run(() -> {
+            // Karanlıkta kalan çimenin kendiliğinden toprağa dönmesi, haritanın gösteriden sonra aynı kaldığı denetimini bozmasın.
+            d.server.getCommands().performPrefixedCommand(d.server.createCommandSourceStack(), "gamerule random_tick_speed 0");
             d.server.getPlayerList().op(guest().nameAndId());
             List.of(k2, m1).forEach(Bot::join);
             k2.command("kule takim katil kirmizi");

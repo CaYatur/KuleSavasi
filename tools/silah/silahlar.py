@@ -32,7 +32,7 @@ def tube_sights(m, zr, zf, y, base, w=1.5, mat='dsteel', ear=.7):
     m.b('iron', .13, y - .13, y + .01, zf + .09, zf + .13, 'gdot', glow=True)
 
 
-def m4():
+def tk4():
     m = Model('rifle'); d = 'dsteel'
     # üst gövde
     m.cb('body', 1.62, -.95, 1.15, -6.6, 2.3, d, .2)
@@ -78,8 +78,8 @@ def m4():
     return m
 
 
-def ak():
-    m = Model('ak47'); s = 'steel'; w = 'rwood'
+def kz47():
+    m = Model('kz47'); s = 'steel'; w = 'rwood'
     # gövde
     m.b('body', 1.5, -2.0, .55, -8.2, 2.6, s, paint=[('side', -6.4, -1.7, -3.2, -1.1, .8), ('side', -8.2, -.95, 2.6, -.86, .62)])
     m.cb('body', 1.42, .3, 1.35, -5.9, 2.5, 'dsteel', .3)
@@ -113,7 +113,7 @@ def ak():
     m.chain('mag', 1.36, (-1.9, -5.0), 6, 1.45, 5, 9, .34, 'steel'); m.chain('mag', 1.36, (-1.9, -4.2), 6, 1.4, 5, 9, .25, 'steel')
     m.chain('mag', 1.38, (y + .2, z), a, .35, 1, 0, 2.95, 'steel')
     m.b('magtop', .5, -1.9, -1.5, -5.9, -4.2, 'copper')
-    # demir nişangâh AK tarzı
+    # demir nişangâh, iki kulaklı
     m.b('iron', 1.0, 1.6, 2.0, -9.0, -5.6, 'dsteel', rot=('x', 4, (0, 1.7, -9.0))); m.pair('iron', .18, .46, 1.9, 2.72, -6.0, -5.7, 'dsteel')
     m.pair('iron', .25, .4, 2.44, 2.6, -5.72, -5.66, 'gdot', glow=True)
     m.b('body', .5, .6, 1.7, -20.2, -19.5, 'dsteel'); m.pair('iron', .3, .46, 1.6, 2.8, -20.05, -19.65, 'dsteel'); m.b('iron', .16, 1.6, 2.6, -19.95, -19.75, 'dsteel')
@@ -123,8 +123,8 @@ def ak():
     return m
 
 
-def mp5():
-    m = Model('mp5'); s = 'dsteel'
+def hm9():
+    m = Model('hm9'); s = 'dsteel'
     m.cyl('body', .92, -6.6, 5.6, s, y=.35)
     m.b('body', 1.5, -.75, .4, -6.6, 5.2, s, paint=[('side', -5.6, -.2, 4.6, -.05, .6), ('side', -1.8, -.6, 4.6, -.5, .6)])
     m.bx('body', .9, .98, .05, .75, -2.9, -.7, 'dark'); m.bx('bolt', .84, .95, .12, .68, -2.8, -.9, 'chrome')
@@ -159,8 +159,8 @@ def mp5():
     return m
 
 
-def vector():
-    m = Model('vector'); t = 'tan'; d = 'poly'
+def vx45():
+    m = Model('vx45'); t = 'tan'; d = 'poly'
     # üst gövde: uzun düz kutu
     m.cb('body', 1.7, -.5, 1.75, -7.4, 5.2, t, .25, paint=[('side', -7.0, .95, 4.8, 1.05, .7), ('side', -3.6, .1, -.9, .8, (16, 16, 18)), ('side', 1.0, -.2, 4.6, -.08, .7)])
     m.bx('bolt', .8, .92, .14, .76, -3.5, -1.0, 'chrome')
@@ -224,8 +224,8 @@ def shotgun():
     return m
 
 
-def mk14():
-    m = Model('mk14'); s = 'dsteel'; t = 'alu'
+def dm14():
+    m = Model('dm14'); s = 'dsteel'; t = 'alu'
     m.cb('body', 1.6, -.6, 1.1, -7.0, 3.6, s, .25)                      # M14 mekanizması
     m.bx('bolt', .4, 1.0, .5, 1.25, -5.0, -.6, 'steel'); m.bx('bolt', .9, 1.7, .55, .95, -5.0, -4.4, 'steel')
     m.b('body', 1.1, .95, 1.3, -6.8, -4.8, s); m.rail('body', 1.42, 1.85, -11.4, 1.0, s, .4, .8); m.pair('body', .45, .7, .9, 1.95, -.6, .8, s); m.b('body', 1.3, .7, 1.9, -8.2, -7.2, s)
@@ -250,7 +250,7 @@ def mk14():
     return m
 
 
-def awp():
+def kx338():
     m = Model('sniper'); o = 'olive'; s = 'dsteel'
     # delik kabzalı gövde (thumbhole)
     m.cb('body', 1.9, -2.3, -.1, -14.6, 3.2, o, .3, paint=[('side', -13.6, -1.35, -8.8, -1.2, .7), ('side', -7.6, -2.3, -7.45, -.1, .6), ('side', .2, -1.6, 2.6, -1.5, .7)])
@@ -279,8 +279,8 @@ def awp():
     return m
 
 
-def m249():
-    m = Model('m249'); s = 'dsteel'; o = 'olive'
+def lt60():
+    m = Model('lt60'); s = 'dsteel'; o = 'olive'
     m.b('body', 2.1, -1.8, .7, -8.6, 4.4, s, paint=[('side', -8.6, -.55, 4.4, -.45, .6), ('side', -7.6, -1.5, -6.0, -.9, .75)])
     m.cb('cover', 2.2, .6, 1.7, -7.6, 3.4, s, .3); m.rail('cover', 1.42, 1.65, -5.6, 2.4, s, .4, .8)
     m.b('body', 1.8, .4, 1.4, 3.3, 4.6, s); m.bx('bolt', 1.0, 1.7, -.5, -.1, -3.4, -2.6, 'steel'); m.bx('body', 1.02, 1.12, -.7, .1, -7.0, -1.0, 'dark')
@@ -334,8 +334,8 @@ def pistol():
     return m
 
 
-def deagle():
-    m = Model('deagle'); c = 'chrome'; p = 'poly'
+def baron():
+    m = Model('baron'); c = 'chrome'; p = 'poly'
     # üçgen kesitli ağır namlu
     m.b('body', 1.5, -.5, .75, -7.4, -.6, c, paint=[('side', -7.2, -.1, -1.0, .0, .7)]); m.b('body', 1.14, .7, 1.25, -7.4, -.6, c); m.b('body', .74, 1.2, 1.55, -7.2, -.8, c)
     m.rail('body', .72, 1.5, -6.6, -1.2, c, .22, .8); m.b('body', .74, .0, .74, -7.5, -7.35, 'dark'); m.cyl('body', .46, -7.62, -7.2, c, y=.4)
@@ -357,8 +357,8 @@ def deagle():
     return m
 
 
-def rpg():
-    m = Model('rpg7'); s = 'steel'; w = 'rwood'
+def rk7():
+    m = Model('rk7'); s = 'steel'; w = 'rwood'
     m.cyl('body', .86, -10.6, 13.5, s, y=.6)
     m.cyl('body', 1.08, -1.4, 8.0, w, y=.6)
     for z in (-1.5, 2.8, 7.7): m.cyl('body', 1.14, z, z + .4, 'dsteel', y=.6)
@@ -399,12 +399,12 @@ def attachments():
     m.b('holo', 1.7, 0, .7, -1.9, 1.9, s, paint=[('side', -1.5, .3, 1.5, .4, .6), ('left', .6, .1, 1.4, .3, (200, 90, 40))]); m.b('holo', 1.5, .6, .8, -1.7, .4, s)
     m.pair('holo', .8, 1.02, .6, 2.6, -1.5, .5, s); m.b('holo', 2.04, 2.5, 2.74, -1.5, .5, s); m.pair('holo', .66, .82, 2.3, 2.52, -1.45, .45, s)
     m.pair('holo', .85, .98, .2, .5, 1.0, 1.7, 'steel')
-    # ACOG 2x, göz hattı y=1.55
-    m.b('acog_2x', 1.2, 0, .55, -1.5, 1.3, s)
-    for y0, y1, x0, x1 in ((.75, .98, -.8, .8), (2.12, 2.35, -.8, .8)): m.bx('acog_2x', x0, x1, y0, y1, -2.2, 1.9, s)
-    m.pair('acog_2x', .57, .8, .9, 2.2, -2.2, 1.9, s); m.b('acog_2x', 1.0, .5, .8, -1.4, 1.2, s)
-    m.pair('acog_2x', .55, .98, .6, .85, -3.1, -2.1, s); m.b('acog_2x', 1.96, .58, .82, -3.1, -2.1, s); m.b('acog_2x', 1.96, 2.3, 2.54, -3.1, -2.1, s); m.pair('acog_2x', .74, .98, .7, 2.4, -3.1, -2.1, s)
-    m.b('acog_2x', .16, 2.34, 2.5, -2.0, .6, 'rdot', glow=True); m.bx('acog_2x', .78, 1.12, 1.3, 1.8, -.3, .3, 'steel')
+    # 2x dürbün, göz hattı y=1.55
+    m.b('scope_2x', 1.2, 0, .55, -1.5, 1.3, s)
+    for y0, y1, x0, x1 in ((.75, .98, -.8, .8), (2.12, 2.35, -.8, .8)): m.bx('scope_2x', x0, x1, y0, y1, -2.2, 1.9, s)
+    m.pair('scope_2x', .57, .8, .9, 2.2, -2.2, 1.9, s); m.b('scope_2x', 1.0, .5, .8, -1.4, 1.2, s)
+    m.pair('scope_2x', .55, .98, .6, .85, -3.1, -2.1, s); m.b('scope_2x', 1.96, .58, .82, -3.1, -2.1, s); m.b('scope_2x', 1.96, 2.3, 2.54, -3.1, -2.1, s); m.pair('scope_2x', .74, .98, .7, 2.4, -3.1, -2.1, s)
+    m.b('scope_2x', .16, 2.34, 2.5, -2.0, .6, 'rdot', glow=True); m.bx('scope_2x', .78, 1.12, 1.3, 1.8, -.3, .3, 'steel')
     # dürbünler, göz hattı y=1.75
     for name, L, R in (('scope_4x', 3.6, .82), ('scope_8x', 4.8, .98)):
         for z in (-1.6, 1.3): m.b(name, 1.3, 0, .9, z, z + .7, s); m.cyl(name, .76, z, z + .7, 'steel', y=1.75)
@@ -422,5 +422,5 @@ def attachments():
     return m
 
 
-GUNS = dict(pistol=pistol, deagle=deagle, mp5=mp5, vector=vector, rifle=m4, ak47=ak, shotgun=shotgun, mk14=mk14, sniper=awp, m249=m249, rpg7=rpg)
-OPTIC = dict(pistol=None, deagle=None, mp5='red_dot', vector='holo', rifle='holo', ak47=None, shotgun=None, mk14='acog_2x', sniper='scope_8x', m249='holo', rpg7=None)
+GUNS = dict(pistol=pistol, baron=baron, hm9=hm9, vx45=vx45, rifle=tk4, kz47=kz47, shotgun=shotgun, dm14=dm14, sniper=kx338, lt60=lt60, rk7=rk7)
+OPTIC = dict(pistol=None, baron=None, hm9='red_dot', vx45='holo', rifle='holo', kz47=None, shotgun=None, dm14='scope_2x', sniper='scope_8x', lt60='holo', rk7=None)

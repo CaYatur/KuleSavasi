@@ -226,19 +226,19 @@ public final class Shop {
             case SMOKE_GRENADE -> give(player, ModItems.SMOKE_GRENADE.get(), 1);
             case FLASHBANG -> give(player, ModItems.FLASHBANG.get(), 1);
             case MOLOTOV -> give(player, ModItems.MOLOTOV.get(), 1);
-            case RPG_ROCKET -> give(player, ModItems.RPG_ROCKET.get(), 1);
+            case RK7_ROCKET -> give(player, ModItems.RK7_ROCKET.get(), 1);
             case ARMOR_PLATE -> give(player, ModItems.ARMOR_PLATE.get(), 1);
             case TARGET_DUMMY -> give(player, ModItems.TARGET_DUMMY.get(), 1);
-            case GUN_DEAGLE -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.DEAGLE));
-            case GUN_MP5 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MP5));
-            case GUN_VECTOR -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.VECTOR));
-            case GUN_AK47 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.AK47));
-            case GUN_MK14 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MK14));
-            case GUN_M249 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.M249));
-            case GUN_RPG7 -> {
-                give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.RPG7));
+            case GUN_BARON -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.BARON));
+            case GUN_HM9 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.HM9));
+            case GUN_VX45 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.VX45));
+            case GUN_KZ47 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.KZ47));
+            case GUN_DM14 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.DM14));
+            case GUN_LT60 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.LT60));
+            case GUN_RK7 -> {
+                give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.RK7));
                 // Roketatarla birlikte 2 roket: yoksa ilk atıştan sonra doldurulamazdı.
-                give(player, ModItems.RPG_ROCKET.get(), 2);
+                give(player, ModItems.RK7_ROCKET.get(), 2);
             }
         }
         return true;

@@ -81,6 +81,21 @@ class OldSaveTest {
         assertTrue(match.phase() == Phase.BATTLE, version);
     }
 
+    /** 0.10.2'de değişen eşya kimlikleri: yasak sürer, artık olmayan silah adı kaydı açılmaz kılmaz. */
+    @Test
+    void eskiSilahKimlikleriyleKayitAcilir() throws IOException {
+        String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/eski/durum-0.4.0-yapim.json"));
+        Match old = StateFile.fromJson(json).match();
+        old.chooseGun(RED1, Gun.KZ47);
+        GameState state = state(old);
+        state.bans().set("kulesavasi:gun_hm9", true);
+        String before = StateFile.toJson(state).replace("\"KZ47\"", "\"AK47\"").replace("kulesavasi:gun_hm9", "kulesavasi:gun_mp5");
+        assertTrue(before.contains("\"AK47\"") && before.contains("gun_mp5"));
+        GameState now = StateFile.fromJson(before);
+        assertTrue(now.bans().banned("kulesavasi:gun_hm9"));
+        assertEquals(Gun.RIFLE, now.match().player(RED1).gun());
+    }
+
     private static GameState state(Match match) {
         GameState state = new GameState();
         state.setMatch(match);

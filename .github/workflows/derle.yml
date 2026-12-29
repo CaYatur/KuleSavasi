@@ -71,6 +71,30 @@ jobs:
           calistir yeni.log 'execute in kulesavasi:archive run setblock 0 100 0 minecraft:stone' 'execute in kulesavasi:archive run forceload add 0 0' 'execute in kulesavasi:archive run seed' | timeout 200 bash run.sh nogui > yeni.log 2>&1 || true
           tail -6 yeni.log
           grep -q 'Done (' eski.log && grep -q 'Seed' yeni.log
+      # Yayımlanmış 0.10.1 ile kurulan dünya: silahların kimliği 0.10.2'de değişti (OldIds)
+      - name: 0.10.1 dünyası yeni dosyayla açılır
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.1 --pattern '*.jar' --dir run/eskisurum
+          cd run/gercek
+          yeni=$(ls mods); rm -rf world config/kulesavasi* mods/*.jar *.log; cp ../eskisurum/*.jar mods/
+          calistir() { (for i in $(seq 60); do grep -q 'Done (' "$1" 2>/dev/null && break; sleep 2; done; shift; for k in "$@"; do echo "$k"; sleep 2; done; echo stop); }
+          calistir 101.log 'forceload add 0 0' 'setblock 0 100 0 minecraft:stone' \
+            'setblock 0 101 0 minecraft:chest{Items:[{Slot:0b,id:"kulesavasi:gun_ak47",count:1,components:{"kulesavasi:gun_state":{loaded:7,optic:"acog_2x"}}},{Slot:1b,id:"kulesavasi:rpg_rocket",count:3},{Slot:2b,id:"minecraft:diamond",count:5}]}' \
+            'setblock 0 102 0 minecraft:white_shulker_box{Items:[{Slot:0b,id:"kulesavasi:gun_m249",count:1}]}' \
+            'summon minecraft:item 0.5 104 0.5 {Item:{id:"kulesavasi:gun_mp5",count:1},Age:-32768,PickupDelay:32767}' \
+            'kule yasak esya kulesavasi:gun_vector kapat' 'data get block 0 101 0' | timeout 200 bash run.sh nogui > 101.log 2>&1 || true
+          grep -E 'gun_ak47|yasak|Yasak|Unknown|Incorrect' 101.log | tail -5
+          cp config/kulesavasi.toml ../ayar-once.toml
+          rm mods/*.jar; cp ../yeni.jar "mods/$yeni"
+          calistir 102.log 'data get block 0 101 0' 'data get block 0 102 0' 'execute as @e[type=minecraft:item] run data get entity @s Item' 'kule durum' | timeout 200 bash run.sh nogui > 102.log 2>&1 || true
+          grep -E 'has the following|ERROR|Exception|gun_|rk7' 102.log | cut -c1-600 | head -30
+          diff ../ayar-once.toml config/kulesavasi.toml
+          grep -q 'Done (' 102.log
+          grep 'block data' 102.log | grep 'gun_kz47' | grep 'scope_2x' | grep 'rk7_rocket' | grep -q 'diamond'
+          grep 'block data' 102.log | grep -q 'gun_lt60'
+          grep 'entity data' 102.log | grep -q 'gun_hm9'
 
   savas:
     runs-on: ubuntu-latest

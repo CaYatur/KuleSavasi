@@ -13,16 +13,16 @@ import java.util.Locale;
 public enum Gun {
     //             class            caliber   near  far   hpN   hpF   clip int  tRel eRel sRel rng  vel   grav  spr   adsF  pel  hsM   rPit  rYaw  rpm   price  chamber modes                              defOptic
     PISTOL(        WeaponClass.PISTOL,  "9mm",    14,     9,  1.15,   0.8,  15,  5,   26,  34,   0,  64,  140,  4.5,  1.4, 0.32,  1, 1.85, 1.05F, 0.28F,  420,   0,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
-    DEAGLE(        WeaponClass.PISTOL,  ".50 AE",    34,    22,   4.3,   2.8,   7, 10,   32,  42,   0,  84,  175,  4.2,  1.8, 0.28,  1, 2.15, 2.85F, 0.65F,  220,  25,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
-    MP5(           WeaponClass.SMG,     "9mm",    13,   7.4,  0.64,   0.4,  30,  2,   36,  46,   0,  76,  155,  5.0,  2.1, 0.30,  1, 1.80, 0.90F, 0.38F,  750,  35,  true,  List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), Optic.RED_DOT),
-    VECTOR(        WeaponClass.SMG,     ".45 ACP",   9.5,   5.2,  0.52,  0.32,  25,  1,   34,  44,   0,  68,  145,  5.5,  2.4, 0.32,  1, 1.80, 0.72F, 0.42F, 1100,  45,  true,  List.of(FireMode.AUTO, FireMode.BURST),           Optic.HOLO),
+    BARON(        WeaponClass.PISTOL,  ".50 AE",    34,    22,   4.3,   2.8,   7, 10,   32,  42,   0,  84,  175,  4.2,  1.8, 0.28,  1, 2.15, 2.85F, 0.65F,  220,  25,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
+    HM9(           WeaponClass.SMG,     "9mm",    13,   7.4,  0.64,   0.4,  30,  2,   36,  46,   0,  76,  155,  5.0,  2.1, 0.30,  1, 1.80, 0.90F, 0.38F,  750,  35,  true,  List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), Optic.RED_DOT),
+    VX45(        WeaponClass.SMG,     ".45 ACP",   9.5,   5.2,  0.52,  0.32,  25,  1,   34,  44,   0,  68,  145,  5.5,  2.4, 0.32,  1, 1.80, 0.72F, 0.42F, 1100,  45,  true,  List.of(FireMode.AUTO, FireMode.BURST),           Optic.HOLO),
     RIFLE(         WeaponClass.RIFLE,   "5.56mm",    19,    13,     1,  0.72,  30,  3,   40,  52,   0, 128,  240,  3.8,  2.2, 0.22,  1, 1.90, 1.18F, 0.36F,  660,  45,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.HOLO),
-    AK47(          WeaponClass.RIFLE,   "7.62mm",    21,    15,  1.35,     1,  30,  3,   44,  58,   0, 132,  230,  4.0,  2.7, 0.24,  1, 1.95, 1.75F, 0.58F,  560,  50,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.IRON),
+    KZ47(          WeaponClass.RIFLE,   "7.62mm",    21,    15,  1.35,     1,  30,  3,   44,  58,   0, 132,  230,  4.0,  2.7, 0.24,  1, 1.95, 1.75F, 0.58F,  560,  50,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.IRON),
     SHOTGUN(       WeaponClass.SHOTGUN, "12G",    72,    18,  14.4,   3.8,   6, 18,   56,  64,  10,  48,  130,  6.5,  5.4, 0.62,  8, 1.80, 3.60F, 0.75F,   75,  40,  false, List.of(FireMode.SEMI),                           Optic.IRON),
-    MK14(          WeaponClass.DMR,     "7.62mm",    38,    32,   3.9,   3.2,  14,  7,   44,  56,   0, 168,  290,  3.2,  2.4, 0.14,  1, 2.05, 2.25F, 0.42F,  280,  55,  true,  List.of(FireMode.SEMI),                           Optic.ACOG_2X),
+    DM14(          WeaponClass.DMR,     "7.62mm",    38,    32,   3.9,   3.2,  14,  7,   44,  56,   0, 168,  290,  3.2,  2.4, 0.14,  1, 2.05, 2.25F, 0.42F,  280,  55,  true,  List.of(FireMode.SEMI),                           Optic.SCOPE_2X),
     SNIPER(        WeaponClass.SNIPER,  ".338",    68,    82,    14,  17.5,   5, 28,   54,  68,   0, 220,  380,  2.4,  3.6, 0.05,  1, 2.20, 4.20F, 0.50F,   46,  65,  true,  List.of(FireMode.SEMI),                           Optic.SCOPE_8X),
-    M249(          WeaponClass.LMG,     "5.56mm",    17,    12,  0.84,  0.62,  75,  3,   74,  92,   0, 136,  245,  3.8,  3.1, 0.28,  1, 1.80, 1.32F, 0.56F,  720,  75,  false, List.of(FireMode.AUTO),                           Optic.HOLO),
-    RPG7(          WeaponClass.LAUNCHER,"85mm",  100, 100,  18.0, 14.0,   1, 40,   64,  64,   0, 140,   44,  4.8,  1.2, 0.45,  1, 1.00, 5.20F, 0.85F,   20, 100,  false, List.of(FireMode.SEMI),                           Optic.IRON);
+    LT60(          WeaponClass.LMG,     "5.56mm",    17,    12,  0.84,  0.62,  75,  3,   74,  92,   0, 136,  245,  3.8,  3.1, 0.28,  1, 1.80, 1.32F, 0.56F,  720,  75,  false, List.of(FireMode.AUTO),                           Optic.HOLO),
+    RK7(          WeaponClass.LAUNCHER,"85mm",  100, 100,  18.0, 14.0,   1, 40,   64,  64,   0, 140,   44,  4.8,  1.2, 0.45,  1, 1.00, 5.20F, 0.85F,   20, 100,  false, List.of(FireMode.SEMI),                           Optic.IRON);
 
     public enum WeaponClass {
         PISTOL, SMG, RIFLE, SHOTGUN, DMR, SNIPER, LMG, LAUNCHER;
@@ -160,7 +160,7 @@ public enum Gun {
 
     /** Seri atıştaki mermi sayısı: VX-45 2, ötekiler 3. */
     public int burstSize() {
-        return this == VECTOR ? 2 : 3;
+        return this == VX45 ? 2 : 3;
     }
 
     /** Bir seriden sonraki seriye kadar geçen süre. */
@@ -270,26 +270,26 @@ public enum Gun {
     }
 
     public boolean isLauncher() {
-        return this == RPG7;
+        return this == RK7;
     }
 
     public boolean supportsSuppressor() {
-        return this != RPG7 && this != SHOTGUN && this != M249;
+        return this != RK7 && this != SHOTGUN && this != LT60;
     }
 
     public boolean supportsUnderbarrel() {
-        return weaponClass != WeaponClass.PISTOL && this != RPG7;
+        return weaponClass != WeaponClass.PISTOL && this != RK7;
     }
 
     public boolean supportsOptic(Optic optic) {
-        if (this == RPG7) {
+        if (this == RK7) {
             return optic == Optic.IRON;
         }
         if (weaponClass == WeaponClass.PISTOL) {
             return optic == Optic.IRON || optic == Optic.RED_DOT;
         }
         if (weaponClass == WeaponClass.SHOTGUN || weaponClass == WeaponClass.SMG) {
-            return optic == Optic.IRON || optic == Optic.RED_DOT || optic == Optic.HOLO || optic == Optic.ACOG_2X;
+            return optic == Optic.IRON || optic == Optic.RED_DOT || optic == Optic.HOLO || optic == Optic.SCOPE_2X;
         }
         return true;
     }
@@ -308,7 +308,7 @@ public enum Gun {
 
     /** Oyuncunun yapım aşamasında seçebileceği ana silah mı (başlangıç ücretsiz seçim havuzu). */
     public boolean primary() {
-        return this == RIFLE || this == SHOTGUN || this == SNIPER || this == MP5 || this == AK47 || this == MK14;
+        return this == RIFLE || this == SHOTGUN || this == SNIPER || this == HM9 || this == KZ47 || this == DM14;
     }
 
     /** Savaş başında yedek tabanca olarak verilen silah mı. */
@@ -324,19 +324,18 @@ public enum Gun {
         if (text == null) {
             return null;
         }
-        String norm = text.toLowerCase(Locale.ROOT).trim();
+        String norm = text.toLowerCase(Locale.ROOT).trim().replace("-", "");
         return switch (norm) {
-            case "pistol_g19", "g19" -> PISTOL;
-            case "pistol_deagle" -> DEAGLE;
-            case "smg_mp5" -> MP5;
-            case "smg_vector" -> VECTOR;
-            case "rifle_m4a1", "m4a1" -> RIFLE;
-            case "rifle_ak47" -> AK47;
-            case "shotgun_m870", "m870" -> SHOTGUN;
-            case "dmr_mk14" -> MK14;
-            case "sniper_awp", "awp" -> SNIPER;
-            case "lmg_m249" -> M249;
-            case "rpg", "rpg_7" -> RPG7;
+            case "nt9", "pistol_nt9" -> PISTOL;
+            case "pistol_baron" -> BARON;
+            case "smg_hm9" -> HM9;
+            case "smg_vx45" -> VX45;
+            case "tk4", "rifle_tk4" -> RIFLE;
+            case "rifle_kz47" -> KZ47;
+            case "pg12", "shotgun_pg12" -> SHOTGUN;
+            case "dmr_dm14" -> DM14;
+            case "kx338", "sniper_kx338" -> SNIPER;
+            case "lmg_lt60" -> LT60;
             default -> {
                 for (Gun gun : values()) {
                     if (gun.key().equals(norm)) {

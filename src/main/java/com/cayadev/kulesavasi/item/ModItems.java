@@ -52,7 +52,7 @@ public final class ModItems {
     /** Her silaha uyan şarjör. */
     public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
     /** RK-7 Roketatar mühimmatı. */
-    public static final DeferredItem<Item> RPG_ROCKET = ITEMS.registerItem("rpg_rocket", properties -> new Item(properties.stacksTo(4)));
+    public static final DeferredItem<Item> RK7_ROCKET = ITEMS.registerItem("rk7_rocket", properties -> new Item(properties.stacksTo(4)));
     /** Yaratıcı/GM deneme eşyası: envanterdeyken silahlar, RK-7 ve bombalar cephane tüketmez. */
     public static final DeferredItem<Item> INFINITE_AMMO = ITEMS.registerItem("infinite_ammo", properties -> new Item(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
@@ -82,7 +82,11 @@ public final class ModItems {
     /** Yalnız savaşta dağıtılan veya atölyeden alınan eşyalar; yapımda üstte durmaz. */
     private static final List<DeferredItem<? extends Item>> WAR = List.of(
             REPAIR_KIT, COVER, SHELL, GRAPPLE, CLONE,
-            RPG_ROCKET, FRAG_GRENADE, SMOKE_GRENADE, FLASHBANG, MOLOTOV, ARMOR_PLATE, INFINITE_AMMO);
+            RK7_ROCKET, FRAG_GRENADE, SMOKE_GRENADE, FLASHBANG, MOLOTOV, ARMOR_PLATE, INFINITE_AMMO);
+
+    static {
+        com.cayadev.kulesavasi.core.OldIds.ITEMS.forEach((old, now) -> ITEMS.addAlias(KuleSavasi.id(old), KuleSavasi.id(now)));
+    }
 
     private ModItems() {
     }

@@ -1,8 +1,9 @@
 package com.cayadev.kulesavasi.core.gun;
 
+import com.cayadev.kulesavasi.core.OldIds;
 import java.util.Locale;
 
-/** 4 yuvalı fiziksel 3B silah eklenti sistemi (TaCZ tarzı). */
+/** 4 yuvalı fiziksel 3B silah eklenti sistemi. */
 public final class Attachment {
     private Attachment() {
     }
@@ -22,7 +23,7 @@ public final class Attachment {
         IRON(1.0F, 1.0F, false, 0.24F, 0xFFE8E8E8),
         RED_DOT(0.86F, 1.05F, false, 0.22F, 0xFFFF2E2E),
         HOLO(0.80F, 1.0F, false, 0.22F, 0xFFFF3B30),
-        ACOG_2X(0.54F, 0.90F, false, 0.18F, 0xFF34FF6B),
+        SCOPE_2X(0.54F, 0.90F, false, 0.18F, 0xFF34FF6B),
         SCOPE_4X(0.32F, 0.80F, true, 0.20F, 0xFF101010),
         SCOPE_8X(0.18F, 0.72F, true, 0.22F, 0xFF101010);
 
@@ -65,6 +66,7 @@ public final class Attachment {
         }
 
         public static Optic parse(String text) {
+            text = OldIds.optic(text);
             if (text != null) {
                 for (Optic o : values()) {
                     if (o.key().equalsIgnoreCase(text)) {

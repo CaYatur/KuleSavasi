@@ -28,7 +28,7 @@ final class V091FixesTest {
     }
 
     @Test
-    void everyGunIncludingRpgReloadsWhenFullyEmpty() {
+    void everyGunIncludingRk7ReloadsWhenFullyEmpty() {
         assertEquals(11, Gun.values().length);
         for (Gun gun : Gun.values()) {
             GunState empty = emptied(gun);
@@ -43,8 +43,8 @@ final class V091FixesTest {
             }
             assertTrue(after.totalRounds() > 0, gun + " doldurma sonrası mermi olmalı");
         }
-        GunState rpgEmpty = emptied(Gun.RPG7);
-        assertEquals(1, rpgEmpty.reloaded(Gun.RPG7, false).totalRounds());
+        GunState rk7Empty = emptied(Gun.RK7);
+        assertEquals(1, rk7Empty.reloaded(Gun.RK7, false).totalRounds());
     }
 
     @Test

@@ -127,12 +127,12 @@ final class V0100GunFeelTest {
 
     @Test
     void nisangahGercekSapmayiIzler() {
-        GunState m4 = GunState.defaultFor(Gun.RIFLE);
-        double hip = SpreadModel.degrees(Gun.RIFLE, m4, 0, 0, true, false, false, 0);
-        double crouch = SpreadModel.degrees(Gun.RIFLE, m4, 0, 0, true, true, false, 0);
-        double ads = SpreadModel.degrees(Gun.RIFLE, m4, 1, 0, true, false, false, 0);
-        double run = SpreadModel.degrees(Gun.RIFLE, m4, 0, 0.28, true, false, true, 0);
-        double spray = SpreadModel.degrees(Gun.RIFLE, m4, 0, 0, true, false, false, 1);
+        GunState tk4 = GunState.defaultFor(Gun.RIFLE);
+        double hip = SpreadModel.degrees(Gun.RIFLE, tk4, 0, 0, true, false, false, 0);
+        double crouch = SpreadModel.degrees(Gun.RIFLE, tk4, 0, 0, true, true, false, 0);
+        double ads = SpreadModel.degrees(Gun.RIFLE, tk4, 1, 0, true, false, false, 0);
+        double run = SpreadModel.degrees(Gun.RIFLE, tk4, 0, 0.28, true, false, true, 0);
+        double spray = SpreadModel.degrees(Gun.RIFLE, tk4, 0, 0, true, false, false, 1);
         assertTrue(ads < crouch * 0.5, "eğilmek nişan almanın yerini tutmaz");
         assertTrue(crouch < hip && hip < spray && spray < run);
         double bloom = 0;

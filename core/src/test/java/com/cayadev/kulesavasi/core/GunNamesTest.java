@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Oyuncunun gördüğü yazılarda gerçek silah, üretici veya oyun adı geçmez; silahların uydurma adları iki dilde aynıdır.
- * Eşya kimlikleri (gun_mp5, acog_2x...) eski dünyalar bozulmasın diye değişmedi, onlara bakılmaz.
+ * Kimlikler, dosya adları ve koddaki yazılar da taranır; eski kimlikler yalnız {@link OldIds} içinde durur.
  */
 class GunNamesTest {
     private static final List<String> LANGS = List.of("tr_tr", "en_us");
@@ -117,9 +117,41 @@ class GunNamesTest {
     }
 
     @Test
+    void kimliklerdeGercekAdYok() throws Exception {
+        List<String> bad = new ArrayList<>();
+        lang("tr_tr").keySet().forEach(key -> check("yazı anahtarı", key, bad));
+        Path root = root();
+        try (Stream<Path> all = Files.walk(root.resolve("src/main/resources"))) {
+            for (Path file : all.filter(Files::isRegularFile).toList()) {
+                check("dosya adı", root.relativize(file).toString(), bad);
+                if (file.toString().endsWith(".json") && !file.toString().contains("lang")) {
+                    check(file.getFileName().toString(), Files.readString(file), bad);
+                }
+            }
+        }
+        Pattern quoted = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"");
+        for (String source : List.of("src/main/java", "core/src/main/java")) {
+            try (Stream<Path> all = Files.walk(root.resolve(source))) {
+                for (Path file : all.filter(path -> path.toString().endsWith(".java") && !path.endsWith("OldIds.java")).toList()) {
+                    for (String line : Files.readAllLines(file)) {
+                        Matcher m = quoted.matcher(line);
+                        while (m.find()) {
+                            check(file.getFileName().toString(), m.group(1), bad);
+                        }
+                    }
+                }
+            }
+        }
+        for (Gun gun : Gun.values()) {
+            check("silah", gun.key(), bad);
+        }
+        assertEquals(List.of(), bad);
+    }
+
+    @Test
     void denetimGercekAdiYakalar() {
         for (String text : List.of("MP5 Taktik", "AK-47", "M4'ün hızı", "Desert Eagle .50", "Vector .45", "RPG-7 Roketi", "RPG Rocket", "yoğun CS2 tipi sis",
-                "2x ACOG", "G19 Tactical", "MK14 EBR", "M249 SAW", "AWP Sürgülü", "KT-9", "LM-60", "Titan .50")) {
+                "2x ACOG", "G19 Tactical", "MK14 EBR", "M249 SAW", "AWP Sürgülü", "KT-9", "LM-60", "Titan .50", "kulesavasi:gun_mp5", "acog_2x")) {
             assertTrue(REAL.matcher(text).find(), text);
         }
         for (String text : names().values()) {

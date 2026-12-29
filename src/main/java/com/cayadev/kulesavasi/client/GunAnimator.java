@@ -484,16 +484,16 @@ public final class GunAnimator {
 
         double[] kick = switch (gun) {
             case PISTOL -> new double[] {.020, 3.6, 1.6};
-            case DEAGLE -> new double[] {.034, 9.0, 3.2};
-            case MP5 -> new double[] {.012, .9, 1.0};
-            case VECTOR -> new double[] {.010, .6, .8};
+            case BARON -> new double[] {.034, 9.0, 3.2};
+            case HM9 -> new double[] {.012, .9, 1.0};
+            case VX45 -> new double[] {.010, .6, .8};
             case RIFLE -> new double[] {.017, 1.2, 1.3};
-            case AK47 -> new double[] {.024, 1.9, 2.0};
+            case KZ47 -> new double[] {.024, 1.9, 2.0};
             case SHOTGUN -> new double[] {.058, 7.0, 2.6};
-            case MK14 -> new double[] {.034, 3.2, 2.0};
+            case DM14 -> new double[] {.034, 3.2, 2.0};
             case SNIPER -> new double[] {.062, 6.0, 2.8};
-            case M249 -> new double[] {.020, 1.3, 1.5};
-            case RPG7 -> new double[] {.070, 5.0, 3.0};
+            case LT60 -> new double[] {.020, 1.3, 1.5};
+            case RK7 -> new double[] {.070, 5.0, 3.0};
         };
         double side = yaw >= 0 ? 1 : -1;
         KICK_BACK.kick(kick[0] * (1 - eased * .35));

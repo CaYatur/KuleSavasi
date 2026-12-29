@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.1: ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü. 0.10.2 de `main` dalında, sürüm taslağı hazır: silahların görünen adları markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.1: ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü. 0.10.2 de `main` dalında, sürüm taslağı hazır: silahların adları ve kimlikleri markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -180,23 +180,26 @@ Son ölümden sonra 18 saniyelik nükleer bomba ve 30 saniyelik kazanan sahnesi 
 
 ## Silah adları (0.10.2)
 
-CurseForge'dan önce oyuncunun gördüğü yazılardan gerçek silah, dürbün ve oyun adları çıkarıldı. Yalnız yazılar ve yorumlar değişti; model, hasar ve davranış aynı.
+CurseForge'dan önce oyuncunun gördüğü yazılardan gerçek silah, dürbün ve oyun adları çıkarıldı. Model, hasar ve davranış aynı.
 
-- **Kimlikler eski:** eşya, ses, ayar ve enum adları (`gun_mp5`, `Gun.AK47`, `acog_2x`, `kulesavasi:rpg_rocket`...) değişmedi, yoksa eski dünyalardaki silahlar silinirdi. Yeni bir yerde kimliği oyuncuya göstermeyin, adı `item.kulesavasi.gun_<kimlik>` yazısından alın.
+- **Kimlikler de yeni:** eşya, ses, model, doku, çeviri anahtarı ve enum adları da aşağıdaki gibidir (`gun_hm9`, `Gun.KZ47`, `scope_2x`, `rk7_rocket`). Tür adı olanlar (`gun_pistol`, `gun_rifle`, `gun_shotgun`, `gun_sniper`) değişmedi. Ayar dosyasında silah adı yoktu, hiçbir ayar değişmedi.
+- **Eski kimlikler:** yalnız `core/OldIds` içinde durur. Eşya kaydına takma ad olarak eklenir (`ModItems`), böylece eski dünyadaki silah yeni kimliğe döner ve eski kimlikle yazılan `/give` çalışır. Yasak listesi `StateFile` okunurken çevrilir. Yarım kalmış bir maçta seçili ana silah eski adla kayıtlıysa TK-4 olur, `/kule silah` eski adları anlamaz.
 
 | Kimlik | Görünen ad |
 | --- | --- |
 | `pistol` | NT-9 |
-| `deagle` | Baron .50 |
-| `mp5` | HM-9 |
-| `vector` | VX-45 |
+| `baron` | Baron .50 |
+| `hm9` | HM-9 |
+| `vx45` | VX-45 |
 | `rifle` | TK-4 |
-| `ak47` | KZ-47 |
+| `kz47` | KZ-47 |
 | `shotgun` | PG-12 |
-| `mk14` | DM-14 |
+| `dm14` | DM-14 |
 | `sniper` | KX-338 |
-| `m249` | LT-60 |
-| `rpg7` | RK-7 |
+| `lt60` | LT-60 |
+| `rk7` | RK-7 |
 
-- **Deneme:** `GunNamesTest` iki dilin yazılarını, `README.md`, bu dosyayı, mod açıklamasını ve koddaki sabit yazıları tarar; gerçek bir ad geri gelirse derleme kalır. Yeni bir silah eklenirse adı oradaki listeye de yazılır.
+- **Deneme:** `GunNamesTest` iki dilin yazılarını, `README.md`, bu dosyayı, mod açıklamasını, dosya adlarını ve koddaki bütün sabit yazıları tarar; gerçek bir ad geri gelirse derleme kalır. Yeni bir silah eklenirse adı oradaki listeye de yazılır.
+- "Derle ve dene" yayımlanmış 0.10.1 ile kurulan bir dünyayı yeni dosyayla açar: sandıktaki, kutudaki ve yerdeki silahlar yeni kimliğe dönmüş mü bakar.
+- İstemci denemesi rastgele blok değişimini kapatır (`random_tick_speed 0`); karanlıkta kalan çimenin toprağa dönmesi gösteri denetimini bir kez boşuna düşürmüştü.
 - Eski sürüm notları (`docs/SURUM-*`) ve git geçmişi olduğu gibi kaldı.

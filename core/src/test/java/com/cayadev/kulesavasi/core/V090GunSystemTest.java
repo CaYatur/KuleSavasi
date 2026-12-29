@@ -19,32 +19,32 @@ final class V090GunSystemTest {
     @Test
     void allElevenWeaponsExistAndParseAliases() {
         assertEquals(11, Gun.values().length);
-        assertEquals(Gun.PISTOL, Gun.parse("pistol_g19"));
-        assertEquals(Gun.DEAGLE, Gun.parse("pistol_deagle"));
-        assertEquals(Gun.MP5, Gun.parse("smg_mp5"));
-        assertEquals(Gun.VECTOR, Gun.parse("smg_vector"));
-        assertEquals(Gun.RIFLE, Gun.parse("rifle_m4a1"));
-        assertEquals(Gun.AK47, Gun.parse("rifle_ak47"));
-        assertEquals(Gun.SHOTGUN, Gun.parse("shotgun_m870"));
-        assertEquals(Gun.MK14, Gun.parse("dmr_mk14"));
-        assertEquals(Gun.SNIPER, Gun.parse("sniper_awp"));
-        assertEquals(Gun.M249, Gun.parse("lmg_m249"));
-        assertEquals(Gun.RPG7, Gun.parse("rpg7"));
-        assertTrue(Gun.VECTOR.ticksPerShot() < 1.5);
+        assertEquals(Gun.PISTOL, Gun.parse("pistol_nt9"));
+        assertEquals(Gun.BARON, Gun.parse("pistol_baron"));
+        assertEquals(Gun.HM9, Gun.parse("smg_hm9"));
+        assertEquals(Gun.VX45, Gun.parse("smg_vx45"));
+        assertEquals(Gun.RIFLE, Gun.parse("rifle_tk4"));
+        assertEquals(Gun.KZ47, Gun.parse("rifle_kz47"));
+        assertEquals(Gun.SHOTGUN, Gun.parse("shotgun_pg12"));
+        assertEquals(Gun.DM14, Gun.parse("dmr_dm14"));
+        assertEquals(Gun.SNIPER, Gun.parse("sniper_kx338"));
+        assertEquals(Gun.LT60, Gun.parse("lmg_lt60"));
+        assertEquals(Gun.RK7, Gun.parse("rk7"));
+        assertTrue(Gun.VX45.ticksPerShot() < 1.5);
         assertTrue(Gun.SHOTGUN.shellByShell());
         assertEquals(8, Gun.SHOTGUN.pellets());
-        assertTrue(Gun.RPG7.isLauncher());
+        assertTrue(Gun.RK7.isLauncher());
     }
 
     @Test
     void tacticalVsEmptyReloadAndChamberRound() {
-        GunState m4 = GunState.defaultFor(Gun.RIFLE);
-        assertEquals(30, m4.loaded());
-        assertTrue(m4.chambered());
-        assertEquals(31, m4.totalRounds());
+        GunState tk4 = GunState.defaultFor(Gun.RIFLE);
+        assertEquals(30, tk4.loaded());
+        assertTrue(tk4.chambered());
+        assertEquals(31, tk4.totalRounds());
 
         // Fire 5 rounds: still chambered, 25 in mag
-        GunState after5 = m4;
+        GunState after5 = tk4;
         for (int i = 0; i < 5; i++) {
             after5 = after5.consumeRound(Gun.RIFLE);
         }
@@ -59,7 +59,7 @@ final class V090GunSystemTest {
         assertEquals(31, tacReloaded.totalRounds());
 
         // Empty reload puts 1 round from new mag into chamber (total = clip, not clip+1)
-        GunState empty = m4.withAmmo(0, false);
+        GunState empty = tk4.withAmmo(0, false);
         GunState emptyReloaded = empty.reloaded(Gun.RIFLE, false);
         assertEquals(30, emptyReloaded.totalRounds());
         assertTrue(emptyReloaded.chambered());
@@ -67,38 +67,38 @@ final class V090GunSystemTest {
 
     @Test
     void attachmentStatModifiersWorkAccurately() {
-        GunState base = GunState.defaultFor(Gun.AK47);
+        GunState base = GunState.defaultFor(Gun.KZ47);
         GunState modded = base
-                .withOptic(Optic.ACOG_2X)
+                .withOptic(Optic.SCOPE_2X)
                 .withMuzzle(Muzzle.COMPENSATOR)
-                .withMag(Gun.AK47, Mag.EXTENDED)
+                .withMag(Gun.KZ47, Mag.EXTENDED)
                 .withUnderbarrel(Underbarrel.VERTICAL_GRIP);
 
-        assertTrue(modded.effectiveClip(Gun.AK47) > base.effectiveClip(Gun.AK47));
-        assertTrue(modded.effectiveReloadTicks(Gun.AK47, true) > base.effectiveReloadTicks(Gun.AK47, true));
-        assertTrue(modded.effectiveRecoilPitch(Gun.AK47) < base.effectiveRecoilPitch(Gun.AK47) * 0.65F);
+        assertTrue(modded.effectiveClip(Gun.KZ47) > base.effectiveClip(Gun.KZ47));
+        assertTrue(modded.effectiveReloadTicks(Gun.KZ47, true) > base.effectiveReloadTicks(Gun.KZ47, true));
+        assertTrue(modded.effectiveRecoilPitch(Gun.KZ47) < base.effectiveRecoilPitch(Gun.KZ47) * 0.65F);
 
         GunState quickLaser = base
                 .withMuzzle(Muzzle.SUPPRESSOR)
-                .withMag(Gun.AK47, Mag.QUICK_DRAW)
+                .withMag(Gun.KZ47, Mag.QUICK_DRAW)
                 .withUnderbarrel(Underbarrel.LASER_SIGHT);
 
         assertTrue(quickLaser.hidesMuzzleFlash());
         assertEquals(0.30F, quickLaser.soundRangeFactor(), 0.001F);
         assertTrue(quickLaser.hasLaser());
-        assertTrue(quickLaser.effectiveHipSpread(Gun.AK47) < base.effectiveHipSpread(Gun.AK47) * 0.65);
-        assertTrue(quickLaser.effectiveReloadTicks(Gun.AK47, false) < base.effectiveReloadTicks(Gun.AK47, false));
+        assertTrue(quickLaser.effectiveHipSpread(Gun.KZ47) < base.effectiveHipSpread(Gun.KZ47) * 0.65);
+        assertTrue(quickLaser.effectiveReloadTicks(Gun.KZ47, false) < base.effectiveReloadTicks(Gun.KZ47, false));
     }
 
     @Test
     void fireModeCycling() {
-        FireMode mode = Gun.MP5.defaultFireMode();
+        FireMode mode = Gun.HM9.defaultFireMode();
         assertEquals(FireMode.AUTO, mode);
-        mode = mode.next(Gun.MP5.fireModes());
+        mode = mode.next(Gun.HM9.fireModes());
         assertEquals(FireMode.BURST, mode);
-        mode = mode.next(Gun.MP5.fireModes());
+        mode = mode.next(Gun.HM9.fireModes());
         assertEquals(FireMode.SEMI, mode);
-        mode = mode.next(Gun.MP5.fireModes());
+        mode = mode.next(Gun.HM9.fireModes());
         assertEquals(FireMode.AUTO, mode);
     }
 
@@ -142,8 +142,8 @@ final class V090GunSystemTest {
         assertNotNull(Good.parse("flashbang"));
         assertNotNull(Good.parse("molotov"));
         assertNotNull(Good.parse("armor_plate"));
-        assertNotNull(Good.parse("gun_rpg7"));
-        assertNotNull(Good.parse("rpg_rocket"));
+        assertNotNull(Good.parse("gun_rk7"));
+        assertNotNull(Good.parse("rk7_rocket"));
         assertNotNull(Good.parse("target_dummy"));
     }
 }

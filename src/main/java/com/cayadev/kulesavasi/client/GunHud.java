@@ -424,7 +424,7 @@ public final class GunHud {
     }
 
     private static int reserve(LocalPlayer player, Gun gun) {
-        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get());
+        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RK7_ROCKET.get() : ModItems.CLIP.get());
     }
 
     /** Panellerin akıcı kısmı: kalkanın eriyen parçası, yeni gelen şarjör ve tuş ipucunun süresi. */

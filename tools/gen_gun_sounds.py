@@ -183,7 +183,7 @@ def synth_multi_click(duration, events, seed):
     return soft_clip(out, 1.4)
 
 
-def synth_rpg(seed):
+def synth_rocket(seed):
     rng = random.Random(seed)
     n = int(SR * 0.85)
     out = [0.0] * n

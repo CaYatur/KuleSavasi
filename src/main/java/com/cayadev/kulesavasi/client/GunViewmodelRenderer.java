@@ -120,7 +120,7 @@ public final class GunViewmodelRenderer {
         if (optic != Optic.IRON) {
             float[] rail = model.anchor("optic");
             // Tabancada sürgünün, makinelide açılan kapağın üstündedir
-            Mat base = at.moved.get(gun == Gun.PISTOL ? "slide" : gun == Gun.M249 ? "cover" : "");
+            Mat base = at.moved.get(gun == Gun.PISTOL ? "slide" : gun == Gun.LT60 ? "cover" : "");
             Mat carrier = base == null ? at.gun : at.gun.mul(base);
             attach(fitted, extra, optic.key(), carrier.move(rail[0], rail[1], rail[2]), light);
         }
@@ -158,7 +158,7 @@ public final class GunViewmodelRenderer {
 
         // 4. Nişan noktası
         if (!optic.scopeOverlay() && optic != Optic.IRON) {
-            Mat lid = gun == Gun.M249 ? at.moved.get("cover") : gun == Gun.PISTOL ? at.moved.get("slide") : null;
+            Mat lid = gun == Gun.LT60 ? at.moved.get("cover") : gun == Gun.PISTOL ? at.moved.get("slide") : null;
             Mat glass = (lid == null ? at.gun : at.gun.mul(lid)).move(0, at.opticY, model.anchor("optic")[2]);
             float half = optic == Optic.RED_DOT ? .17F : optic == Optic.HOLO ? .62F : .55F;
             Batch reticle = new Batch();
@@ -188,7 +188,7 @@ public final class GunViewmodelRenderer {
             case SHOTGUN, SNIPER -> 1.45F;
             case LAUNCHER -> 1.8F;
             case SMG -> .82F;
-            case PISTOL -> gun == Gun.DEAGLE ? 1.2F : .78F;
+            case PISTOL -> gun == Gun.BARON ? 1.2F : .78F;
             default -> 1F;
         };
         float fade = Math.min(1, view.flash * 1.2F);

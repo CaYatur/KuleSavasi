@@ -292,7 +292,7 @@ final class GunBattle {
         d.run(() -> {
             m1.wear(ModItems.HELMET.get(), slots.get(0));
             m1.vulnerable();
-            com.cayadev.kulesavasi.gun.RpgRocketEntity rocket = com.cayadev.kulesavasi.gun.RpgRocketEntity.spawn(k1.player.level(), k1.player);
+            com.cayadev.kulesavasi.gun.RocketEntity rocket = com.cayadev.kulesavasi.gun.RocketEntity.spawn(k1.player.level(), k1.player);
             m1.player.hurtServer(k1.player.level(), k1.player.level().damageSources().explosion(rocket, k1.player), 18);
             m1.vulnerable();
             m1.player.setHealth(20);

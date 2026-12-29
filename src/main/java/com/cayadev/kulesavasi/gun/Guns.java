@@ -248,7 +248,7 @@ public final class Guns {
     }
 
     private static int reserveOf(ServerPlayer player, Gun gun) {
-        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get());
+        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RK7_ROCKET.get() : ModItems.CLIP.get());
     }
 
     public void setAds(ServerPlayer player, boolean ads) {
@@ -578,7 +578,7 @@ public final class Guns {
             int wait = gun == null ? 0 : (int) Math.max(0, (hand.special.getOrDefault(gun, 0L) - clock + 19) / 20);
             GunState st = gun == null ? null : GunItem.state(stack);
             int reserve = gun != null && gun.isLauncher()
-                    ? player.getInventory().countItem(ModItems.RPG_ROCKET.get())
+                    ? player.getInventory().countItem(ModItems.RK7_ROCKET.get())
                     : player.getInventory().countItem(ModItems.CLIP.get());
             if (gun != null && hasInfiniteAmmo(player)) {
                 reserve = -1; // HUD sonsuz (∞) gösterir
@@ -813,7 +813,7 @@ public final class Guns {
             return;
         }
         hand.reloading = null;
-        var ammoItem = gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get();
+        var ammoItem = gun.isLauncher() ? ModItems.RK7_ROCKET.get() : ModItems.CLIP.get();
         if (AmmoRules.consumesReserve(player.getAbilities().instabuild, hasInfiniteAmmo(player)) && !consumeItem(player, ammoItem)) {
             return;
         }
@@ -857,7 +857,7 @@ public final class Guns {
             player.level().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 8, 0.2, 0.1, 0.2, 0.02);
         } else if (gun.rapidSpecial()) {
             hand.rapidUntil = match.clock() + RAPID;
-        } else if (gun == Gun.SNIPER || gun == Gun.MK14) {
+        } else if (gun == Gun.SNIPER || gun == Gun.DM14) {
             hand.longMark = true;
         } else {
             return;
@@ -865,7 +865,7 @@ public final class Guns {
         hand.special.put(gun, match.clock() + SPECIAL_WAIT);
         String usedKey = switch (gun) {
             case SHOTGUN -> "kulesavasi.gun.shotgun.used";
-            case SNIPER, MK14 -> "kulesavasi.gun.sniper.used";
+            case SNIPER, DM14 -> "kulesavasi.gun.sniper.used";
             default -> "kulesavasi.gun.rifle.used";
         };
         player.sendOverlayMessage(Component.translatable(usedKey).withStyle(ChatFormatting.AQUA));
@@ -942,7 +942,7 @@ public final class Guns {
         Vec3 muzzle = eye.add(look.scale(gun.sidearm() ? 0.75 : 1.05)).add(right.scale(0.24 * (1 - ads))).add(0, -0.12, 0);
 
         if (gun.isLauncher()) {
-            RpgRocketEntity.spawn(level, player);
+            RocketEntity.spawn(level, player);
             Vec3 back = eye.subtract(look.scale(0.8));
             level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 12, 0.25, 0.25, 0.25, 0.08);
             level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 8, 0.15, 0.15, 0.15, 0.05);
@@ -1079,7 +1079,7 @@ public final class Guns {
         BulletShield shield = hand(victimId).shield;
         BulletShield.Hit result = shield.hit(clock, strike.shield);
 
-        if (gun == Gun.SNIPER || gun == Gun.MK14) {
+        if (gun == Gun.SNIPER || gun == Gun.DM14) {
             mark(match, state.team(), victimId, hand.longMark ? LONG_MARK : SNIPER_MARK);
             hand.longMark = false;
         }
