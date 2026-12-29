@@ -324,7 +324,7 @@ public final class ClientItest {
             report.note(line + " | " + mc().getFps() + " kare/sn | " + tones);
             if (line.startsWith("STAGE") && i % 3 == 0) {
                 get(() -> {
-                    net.minecraft.client.KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(org.lwjgl.glfw.GLFW.GLFW_KEY_2));
+                    net.minecraft.client.KeyMapping.click(mc().options.keyHotbarSlots[2].getKey());
                     return null;
                 });
             }

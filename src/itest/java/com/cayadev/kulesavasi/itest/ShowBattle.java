@@ -124,7 +124,7 @@ final class ShowBattle {
     }
 
     private Map map() {
-        Box box = m().layout().totalBounds();
+        Box box = m().layout().totalBounds().expandSides(4);
         int from = a().getMinY();
         int to = a().getMaxY();
         int[] blocks = new int[(box.maxX() - box.minX() + 1) * (box.maxZ() - box.minZ() + 1) * (to - from + 1)];
