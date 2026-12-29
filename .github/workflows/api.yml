@@ -28,9 +28,12 @@ jobs:
           for j in $(find build ~/.gradle -name '*.jar' -size +15M | grep -v sources); do
             if unzip -l "$j" | grep -q 'net/minecraft/client/Camera.class'; then echo "ADAY $j"; jar=$j; fi
           done
-          echo "JAR $jar"
-          cp=$(find ~/.gradle -name '*.jar' | tr '\n' ':')
-          unzip -l "$jar" | awk '{print $4}' | grep class > /tmp/list
+          set +e +o pipefail
+          jar=$(ls build/moddev/artifacts/minecraft-patched-*.jar | grep -v sources | head -1)
+          nf=$(find ~/.gradle -name 'neoforge-*universal*.jar' | head -1)
+          echo "JAR $jar $nf"
+          cp=$nf:$(find ~/.gradle -name '*.jar' -size -15M | tr '\n' ':')
+          (unzip -l "$jar"; unzip -l "$nf") | awk '{print $4}' | grep class > /tmp/list
           while read -r kind what more; do
             case "$kind" in
               BUL) echo "== BUL $what"; grep -iE "$what" /tmp/list | head -60;;
