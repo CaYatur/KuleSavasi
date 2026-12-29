@@ -409,6 +409,13 @@ final class Showcase {
 
     private void battle() throws Exception {
         d.waitFor("savaş", 1200, () -> m().phase() == Phase.BATTLE);
+        d.note("sunucuda duvardan kalan: " + d.get(() -> {
+            int left = 0;
+            for (BlockPos pos : BlockPos.betweenClosed(p(-1, 1, 0), p(0, 64, 82))) {
+                left += a().getBlockState(pos).isAir() ? 0 : 1;
+            }
+            return left;
+        }));
         d.waitFor("korumalar", 600, () -> List.of(me(), friend.player, r1.player, r2.player).stream().allMatch(player -> st(player).protection() == 0));
         d.run(() -> {
             for (Bot bot : List.of(friend, r1, r2)) {

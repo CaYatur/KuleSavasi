@@ -73,13 +73,16 @@ public final class ShowcaseClient {
             shoot("acilis-" + i);
             Thread.sleep(150);
         }
+        wall("açılış");
         Thread.sleep(3000);
         bare("acilis-son");
+        wall("son");
         ask("savas", 0);
         slot(0);
         // Yeni tarif bildirimleri geçsin.
         Thread.sleep(16000);
         shoot("silah-1");
+        wall("savaş");
         aim(true);
         Thread.sleep(1500);
         shoot("nisan-1");
@@ -158,6 +161,23 @@ public final class ShowcaseClient {
         ask("arsivgoz4", 6000);
         bare("arsiv-5");
         ask("son", 0);
+    }
+
+    /** Orta duvarın yerinde istemcinin dünyasında kalan bloklar. */
+    private void wall(String when) throws Exception {
+        KuleSavasi.LOGGER.info("DENEME duvar {}: {}", when, get(() -> {
+            java.util.TreeMap<String, Integer> found = new java.util.TreeMap<>();
+            for (int x = -1; x <= 0; x++) {
+                for (int y = 41; y <= 104; y++) {
+                    for (int z = 0; z <= 82; z++) {
+                        if (!mc().level.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).isAir()) {
+                            found.merge("x" + x + " y" + y + " z" + (z >> 4) * 16, 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+            return found.toString();
+        }));
     }
 
     private void page(String name, String picture) throws Exception {
