@@ -36,8 +36,6 @@ final class ManyBattle {
             bots.add(new Bot(d.server, "tek" + i));
         }
         this.guest = new Bot(d.server, "misafir");
-        // Lobi dünyasında doğan bir sümük misafiri öldürüp denemeyi bozabiliyordu.
-        guest.player.getAbilities().invulnerable = true;
     }
 
     private static GameService game() {
@@ -68,6 +66,8 @@ final class ManyBattle {
         d.run(() -> {
             bots.subList(4, 8).forEach(Bot::join);
             guest.join();
+            // Lobi dünyasında doğan bir sümük misafiri öldürüp denemeyi bozabiliyordu.
+            guest.player.getAbilities().invulnerable = true;
             guest.player.getInventory().setItem(4, new ItemStack(Items.GOLD_INGOT, 9));
         });
         d.ticks(5);
