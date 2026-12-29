@@ -158,6 +158,16 @@ public enum Gun {
         return fireModes.contains(FireMode.AUTO);
     }
 
+    /** Seri atıştaki mermi sayısı: Vector 2, ötekiler 3. */
+    public int burstSize() {
+        return this == VECTOR ? 2 : 3;
+    }
+
+    /** Bir seriden sonraki seriye kadar geçen süre. */
+    public double burstTicks(double rate) {
+        return rate * burstSize() + 2.5;
+    }
+
     /** Nişana geçiş süresi, tick. Sunucu kalça ile nişan sapması arasını bununla yürütür. */
     public double adsTicks() {
         return switch (weaponClass) {

@@ -123,6 +123,8 @@ final class GunBattle {
         d.waitFor("korumalar", 400, () -> List.of(k1, k2, m1, m2).stream().allMatch(bot -> st(bot).protection() == 0));
         shooting();
         shields();
+        everyBulletCounts();
+        switching();
         reloads();
         specials();
         rack();
@@ -235,6 +237,59 @@ final class GunBattle {
         d.waitFor("m1 yeniden doğma koruması", 400, () -> st(m1).alive() && st(m1).protection() == 0);
     }
 
+    /** Kalkan kırıkken taramanın her mermisi işler, darbe sonrası koruma yutmaz. */
+    private void everyBulletCounts() throws Exception {
+        d.run(() -> {
+            ready(k1, Gun.RIFLE, 3, 20);
+            ready(m1, Gun.PISTOL, -3, 20);
+            GameService.get().guns().setAds(k1.player, true);
+        });
+        d.waitFor("kalkan yeniden dolu", 700, () -> shield(m1) == 100 && m1.player.getHealth() == 20);
+        breakShield(k1, m1, 200);
+        float health = d.get(() -> m1.player.getHealth());
+        int rounds = d.get(() -> GunItem.loaded(k1.player.getMainHandItem()));
+        for (int i = 0; i < 18; i++) {
+            d.run(() -> {
+                aim(k1, m1);
+                fire(k1);
+            });
+            d.ticks(1);
+        }
+        int fired = rounds - d.get(() -> GunItem.loaded(k1.player.getMainHandItem()));
+        float lost = health - d.get(() -> m1.player.getHealth());
+        d.note("18 tickte " + fired + " mermi, " + lost + " can");
+        d.check("tüfek dakikada 660 atar", () -> fired >= 9 && fired <= 12);
+        d.check("kalkandan sonra her mermi can götürür", () -> lost >= fired * 0.65F);
+        d.run(() -> {
+            GameService.get().guns().setAds(k1.player, false);
+            if (!st(m1).alive()) {
+                m1.command(st(m1).dead() ? "kule canlan" : "kule vazgec");
+            }
+            m1.player.setHealth(20);
+        });
+        d.waitFor("m1 ayakta", 400, () -> st(m1).alive() && st(m1).protection() == 0);
+    }
+
+    /** Ağır silahtan sonra tabancaya geçen beklemez, pompalı yarım doldurma bedava değildir. */
+    private void switching() throws Exception {
+        d.run(() -> {
+            ready(k1, Gun.SNIPER, 3, 20);
+            fire(k1);
+            k1.player.setItemInHand(InteractionHand.MAIN_HAND, Guns.loaded(Gun.PISTOL));
+            fire(k1);
+        });
+        d.check("nişancıdan tabancaya geçince hemen ateş eder", () -> GunItem.loaded(k1.player.getMainHandItem()) == Gun.PISTOL.clip());
+        d.run(() -> {
+            ready(k1, Gun.SHOTGUN, 3, 20);
+            GunItem.setState(k1.player.getMainHandItem(), GunItem.state(k1.player.getMainHandItem()).withAmmo(2, false));
+        });
+        int boxes = d.get(() -> clips(k1));
+        d.run(() -> GameService.get().guns().reload(k1.player));
+        d.waitFor("iki fişek", 60, () -> GunItem.loaded(k1.player.getMainHandItem()) == 4);
+        d.run(() -> fire(k1));
+        d.check("yarıda kesilen pompalı doldurması bir şarjör harcar", () -> clips(k1) == boxes - 1 && GunItem.loaded(k1.player.getMainHandItem()) == 3);
+    }
+
     private void reloads() throws Exception {
         // Bir önceki silahın atış arası bitsin.
         d.ticks(45);
@@ -275,17 +330,17 @@ final class GunBattle {
         });
         d.waitFor("mavinin kalkanı", 500, () -> shield(m1) == 100);
         d.run(() -> {
-            k1.player.setShiftKeyDown(true);
+            GameService.get().guns().setAds(k1.player, true);
             GameService.get().guns().special(k1.player);
         });
-        d.ticks(5);
+        d.ticks(15);
         d.run(() -> {
             aim(k1, m1);
             fire(k1);
         });
         d.ticks(110);
         d.check("nişancının özel atışı 10 saniye işaretler", () -> shield(m1) < 50 && GameService.get().guns().marked(TeamColor.RED, Bot.id(m1.name)));
-        d.run(() -> k1.player.setShiftKeyDown(false));
+        d.run(() -> GameService.get().guns().setAds(k1.player, false));
     }
 
     private void rack() throws Exception {

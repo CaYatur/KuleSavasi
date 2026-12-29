@@ -14,7 +14,6 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -123,8 +122,6 @@ public final class Ballistics {
                     traveled = eye.distanceTo(cur);
                     continue;
                 }
-                // Katı duvara çarpma kıvılcımı
-                spawnImpactSparks(level, wall.getLocation());
                 return new ShotHit(wall.getLocation(), eye.distanceTo(wall.getLocation()),
                         BallisticsMath.penetrationMultiplier(penetratedSoft), null, null, null, null, HitZone.BODY, true,
                         wall.getDirection(), hitPos);
@@ -260,11 +257,5 @@ public final class Ballistics {
                 || state.is(BlockTags.WOODEN_TRAPDOORS)
                 || state.is(BlockTags.WOODEN_FENCES)
                 || state.getBlock() instanceof IronBarsBlock;
-    }
-
-    private static void spawnImpactSparks(ServerLevel level, Vec3 stop) {
-        level.sendParticles(ParticleTypes.CRIT, stop.x, stop.y, stop.z, 6, 0.08, 0.08, 0.08, 0.16);
-        level.sendParticles(new DustParticleOptions(0xD8D4CC, 0.72F), stop.x, stop.y, stop.z, 4, 0.08, 0.08, 0.08, 0.04);
-        level.sendParticles(ParticleTypes.SMOKE, stop.x, stop.y, stop.z, 2, 0.05, 0.05, 0.05, 0.02);
     }
 }

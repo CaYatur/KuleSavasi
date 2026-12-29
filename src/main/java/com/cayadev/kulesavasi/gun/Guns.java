@@ -12,10 +12,14 @@ import com.cayadev.kulesavasi.core.gun.Attachment.Optic;
 import com.cayadev.kulesavasi.core.gun.Attachment.Underbarrel;
 import com.cayadev.kulesavasi.core.gun.BallisticsMath.HitZone;
 import com.cayadev.kulesavasi.core.gun.BulletShield;
+import com.cayadev.kulesavasi.core.gun.FireClock;
 import com.cayadev.kulesavasi.core.gun.FireMode;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.core.gun.AmmoRules;
 import com.cayadev.kulesavasi.core.gun.GunState;
+import com.cayadev.kulesavasi.core.gun.ReloadTimeline;
+import com.cayadev.kulesavasi.core.gun.SpreadModel;
+import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.item.ModSounds;
@@ -41,6 +45,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -52,11 +60,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * v0.9.0 TaCZ / CoD Seviyesi Sunucu Silah & Savaş Motoru:
- * - 11 silah (10 ateşli silah + RPG-7), kesirli tick ateş biriktiricisi (Vector 1100 RPM), seri atış (burst)
- * - Taktik (+1 namlu içi) vs Boş doldurma, kesilebilir pompalı fişek doldurma, çok aşamalı ses efektleri
- * - [B] Ateş Modu, [Z] 4 yuvalı fiziksel eklenti takma
- * - Adımlı balistik, 4 kademeli CoD Hitmarker, yönlü hasar göstergesi, sağ üst Killfeed + çoklu öldürme!
+ * Sunucudaki silah motoru: atış, sapma, isabet, doldurma, kalkan ve cephane.
+ *
+ * <p>0.10.0: Her silahın kendi atış saati var ({@link FireClock}), sapma istemcideki nişangâhla aynı hesaptan
+ * ({@link SpreadModel}) çıkar, mermi hasarı darbe sonrası korumaya takılmaz, saçmalar ayrı ayrı sayılır. Atış sesi,
+ * namlu alevi, mermi izi ve çarpma etkileri istemcide üretilir; sunucu yalnız olayı bildirir.
  */
 public final class Guns {
     public static final int SPECIAL_WAIT = 500;
@@ -73,7 +81,7 @@ public final class Guns {
         final BulletShield shield = new BulletShield();
         final Map<Gun, Long> special = new EnumMap<>(Gun.class);
         final ArrayDeque<AABB> past = new ArrayDeque<>();
-        double nextShotTick;
+        final Map<Gun, FireClock> clocks = new EnumMap<>(Gun.class);
         int burstRemaining;
         long burstNextTick;
         long rapidUntil;
@@ -85,7 +93,13 @@ public final class Guns {
         long reloadEnd;
         long lastDryFire = Long.MIN_VALUE;
         long nextShellTick;
-        boolean magInSoundPlayed;
+        int reloadStage;
+        /** Açılmış fişek kutusunda kalan fişek. */
+        int shellCredit;
+        double bloom;
+        double speed;
+        Vec3 lastPos;
+        long adsSince;
         int hits;
         int headshots;
         boolean ads;
@@ -93,6 +107,46 @@ public final class Guns {
         long lastKillTick;
         GunPayload sent;
         List<Integer> glow = List.of();
+
+        FireClock clock(Gun gun) {
+            return clocks.computeIfAbsent(gun, key -> FireClock.server());
+        }
+    }
+
+    /** Bir atışın tek hedefe değen bütün mermileri. */
+    private static final class Strike {
+        double shield;
+        double health;
+        double distance;
+        int hits;
+        int heads;
+        int limbs;
+        Vec3 direction;
+
+        void add(Gun gun, double distance, HitZone zone, double penetration, Vec3 direction) {
+            double share = penetration / gun.pellets();
+            shield += gun.damage(distance) * share * (zone == HitZone.HEAD ? BulletShield.HEADSHOT_MULTIPLIER : zone == HitZone.LIMB ? 0.85 : 1.0);
+            health += gun.healthDamage(distance, zone) * share;
+            this.distance = distance;
+            this.direction = direction;
+            hits++;
+            if (zone == HitZone.HEAD) {
+                heads++;
+            } else if (zone == HitZone.LIMB) {
+                limbs++;
+            }
+        }
+
+        HitZone zone() {
+            return heads * 2 >= hits ? HitZone.HEAD : limbs * 2 > hits ? HitZone.LIMB : HitZone.BODY;
+        }
+    }
+
+    /** Mermi hasarı: darbe sonrası korumaya takılmaz, savurmaz. Etiketleri veri klasöründedir. */
+    private static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, KuleSavasi.id("bullet"));
+
+    private static DamageSource bullet(ServerLevel level, ServerPlayer shooter) {
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter, shooter);
     }
 
     public interface Target {
@@ -159,7 +213,20 @@ public final class Guns {
     }
 
     public void setAds(ServerPlayer player, boolean ads) {
-        hand(player.getUUID()).ads = ads;
+        Hand hand = hand(player.getUUID());
+        if (hand.ads != ads) {
+            hand.ads = ads;
+            hand.adsSince = game.server().getTickCount();
+        }
+    }
+
+    /** Nişana geçiş, 0 kalça .. 1 tam nişan. Eğilmek nişan yerine geçmez. */
+    private double aiming(Hand hand, Gun gun, GunState state) {
+        if (!hand.ads) {
+            return 0;
+        }
+        double ticks = gun.adsTicks() / state.optic().adsSpeedMult();
+        return Math.clamp((game.server().getTickCount() - hand.adsSince + 1) / ticks, 0, 1);
     }
 
     public BulletShield shield(UUID id) {
@@ -356,6 +423,10 @@ public final class Guns {
             Hand hand = hand(player.getUUID());
             long clock = nowTick(match, player);
             long rclock = reloadClock(player);
+            Vec3 at = player.position();
+            hand.speed = hand.lastPos == null ? 0 : Math.min(1, at.subtract(hand.lastPos).horizontalDistance());
+            hand.lastPos = at;
+            hand.bloom = SpreadModel.decay(hand.bloom);
             if (on && arena && state != null) {
                 if (!match.paused()) {
                     hand.shield.tick(clock);
@@ -399,7 +470,7 @@ public final class Guns {
             return;
         }
         hand.burstRemaining--;
-        hand.burstNextTick = clock + Math.max(1, (long) Math.round(gun.ticksPerShot()));
+        hand.burstNextTick = clock + Math.max(1, Math.round(gun.ticksPerShot()));
         GunItem.setState(stack, st.consumeRound(gun));
         fireSingle(match, state, player, gun, GunItem.state(stack), hand);
     }
@@ -414,8 +485,6 @@ public final class Guns {
             ItemStack stack = player.getMainHandItem();
             Gun gun = GunItem.of(stack);
             long clock = nowTick(match, player);
-            long rclock = reloadClock(player);
-            int progress = hand.reloading == null ? -1 : (int) Math.clamp(100 * (rclock - hand.reloadStart) / Math.max(1, hand.reloadEnd - hand.reloadStart), 0, 100);
             int wait = gun == null ? 0 : (int) Math.max(0, (hand.special.getOrDefault(gun, 0L) - clock + 19) / 20);
             GunState st = gun == null ? null : GunItem.state(stack);
             int reserve = gun != null && gun.isLauncher()
@@ -431,10 +500,11 @@ public final class Guns {
                     st == null ? -1 : st.totalRounds(),
                     st == null ? 0 : st.effectiveClip(gun),
                     reserve,
-                    progress < 0 ? -1 : progress / 5 * 5,
+                    hand.reloading == null ? -1 : hand.tacticalReload ? 1 : 0,
                     wait,
                     hand.hits,
-                    hand.headshots
+                    hand.headshots,
+                    clock < hand.rapidUntil
             );
         }
         if (!next.equals(hand.sent)) {
@@ -549,7 +619,7 @@ public final class Guns {
         }
         boolean creative = player.getAbilities().instabuild;
         boolean infinite = hasInfiniteAmmo(player);
-        int reserve = reserveOf(player, gun);
+        int reserve = reserveOf(player, gun) + (gun.shellByShell() ? hand.shellCredit : 0);
         int cap = st.effectiveClip(gun);
         int maxAllowed = gun.chamberable() ? cap + 1 : cap;
         if (st.totalRounds() >= maxAllowed) {
@@ -566,16 +636,14 @@ public final class Guns {
         hand.tacticalReload = tactical;
         hand.slot = player.getInventory().getSelectedSlot();
         hand.reloadStart = clock;
-        hand.magInSoundPlayed = false;
+        hand.reloadStage = 0;
         if (gun.shellByShell()) {
             int missing = Math.max(1, cap - st.loaded());
             int perShell = st.effectiveShellTicks(gun);
             hand.reloadEnd = clock + (long) missing * perShell;
             hand.nextShellTick = clock + perShell;
-            sound(player.level(), player.position(), ModSounds.SHOTGUN_SHELL.get(), 0.7F, 1.0F);
         } else {
             hand.reloadEnd = clock + st.effectiveReloadTicks(gun, tactical);
-            sound(player.level(), player.position(), gun.isLauncher() ? ModSounds.RELOAD.get() : ModSounds.MAG_OUT.get(), 0.75F, 1.0F);
         }
     }
 
@@ -604,20 +672,22 @@ public final class Guns {
         // Pompalı fişek fişek doldurma (ateş edilerek kesilebilir!)
         if (gun.shellByShell()) {
             if (clock >= hand.nextShellTick) {
-                if (st.loaded() >= st.effectiveClip(gun)) {
+                if (!creative && hand.shellCredit == 0 && !consumeItem(player, ModItems.CLIP.get())) {
                     hand.reloading = null;
-                    sound(player.level(), player.position(), ModSounds.SHOTGUN_PUMP.get(), 0.8F, 1.0F);
                     return;
+                }
+                if (!creative) {
+                    hand.shellCredit = AmmoRules.spendShell(gun, hand.shellCredit);
                 }
                 GunState next = st.addOneShell(gun);
                 GunItem.setState(stack, next);
-                sound(player.level(), player.position(), ModSounds.SHOTGUN_SHELL.get(), 0.75F, 1.05F);
-                if (next.loaded() >= next.effectiveClip(gun)) {
-                    if (!creative) {
-                        consumeItem(player, ModItems.CLIP.get());
-                    }
+                sound(player.level(), player.position(), ModSounds.SHOTGUN_SHELL.get(), 0.8F, 0.97F + player.getRandom().nextFloat() * 0.08F);
+                boolean dry = !creative && hand.shellCredit == 0 && reserveOf(player, gun) == 0;
+                if (next.loaded() >= next.effectiveClip(gun) || dry) {
                     hand.reloading = null;
-                    sound(player.level(), player.position(), ModSounds.SHOTGUN_PUMP.get(), 0.85F, 1.0F);
+                    if (!hand.tacticalReload) {
+                        sound(player.level(), player.position(), ModSounds.SHOTGUN_PUMP.get(), 0.85F, 1.0F);
+                    }
                 } else {
                     hand.nextShellTick = clock + st.effectiveShellTicks(gun);
                 }
@@ -625,11 +695,22 @@ public final class Guns {
             return;
         }
 
-        // Çok aşamalı şarjör sesi (yarıda mag_in)
-        long mid = hand.reloadStart + (hand.reloadEnd - hand.reloadStart) / 2;
-        if (!hand.magInSoundPlayed && clock >= mid) {
-            hand.magInSoundPlayed = true;
-            sound(player.level(), player.position(), ModSounds.MAG_IN.get(), 0.8F, 1.0F);
+        // Sesler, istemcideki el hareketiyle aynı anlarda çalar.
+        ReloadTimeline line = ReloadTimeline.of(gun, hand.tacticalReload);
+        double done = (clock - hand.reloadStart) / (double) Math.max(1, hand.reloadEnd - hand.reloadStart);
+        if (hand.reloadStage == 0 && done >= Math.min(line.out(), line.in())) {
+            hand.reloadStage = 1;
+            if (line.out() <= 1) {
+                sound(player.level(), player.position(), ModSounds.MAG_OUT.get(), 0.8F, 1.0F);
+            }
+        }
+        if (hand.reloadStage == 1 && done >= line.in()) {
+            hand.reloadStage = 2;
+            sound(player.level(), player.position(), gun.isLauncher() ? ModSounds.RELOAD.get() : ModSounds.MAG_IN.get(), 0.9F, 1.0F);
+        }
+        if (hand.reloadStage == 2 && line.chambers() && done >= line.chamber()) {
+            hand.reloadStage = 3;
+            sound(player.level(), player.position(), ModSounds.BOLT_RELEASE.get(), 0.9F, 1.0F);
         }
 
         if (clock < hand.reloadEnd) {
@@ -641,9 +722,6 @@ public final class Guns {
             return;
         }
         GunItem.setState(stack, st.reloaded(gun, hand.tacticalReload));
-        sound(player.level(), player.position(),
-                hand.tacticalReload ? ModSounds.MAG_IN.get() : ModSounds.BOLT_RELEASE.get(),
-                0.85F, 1.0F);
     }
 
     private static boolean consumeItem(ServerPlayer player, net.minecraft.world.item.Item item) {
@@ -681,7 +759,7 @@ public final class Guns {
             player.setDeltaMovement(push);
             player.syncVelocity = true;
             player.level().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.2, player.getZ(), 8, 0.2, 0.1, 0.2, 0.02);
-        } else if (gun == Gun.RIFLE || gun == Gun.AK47 || gun == Gun.MP5 || gun == Gun.VECTOR || gun == Gun.M249) {
+        } else if (gun.rapidSpecial()) {
             hand.rapidUntil = match.clock() + RAPID;
         } else if (gun == Gun.SNIPER || gun == Gun.MK14) {
             hand.longMark = true;
@@ -721,21 +799,22 @@ public final class Guns {
             }
         }
 
-        double rate = gun.ticksPerShot();
-        if (clock < hand.rapidUntil && (gun == Gun.RIFLE || gun == Gun.AK47 || gun == Gun.MP5 || gun == Gun.M249)) {
-            rate = Math.max(1.0, rate * 0.65);
-        }
-        if (clock < hand.nextShotTick - (rate < 4.0 ? 0.5 : 0.0)) {
+        // Atış saati sunucu tick'iyle sayar: maç saati duraklayınca veya değişince silah takılmaz.
+        FireClock timer = hand.clock(gun);
+        long now = game.server().getTickCount();
+        if (!timer.ready(now)) {
             return;
         }
         if (st.totalRounds() <= 0) {
-            hand.nextShotTick = clock + AmmoRules.DRY_FIRE_INTERVAL;
+            timer.delay(now, AmmoRules.DRY_FIRE_INTERVAL);
             dryFire(player, hand);
             reload(player);
             return;
         }
 
-        hand.nextShotTick = Math.max(clock, hand.nextShotTick) + rate;
+        double rate = gun.ticksPerShot(clock < hand.rapidUntil);
+        boolean burst = st.fireMode() == FireMode.BURST;
+        timer.fired(now, burst ? gun.burstTicks(rate) : rate);
         GunState after = st.consumeRound(gun);
         GunItem.setState(stack, after);
 
@@ -744,10 +823,9 @@ public final class Guns {
             Traps.noise(player);
         }
 
-        // Seri atış (Burst: Vector = 2 mermi, MP5 = 3 mermi)
-        if (st.fireMode() == FireMode.BURST && after.totalRounds() > 0) {
-            hand.burstRemaining = gun == Gun.VECTOR ? 1 : 2;
-            hand.burstNextTick = clock + Math.max(1, (long) Math.round(rate));
+        if (burst && after.totalRounds() > 0) {
+            hand.burstRemaining = gun.burstSize() - 1;
+            hand.burstNextTick = clock + Math.max(1, Math.round(rate));
         }
 
         fireSingle(match, state, player, gun, after, hand);
@@ -756,55 +834,26 @@ public final class Guns {
     private void fireSingle(Match match, PlayerState state, ServerPlayer player, Gun gun, GunState gunState, Hand hand) {
         ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
-        boolean aiming = hand.ads || player.isShiftKeyDown();
+        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
+        Vec3 right = look.cross(new Vec3(0, 1, 0));
+        right = right.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, player.getYRot() + 90) : right.normalize();
+        Vec3 up = right.cross(look);
         boolean suppressed = gunState.suppressed();
+        double ads = aiming(hand, gun, gunState);
+        Vec3 muzzle = eye.add(look.scale(gun.sidearm() ? 0.75 : 1.05)).add(right.scale(0.24 * (1 - ads))).add(0, -0.12, 0);
 
-        // RPG-7 Roketatar!
         if (gun.isLauncher()) {
-            sound(level, eye, ModSounds.RPG_FIRE.get(), 6.0F, 1.0F);
             RpgRocketEntity.spawn(level, player);
-            Vec3 look = player.getLookAngle().normalize();
             Vec3 back = eye.subtract(look.scale(0.8));
             level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 12, 0.25, 0.25, 0.25, 0.08);
             level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 8, 0.15, 0.15, 0.15, 0.05);
+            shotFx(level, player, gun, false, muzzle, muzzle);
             return;
         }
 
-        // Yakın atış sesi + susturulmadıysa 32+ blok uzak yankı sesi
-        float baseVol = (gun == Gun.SNIPER ? 6.5F : gun == Gun.SHOTGUN || gun == Gun.DEAGLE ? 5.0F : 3.8F) * gunState.soundRangeFactor();
-        sound(level, eye, ModSounds.of(gun, suppressed), baseVol, 0.96F + level.getRandom().nextFloat() * 0.08F);
-        if (!suppressed) {
-            SoundEvent distant = ModSounds.distantOf(gun);
-            for (ServerPlayer listener : level.players()) {
-                double d = listener.position().distanceTo(eye);
-                if (d >= 32.0 && d <= 160.0) {
-                    float vol = (float) Math.clamp(1.6 * (1.0 - (d - 32.0) / 140.0), 0.15, 1.4);
-                    playLocal(listener, distant, vol, 0.92F + level.getRandom().nextFloat() * 0.12F);
-                }
-            }
-        }
-        if (gun.isBoltAction()) {
-            sound(level, eye, ModSounds.BOLT_PULL.get(), 0.75F, 1.0F);
-        } else if (gun.isPumpAction()) {
-            sound(level, eye, ModSounds.SHOTGUN_PUMP.get(), 0.85F, 1.0F);
-        }
-
-        double hipSpread = gunState.effectiveHipSpread(gun);
-        double adsSpread = gunState.effectiveAdsSpread(gun);
-        double spread = aiming ? adsSpread
-                : player.isSprinting() ? hipSpread * 2.1
-                : !player.onGround() ? hipSpread * 1.4 : hipSpread;
+        double spread = SpreadModel.degrees(gun, gunState, ads, hand.speed, player.onGround(), player.isShiftKeyDown(), player.isSprinting(), hand.bloom);
+        hand.bloom = SpreadModel.afterShot(gun, hand.bloom);
         player.setSprinting(player.isSprinting() && gun.sidearm());
-
-        Vec3 look = Vec3.directionFromRotation(player.getXRot(), player.getYRot());
-        Vec3 right = look.cross(new Vec3(0, 1, 0));
-        right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
-        Vec3 muzzle = eye.add(look.scale(0.92)).add(right.scale(aiming ? 0.01 : 0.20)).add(0, -0.09, 0);
-
-        if (!gunState.hidesMuzzleFlash()) {
-            level.sendParticles(ParticleTypes.FLAME, muzzle.x, muzzle.y, muzzle.z, gun == Gun.SHOTGUN ? 5 : 2, 0.04, 0.04, 0.04, 0.02);
-            level.sendParticles(new DustParticleOptions(0xFFAE34, 0.7F), muzzle.x, muzzle.y, muzzle.z, 2, 0.03, 0.03, 0.03, 0.01);
-        }
 
         int back = Math.clamp(player.connection.latency() / 50 + 1, 0, HISTORY - 1);
         Map<UUID, List<AABB>> historySnap = new HashMap<>();
@@ -821,15 +870,14 @@ public final class Guns {
             allTargets.addAll(src.get());
         }
 
-        int pellets = gun.pellets();
-        List<UUID> struckPlayers = new ArrayList<>();
-        List<Target> struckTargets = new ArrayList<>();
+        Map<UUID, Strike> players = new java.util.LinkedHashMap<>();
+        Map<Object, Strike> others = new java.util.LinkedHashMap<>();
         Vec3 primaryEnd = muzzle.add(look.scale(24));
-
-        for (int i = 0; i < pellets; i++) {
-            double yaw = spread == 0 || (pellets > 1 && i == 0) ? 0 : (level.getRandom().nextDouble() * 2 - 1) * spread;
-            double pitch = spread == 0 || (pellets > 1 && i == 0) ? 0 : (level.getRandom().nextDouble() * 2 - 1) * spread;
-            Vec3 dir = Vec3.directionFromRotation((float) (player.getXRot() + pitch), (float) (player.getYRot() + yaw));
+        for (int i = 0; i < gun.pellets(); i++) {
+            // Sapma dairenin içine eşit dağılır; pompalının ilk saçması ortadan gider.
+            double angle = level.getRandom().nextDouble() * Math.PI * 2;
+            double radius = gun.pellets() > 1 && i == 0 ? 0 : Math.tan(Math.toRadians(spread)) * Math.sqrt(level.getRandom().nextDouble());
+            Vec3 dir = look.add(right.scale(Math.cos(angle) * radius)).add(up.scale(Math.sin(angle) * radius)).normalize();
 
             Ballistics.ShotHit hit = Ballistics.traceShot(level, player, match, state, gun, gunState, eye, dir, back, historySnap, allTargets);
             if (i == 0) {
@@ -845,33 +893,40 @@ public final class Guns {
                     }
                 }
             }
-
-            if (hit.victimPlayer() != null && !struckPlayers.contains(hit.victimPlayer())) {
-                struckPlayers.add(hit.victimPlayer());
-                applyPlayerHit(match, state, player, gun, hand, hit.victimPlayer(), hit.distance(), dir, hit.zone(), hit.penetrationMult());
-            } else if (hit.dummy() != null) {
-                float dmg = (float) (gun.healthDamage(hit.distance(), hit.zone()) * hit.penetrationMult());
-                hit.dummy().recordGunDamage(player, dmg, hit.zone(), gun.key());
-                sendHitmarker(player, hit.zone() == HitZone.HEAD ? CombatEventPayload.HIT_HEADSHOT : CombatEventPayload.HIT_BODY);
-            } else if (hit.otherTarget() != null && !struckTargets.contains(hit.otherTarget())) {
-                struckTargets.add(hit.otherTarget());
-                hand.hits++;
-                hit.otherTarget().shot(player, gun.damage(hit.distance()) * hit.penetrationMult());
-                sendHitmarker(player, CombatEventPayload.HIT_BODY);
-            } else if (hit.testEntity() != null) {
-                float dmg = (float) (gun.healthDamage(hit.distance(), hit.zone()) * hit.penetrationMult());
-                hit.testEntity().hurtServer(level, level.damageSources().thrown(player, player), dmg);
-                sendHitmarker(player, hit.zone() == HitZone.HEAD ? CombatEventPayload.HIT_HEADSHOT : CombatEventPayload.HIT_BODY);
+            Object other = hit.dummy() != null ? hit.dummy() : hit.otherTarget() != null ? hit.otherTarget() : hit.testEntity();
+            if (hit.victimPlayer() != null) {
+                players.computeIfAbsent(hit.victimPlayer(), key -> new Strike()).add(gun, hit.distance(), hit.zone(), hit.penetrationMult(), dir);
+            } else if (other != null) {
+                others.computeIfAbsent(other, key -> new Strike()).add(gun, hit.distance(), hit.zone(), hit.penetrationMult(), dir);
             }
         }
 
-        // Yakındaki istemcilere kovan + izli mermi efekti gönder
-        CombatEventPayload shotFx = CombatEventPayload.shotFx(
-                player.getId(), gun.key(), suppressed,
-                muzzle.x, muzzle.y, muzzle.z, primaryEnd.x, primaryEnd.y, primaryEnd.z);
+        players.forEach((id, strike) -> applyPlayerHit(match, state, player, gun, hand, id, strike));
+        others.forEach((other, strike) -> {
+            int tier = strike.zone() == HitZone.HEAD ? CombatEventPayload.HIT_HEADSHOT : CombatEventPayload.HIT_BODY;
+            if (other instanceof TargetDummyEntity dummy) {
+                dummy.recordGunDamage(player, (float) strike.health, strike.zone(), gun.key());
+            } else if (other instanceof Target target) {
+                hand.hits++;
+                target.shot(player, strike.shield);
+                tier = CombatEventPayload.HIT_BODY;
+            } else if (other instanceof net.minecraft.world.entity.LivingEntity living) {
+                living.damageCooldownTime = 0;
+                living.hurtServer(level, bullet(level, player), (float) strike.health);
+            }
+            sendHitmarker(player, tier);
+        });
+        shotFx(level, player, gun, suppressed, muzzle, primaryEnd);
+    }
+
+    /** Atışı duyabilecek ve görebilecek herkese bildirir. Ateş eden kendi sesini ve alevini beklemeden üretir. */
+    private static void shotFx(ServerLevel level, ServerPlayer player, Gun gun, boolean suppressed, Vec3 muzzle, Vec3 end) {
+        CombatEventPayload shot = CombatEventPayload.shotFx(player.getId(), gun.key(), suppressed,
+                muzzle.x, muzzle.y, muzzle.z, end.x, end.y, end.z);
+        double reach = suppressed ? 48 : 192;
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(player) <= 64 * 64 && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
-                PacketDistributor.sendToPlayer(viewer, shotFx);
+            if (viewer.distanceToSqr(player) <= reach * reach && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
+                PacketDistributor.sendToPlayer(viewer, shot);
             }
         }
     }
@@ -890,12 +945,14 @@ public final class Guns {
     }
 
     private void applyPlayerHit(Match match, PlayerState state, ServerPlayer shooter, Gun gun, Hand hand,
-                                UUID victimId, double distance, Vec3 direction, HitZone zone, double penMult) {
+                                UUID victimId, Strike strike) {
         ServerPlayer victim = game.server().getPlayerList().getPlayer(victimId);
         if (victim == null || match == null || !match.damageAllowed(victimId, shooter.getUUID())) {
             return;
         }
-        boolean headshot = zone == HitZone.HEAD;
+        double distance = strike.distance;
+        Vec3 direction = strike.direction;
+        boolean headshot = strike.zone() == HitZone.HEAD;
         ServerLevel level = victim.level();
         long clock = match.clock();
         hand.hits++;
@@ -911,14 +968,14 @@ public final class Guns {
         }
 
         BulletShield shield = hand(victimId).shield;
-        double shieldDmg = gun.damage(distance) * penMult * (headshot ? BulletShield.HEADSHOT_MULTIPLIER : zone == HitZone.LIMB ? 0.85 : 1.0);
-        BulletShield.Hit result = shield.hit(clock, shieldDmg);
+        BulletShield.Hit result = shield.hit(clock, strike.shield);
 
         if (gun == Gun.SNIPER || gun == Gun.MK14) {
             mark(match, state.team(), victimId, hand.longMark ? LONG_MARK : SNIPER_MARK);
             hand.longMark = false;
         }
-        double push = gun == Gun.SHOTGUN && distance < Gun.NEAR ? 0.65 : result == BulletShield.Hit.HEALTH ? 0.12 : 0;
+        // Tarama hedefi yerine çivilemesin diye yalnız yakındaki pompalı iter; saçma payı kadar.
+        double push = gun == Gun.SHOTGUN && distance < Gun.NEAR ? 0.65 * strike.hits / gun.pellets() : 0;
         if (push > 0) {
             victim.push(direction.x * push, 0.08, direction.z * push);
             victim.syncVelocity = true;
@@ -937,8 +994,7 @@ public final class Guns {
         }
 
         if (result == BulletShield.Hit.HEALTH) {
-            float dmg = (float) (gun.healthDamage(distance, zone) * penMult);
-            dealLethalDamage(level, victim, shooter, dmg);
+            dealLethalDamage(level, victim, shooter, (float) strike.health);
             level.sendParticles(ParticleTypes.CRIT, victim.getX(), victim.getY() + (headshot ? 1.6 : 1.0), victim.getZ(), headshot ? 10 : 5, 0.25, 0.25, 0.25, 0.12);
             sound(level, victim.position(), ModSounds.SHIELD_HIT.get(), 0.9F, headshot ? 1.6F : 0.85F);
             sendHitmarker(shooter, headshot ? CombatEventPayload.HIT_HEADSHOT : CombatEventPayload.HIT_BODY);
@@ -972,7 +1028,11 @@ public final class Guns {
         if (Hands.goldenApple(victim.getUseItem())) {
             victim.stopUsingItem();
         }
-        victim.hurtServer(level, level.damageSources().thrown(shooter, shooter), amount);
+        // Her mermi işler; merminin kendisi de kılıca karşı koruma vermez.
+        var cooldown = victim.damageCooldownTime;
+        victim.damageCooldownTime = 0;
+        victim.hurtServer(level, bullet(level, shooter), amount);
+        victim.damageCooldownTime = cooldown;
         for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
             ItemStack armor = victim.getItemBySlot(slot);
             if (armor.isDamageableItem()) {
@@ -1030,6 +1090,8 @@ public final class Guns {
             hand.reloading = null;
             hand.burstRemaining = 0;
             hand.ads = false;
+            hand.lastPos = null;
+            hand.clocks.clear();
         }
         lastWeapons.remove(id);
     }
