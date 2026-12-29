@@ -259,7 +259,8 @@ final class GunBattle {
         float lost = health - d.get(() -> m1.player.getHealth());
         d.note("18 tickte " + fired + " mermi, " + lost + " can");
         d.check("tüfek dakikada 660 atar", () -> fired >= 9 && fired <= 12);
-        d.check("kalkandan sonra her mermi can götürür", () -> lost >= fired * 0.65F);
+        // Zırh mermi başına 1 canın çoğunu yer; darbe korumasına takılsaydı 18 tickte yalnız iki mermi işlerdi.
+        d.check("kalkandan sonra her mermi can götürür", () -> lost >= fired * 0.25F);
         d.run(() -> {
             GameService.get().guns().setAds(k1.player, false);
             if (!st(m1).alive()) {
