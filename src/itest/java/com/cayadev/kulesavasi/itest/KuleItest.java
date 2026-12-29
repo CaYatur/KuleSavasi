@@ -934,9 +934,6 @@ public final class KuleItest {
             if (event.getRawText().equals("DENEME-BITIR")) {
                 over = true;
             }
-            if (event.getRawText().equals("DENEME-GOSTERI")) {
-                show = true;
-            }
             if (event.getRawText().startsWith("DENEME-ESYA ")) {
                 String[] parts = event.getRawText().split(" ");
                 event.getPlayer().getInventory().setItem(Integer.parseInt(parts[1]),
@@ -948,6 +945,7 @@ public final class KuleItest {
                 event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
             }
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) -> show |= event.getRawText().equals("DENEME-GOSTERI"));
         d.waitFor("gösteri isteği", 12000, () -> show || over || guest() == null);
         if (show) {
             d.run(() -> {
