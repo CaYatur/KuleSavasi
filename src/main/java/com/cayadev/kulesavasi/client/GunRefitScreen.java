@@ -62,6 +62,16 @@ public final class GunRefitScreen extends Screen {
                 : GunSheet.cells(font, gun, GunItem.state(stack), frame.rightX(), frame.top(), frame.rightW(), frame.gap());
     }
 
+    /** Bir eklenti düğmesinin ortası; istemci denemesi buraya tıklar. */
+    public int[] spot(int slot, int value) {
+        for (GunSheet.Cell cell : cells()) {
+            if (cell.slot() == slot && cell.value() == value) {
+                return new int[] {cell.x() + cell.w() / 2, cell.y() + cell.h() / 2};
+            }
+        }
+        return null;
+    }
+
     @Override
     public void tick() {
         if (GunItem.of(held()) == null) {

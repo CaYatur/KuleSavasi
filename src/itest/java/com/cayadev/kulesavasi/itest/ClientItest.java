@@ -65,6 +65,7 @@ public final class ClientItest {
 
     private void play() throws Exception {
         waitFor("sunucuya giriş", 60, () -> mc().player != null && mc().level != null && signals.contains("basla"));
+        freeFire();
         menu();
         shoot("menu-lobi");
         press("kulesavasi.menu.join", 0);
@@ -190,7 +191,68 @@ public final class ClientItest {
             if (!kind.isLauncher()) {
                 fire(kind);
             }
+            if (kind == com.cayadev.kulesavasi.core.gun.Gun.RIFLE) {
+                refit();
+            }
         }
+    }
+
+    /** Maç yokken gerçek istemci: tetik basılı kalır, şarjör biter, Sınırsız Cephane ile dolar, atış sürer, izler çizilir. */
+    private void freeFire() throws Exception {
+        put(0, "kulesavasi:gun_rifle");
+        put(2, "kulesavasi:infinite_ammo");
+        Thread.sleep(500);
+        get(() -> {
+            mc().player.getInventory().setSelectedSlot(0);
+            mc().player.setXRot(55);
+            return null;
+        });
+        Thread.sleep(1200);
+        int full = rounds();
+        get(() -> {
+            mc().options.keyAttack.setDown(true);
+            return null;
+        });
+        int least = full;
+        boolean again = false;
+        for (int i = 0; i < 100; i++) {
+            Thread.sleep(100);
+            int now = rounds();
+            again |= least == 0 && now > 0 && now < 30;
+            least = Math.min(least, now);
+        }
+        get(() -> {
+            mc().options.keyAttack.setDown(false);
+            return null;
+        });
+        int marks = get(com.cayadev.kulesavasi.client.BulletHoleDecals::count);
+        report.note("maç yokken: " + full + " mermi, en az " + least + ", iz " + marks);
+        shoot("macsiz-izler");
+        report.check("maç yokken şarjör biter, dolar ve silah yine atar", full >= 30 && least == 0 && again);
+        report.check("maç yokken her atış iz bırakır", marks >= 30);
+        put(0, "minecraft:air");
+        put(2, "minecraft:air");
+        Thread.sleep(300);
+    }
+
+    /** Eklenti ekranı açılır, bir düğmeye basılır, eklenti sunucuda takılır. */
+    private void refit() throws Exception {
+        get(() -> {
+            mc().gui.setScreen(new com.cayadev.kulesavasi.client.GunRefitScreen());
+            return null;
+        });
+        Thread.sleep(500);
+        report.check("eklenti ekranı çizilir", shoot("menu-eklenti")[3] == 0);
+        int muffled = com.cayadev.kulesavasi.core.gun.Attachment.Muzzle.SUPPRESSOR.ordinal();
+        get(() -> {
+            int[] at = ((com.cayadev.kulesavasi.client.GunRefitScreen) mc().gui.screen()).spot(1, muffled);
+            return mc().gui.screen().mouseClicked(new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+        });
+        waitFor("eklentinin takılması", 5, () -> com.cayadev.kulesavasi.gun.GunItem.state(mc().player.getMainHandItem()).muzzle()
+                == com.cayadev.kulesavasi.core.gun.Attachment.Muzzle.SUPPRESSOR);
+        report.check("eklenti düğmeye basınca takılır", true);
+        shoot("menu-eklenti-takili");
+        close();
     }
 
     /** Sol tuşa basılı tutulur: silah kendi hızında atar, mermi sunucuda da eksilir, istemci çökmez. */

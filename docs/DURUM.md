@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Son sürüm 0.10.0, ayrıntısı dosyanın sonunda. Bütün otomatik denemeler geçiyor, gerçek oyuncularla henüz oynanmadı.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.0. 0.10.1 `oyun-testi-duzeltmeleri` dalında, ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü; ayrıntılar dosyanın sonunda.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -118,3 +118,14 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
 - **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
+
+## 0.10.1: ilk gerçek oyunun düzeltmeleri (`oyun-testi-duzeltmeleri` dalında)
+
+- **Silahın takılması:** Doldurma yalnız maç saatiyle ilerliyordu, maç yokken başlayan hiç bitmiyordu ve sunucu o oyuncunun atışlarını yok sayıyordu (iz yok, cam kırılmıyor, dolmuyor). `Guns.tick` artık maç olmasa da çalışır, `dropStale` yarım kalan doldurmayı siler, `GunPayload.ready` istemciye sunucunun atış kabul edip etmediğini söyler. Ağ takılınca erken gelen atışlar `FireClock.hold/release` ile bekletilir ve silahın kendi hızında atılır.
+- **Kalkan:** Canı tek yerde, `BulletShield.FULL` (125). Yazılar, hedef kuklası, klon ve denemeler oradan okur. Hasar tabloları `DamageTable` (sunucu da aynı hesabı kullanır), yazıları `GunText`.
+- **Ekranlar:** `GunUi` ortak renk ve parçalar, `GunPanel` alttaki kalkan ve mermi panelleri, `GunSheet` hasar tablosu ve eklenti düğmeleri, `GunRefitScreen` Z menüsü, `GunPickScreen` silah seçme sayfası (`silahlar` sayfası istemcide bununla açılır). Paneller eşya çubuğunun iki yanına yerleşir, pencere darsa onun üstüne çıkar.
+- **Yasaklar:** `Sweep` yerdeki eşyayı, saklama bloklarını, çerçeveyi ve askıyı aşama geçişinde ve savaş açılırken temizler; yerden almayı ve elde kullanmayı keser. `Bans.cleaned` kutu ve kesenin yalnız yasaklı içini boşaltır. `kulesavasi:infinite_ammo` maçta hiçbir ayar veya oylamayla açılmaz ve `Guns.hasInfiniteAmmo` maçtaki oyuncuda hep yanlıştır.
+- **Sis:** `Blasts.Smoke` sunucuda yalnız yeri ve yaşı tutar. `SmokePuffs` (çekirdek) yumakları, `SmokeClouds` ve `core/sis` gölgelendiricisi görüntüyü üretir. İçeride ve dışarıda aynı yumaklar çizilir, ayrı bir ekran perdesi yoktur.
+- **Görünüş:** izler `BulletHoleDecals` (dokusu `efekt.py`), şarjör, sınırsız cephane, roket ve kukla `tools/silah/esyalar.py`, eller `Hands`.
+- **Denemeler:** `KuleItest.freePlay` ve `smuggling`, `ClientItest.freeFire` ve `refit`, çekirdekte `V0101PlaytestTest`.
+- **Yalnız gerçek oyunda görülebilecekler:** sisin birkaç kişiyle aynı anda görünüşü, Iris veya Sodium ile sis ve izler, yeni panellerin elle seçilen arayüz ölçeğinde rahatlığı, 125 can kalkanın dengesi.

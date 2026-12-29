@@ -1049,6 +1049,21 @@ public final class KuleItest {
             m1.command("kule takim katil mavi");
         });
         d.ticks(40);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) -> {
+            if (event.getRawText().equals("DENEME-BITIR")) {
+                over = true;
+            }
+            if (event.getRawText().startsWith("DENEME-ESYA ")) {
+                String[] parts = event.getRawText().split(" ");
+                event.getPlayer().getInventory().setItem(Integer.parseInt(parts[1]),
+                        new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(parts[2]))));
+            }
+            if (event.getRawText().startsWith("DENEME-ETKI ")) {
+                com.cayadev.kulesavasi.net.ScreenPayload.Kind kind = com.cayadev.kulesavasi.net.ScreenPayload.Kind.valueOf(event.getRawText().substring(12));
+                com.cayadev.kulesavasi.net.ScreenPayload.send(event.getPlayer(), kind, 30);
+                event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
+            }
+        });
         signal("basla");
         d.waitFor("yapım", 6000, () -> m() != null && m().phase() == Phase.BUILD);
         d.run(() -> List.of(k2, m1).forEach(bot -> bot.command("kule hazir")));
@@ -1083,21 +1098,6 @@ public final class KuleItest {
         d.run(() -> {
             k2.at(guest().getX() + 12, guest().getY(), guest().getZ());
             m1.at(guest().getX() + 0.5, guest().getY(), guest().getZ() - 0.5);
-        });
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent event) -> {
-            if (event.getRawText().equals("DENEME-BITIR")) {
-                over = true;
-            }
-            if (event.getRawText().startsWith("DENEME-ESYA ")) {
-                String[] parts = event.getRawText().split(" ");
-                event.getPlayer().getInventory().setItem(Integer.parseInt(parts[1]),
-                        new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(parts[2]))));
-            }
-            if (event.getRawText().startsWith("DENEME-ETKI ")) {
-                com.cayadev.kulesavasi.net.ScreenPayload.Kind kind = com.cayadev.kulesavasi.net.ScreenPayload.Kind.valueOf(event.getRawText().substring(12));
-                com.cayadev.kulesavasi.net.ScreenPayload.send(event.getPlayer(), kind, 30);
-                event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
-            }
         });
         // Maç kapanır, istemci aynı arenayı arşivde gezer.
         d.waitFor("arşiv isteği", 6000, () -> over || guest() == null);

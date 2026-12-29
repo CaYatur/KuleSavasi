@@ -1,0 +1,31 @@
+# Kule Savaşı 0.10.1
+
+İlk gerçek oyunda çıkan hatalar ve istekler. Herkeste (sunucu ve bütün oyuncular) aynı sürüm olmalı.
+
+## Silahların takılması
+- Bazı oyuncularda silahın çalışmaması, iz bırakmaması, camı kıramaması ve Sınırsız Cephane varken dolmaması aynı hataydı. Maç yokken başlayan doldurma hiç bitmiyor, sunucu o oyuncunun atışlarını saymıyordu. Artık silahlar maç dışında da tam çalışır, takılan doldurma kendiliğinden temizlenir.
+- İnternet kısa süre takılınca biriken atışlar kaybolmaz, silahın kendi hızında sırayla atılır.
+
+## Paneller ve menüler
+- Sağ alttaki silah paneli yeniden yapıldı: büyük mermi sayısı, şarjör çubuğu, yedek şarjör ve boşken ne yapacağın. Boş elde veya blok tutarken panel çıkmaz.
+- Kalkan savaş başlayınca eşya çubuğunun solunda, kalkan simgesiyle ve hep aynı yerde durur. Canların, yemeğin veya eşyaların üstüne binmez.
+- Z menüsü yenilendi: silahın kafaya, gövdeye ve kol bacağa tam hasarı yazar. Bir eklentinin üstüne gelince neyi ne kadar değiştireceği görünür.
+- Envanterde silahın üstüne gelince de tam hasar yazar.
+- Silah seçme sayfası aynı görünüme geçti ve üstüne gelinen silahın sayılarını gösterir.
+
+## Kalkan
+- Kalkanın canı 100'den 125'e çıktı. Yakından gövdeye M4 ile 6 yerine 7, AK ile 5 yerine 6, MP5 ile 8 yerine 10 isabette kırılır. Zırh plakası yine 50 can verir.
+
+## Yasaklı eşyalar
+- Yere atılan yasaklı eşya artık maç başlayınca kalmaz, yerden de alınamaz.
+- Hazır denetiminden sonra sandığa, fıçıya, huniye, çerçeveye veya zırh askısına saklanan yasaklı eşya da savaş açılırken temizlenir. Kutunun ve kesenin içindeki yalnız yasaklı olanlar silinir, serbest eşyana dokunulmaz.
+- Ender sandığındaki yasaklı eşya da temizlenir.
+- Sınırsız Cephane maçta tamamen yasak: saklanamaz, alınamaz ve üstünde kalsa bile etki etmez. Maç dışında deneme için çalışır.
+- Yaratıcı menüden alınan şarjör, bomba, roket ve silah da savaşa taşınamaz.
+
+## Görünüş
+- Sis TNT ve sis bombası içeriden ve dışarıdan aynı yoğunlukta görünür, içine girince başka bir perdeye dönüşmez.
+- Mermi izleri yenilendi: taş, metal, tahta, toprak ve cam ayrı iz tutar, yeni iz kısa süre kor gibi parlar. Başkalarının izlerini de görürsün.
+- Şarjör, Sınırsız Cephane kutusu ve RPG roketi elde ve envanterde üç boyutlu.
+- Hedef kuklası baştan yapıldı: kafa, gövde ve bacak bölgeleri ayrı renkte, vurulunca sallanır ve vurduğun yer parlar.
+- Birinci şahısta eller yeniden yapıldı: boğumlu parmaklar, daha ince kol, boşluksuz tutuş.

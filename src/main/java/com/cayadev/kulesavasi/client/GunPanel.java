@@ -158,8 +158,10 @@ final class GunPanel {
         }
 
         // Ortada iki kat büyük mermi sayısı
-        String big = String.valueOf(loaded);
-        String tail = (state.chambered() ? "+1" : "");
+        // Namludaki son mermi "0 +1" değil, düz 1 yazar
+        boolean last = loaded == 0 && state.chambered();
+        String big = last ? "1" : String.valueOf(loaded);
+        String tail = state.chambered() && !last ? "+1" : "";
         int small = font.width("/" + clip);
         int numberRight = spareX - 7 - small;
         GunUi.scaled(g, font, big, numberRight - font.width(big) * 2, y + 14, 2F, color);
