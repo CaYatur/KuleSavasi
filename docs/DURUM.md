@@ -79,6 +79,21 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - `mac` denemesi sunucuyu bilerek `halt` ile öldürür. `devam` ancak ondan sonra çalışır.
 - Oyun penceresi sanal ekranda OpenGL yerine Vulkan ile açılır. Günlükteki GLX, ses ve anlatıcı hataları zararsızdır.
 
+## Komutlar, WorldEdit ve tampon (`alan-komutlari` dalında, `main`'de değil, sürümü yok)
+
+Çağan'ın iki isteği (29 Ara): "sadece kendi alanımıza yada izin verilen yerlere müdahale etmeli" (`/fill` ve WorldEdit rakip kuleyi değiştirebiliyordu) ve tamir raundunda kendi alanının 3 blokluk koruma yerine blok koyamama.
+
+- **Tampon:** Tamirde şerit açılmış, tampon unutulmuştu. Artık tamirde sahibi (ve onun düzeneği) kendi tamponuna dokunur, rakip dokunamaz (`RuleEngine`). İlk yapımda tampon herkese kapalı kaldı, çünkü alanın önünün boş kalması planda onun kararı (7.1, 7.2). Çekirdek ve görev blokları tampona konmaz, yoksa sayılmaz ve sınırı aşardı. Arenada iki tampon hiç çakışmaz (`BufferRulesTest`, 2-8 takım). Elle çizilen bölgelerde çakışırsa orası kimsenin değildir, eskisi gibi.
+- **Komutlar (`CommandGuard`):** Oyuncunun (yetkili olsa da) ve komut bloğunun komutu çalışırken bir kayıt açılır, `Context` yığınına bir işaret konur. Blok kapısı bu işareti görünce elle koymanın kuralını (`WorldGuard.check`) sorar. Konsolda, `/kule` komutlarında ve modun kendi işinde kayıt açılmaz.
+  - Blok yeri alan komutlar yerini `BlockPosArgument`'tan okur; denetim oradadır (`located`). `/fill`, `/clone`, `/fillbiome` izinsiz yere taşıyorsa hiç başlamaz. Yeni bir komut eklenirse adı oradaki listeye yazılır.
+  - `/place` gibi nereye uzanacağı bilinmeyen iş, izinsiz blokları atlar ve sayısını söyler. `/fill` başlangıç sandığını da atlar.
+  - Maç sürerken rakip alan komutla okunamaz (`/clone` kaynağı, `/data get`, `/execute if block`), yoksa gizli kule kopyalanırdı. Rakip alandaki varlıklar seçiciye (`@e`) girmez. `/summon`, `/tp`, `/spreadplayers` de denetlenir.
+  - Yapı ve yapboz bloğunun ekranı da aynı kayıttan geçer (`ServerGamePacketListenerImplMixin`).
+- **WorldEdit (`compat/WorldEditBridge`):** İsteğe bağlıdır, yalnız kuruluysa yüklenir. WorldEdit bloğu kapıdan geçmeden parçaya yazdığı için her işine kendi arayüzünden (`EditSessionEvent`) çit eklenir: komut, balta, fırça, yapıştırma, geri alma. Gizli alanı okuması `WorldEditWorldMixin` ile kesilir (WorldEdit yokken günlükte bu sınıf için bir uyarı satırı çıkar, zararsızdır). Tanınmayan bir WorldEdit sürümünde komutları arenada kapalı tutulur. Sınırı aşan seçimin izinli kısmı değişir, atlanan sayısı söylenir. Savaşta `/fill` gibi tamamen kapalıdır. Derleme dosyası `gradle.properties` içindeki `worldedit_file` (Modrinth kimliği, 7.4.6). Sınıf adları 7.4'te değişti (`coremc`), eski sürümlere uymaz.
+- **Kurucunun yolu:** Maç yokken yaratıcı moddaki yetkili arenayı düzenleyebilir (`Actor.arenaEditor`), komutla da. Maç sürerken tek yol sunucu konsoludur.
+- **Deneme:** `./gradlew runItestServer -Pitest=komut` (`CommandBattle`). Actions'ta `komut` işi önce WorldEdit olmadan, sonra gerçek WorldEdit dosyasıyla çalıştırır.
+- **Denetlenmeyen:** Blokları kendi yoluyla yazan başka yapı modları (Axiom, Effortless Building gibi). Sunucu dosyalarına erişen kişinin veri paketi işlevleri konsol sayılır.
+
 ## Çalışma kuralı
 
 Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
@@ -118,18 +133,3 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
 - **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
-
-## Komutlar, WorldEdit ve tampon (`alan-komutlari` dalında, `main`'de değil, sürümü yok)
-
-Çağan'ın iki isteği (29 Ara): "sadece kendi alanımıza yada izin verilen yerlere müdahale etmeli" (`/fill` ve WorldEdit rakip kuleyi değiştirebiliyordu) ve tamir raundunda kendi alanının 3 blokluk koruma yerine blok koyamama.
-
-- **Tampon:** Tamirde şerit açılmış, tampon unutulmuştu. Artık tamirde sahibi (ve onun düzeneği) kendi tamponuna dokunur, rakip dokunamaz (`RuleEngine`). İlk yapımda tampon herkese kapalı kaldı, çünkü alanın önünün boş kalması planda onun kararı (7.1, 7.2). Çekirdek ve görev blokları tampona konmaz, yoksa sayılmaz ve sınırı aşardı. Arenada iki tampon hiç çakışmaz (`BufferRulesTest`, 2-8 takım). Elle çizilen bölgelerde çakışırsa orası kimsenin değildir, eskisi gibi.
-- **Komutlar (`CommandGuard`):** Oyuncunun (yetkili olsa da) ve komut bloğunun komutu çalışırken bir kayıt açılır, `Context` yığınına bir işaret konur. Blok kapısı bu işareti görünce elle koymanın kuralını (`WorldGuard.check`) sorar. Konsolda, `/kule` komutlarında ve modun kendi işinde kayıt açılmaz.
-  - Blok yeri alan komutlar yerini `BlockPosArgument`'tan okur; denetim oradadır (`located`). `/fill`, `/clone`, `/fillbiome` izinsiz yere taşıyorsa hiç başlamaz. Yeni bir komut eklenirse adı oradaki listeye yazılır.
-  - `/place` gibi nereye uzanacağı bilinmeyen iş, izinsiz blokları atlar ve sayısını söyler. `/fill` başlangıç sandığını da atlar.
-  - Maç sürerken rakip alan komutla okunamaz (`/clone` kaynağı, `/data get`, `/execute if block`), yoksa gizli kule kopyalanırdı. Rakip alandaki varlıklar seçiciye (`@e`) girmez. `/summon`, `/tp`, `/spreadplayers` de denetlenir.
-  - Yapı ve yapboz bloğunun ekranı da aynı kayıttan geçer (`ServerGamePacketListenerImplMixin`).
-- **WorldEdit (`compat/WorldEditBridge`):** İsteğe bağlıdır, yalnız kuruluysa yüklenir. WorldEdit bloğu kapıdan geçmeden parçaya yazdığı için her işine kendi arayüzünden (`EditSessionEvent`) çit eklenir: komut, balta, fırça, yapıştırma, geri alma. Sınırı aşan seçimin izinli kısmı değişir, atlanan sayısı söylenir. Savaşta `/fill` gibi tamamen kapalıdır. Derleme dosyası `gradle.properties` içindeki `worldedit_file` (Modrinth kimliği, 7.4.6). Sınıf adları 7.4'te değişti (`coremc`), eski sürümlere uymaz.
-- **Kurucunun yolu:** Maç yokken yaratıcı moddaki yetkili arenayı düzenleyebilir (`Actor.arenaEditor`), komutla da. Maç sürerken tek yol sunucu konsoludur.
-- **Deneme:** `./gradlew runItestServer -Pitest=komut` (`CommandBattle`). Actions'ta `komut` işi önce WorldEdit olmadan, sonra gerçek WorldEdit dosyasıyla çalıştırır.
-- **Denetlenmeyen:** Blokları kendi yoluyla yazan başka yapı modları (Axiom, Effortless Building gibi). Sunucu dosyalarına erişen kişinin veri paketi işlevleri konsol sayılır.
