@@ -926,9 +926,16 @@ public final class KuleItest {
             }
             return true;
         });
-        d.check("aynı silah ve klon ikinci kez verilmez, tabanca bir tanedir", () -> k1.player.getInventory().countItem(ModItems.CLONE.get()) == 1
-                && k1.player.getInventory().countItem(ModItems.CLIP.get()) == 7
-                && k1.player.getInventory().countItem(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.PISTOL)) <= 1);
+        d.check("elde olan silah, şarjör ve klon ikinci kez verilmez", () -> {
+            for (var item : List.of(ModItems.CLONE.get(), ModItems.CLIP.get(), ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.PISTOL),
+                    ModItems.gun(m().player(Bot.id("kirmizi1")).gun()))) {
+                int before = held.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+                if (k1.player.getInventory().countItem(item) != Math.max(before, m().rules().guns ? 1 : before)) {
+                    return false;
+                }
+            }
+            return true;
+        });
         d.check("sandıktaki silah ve zırh yerine gelir, kopyalar silinir", () -> {
             var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
             return com.cayadev.kulesavasi.gun.GunItem.of(barrel.getItem(3)) == com.cayadev.kulesavasi.core.gun.Gun.MP5 && barrel.getItem(4).is(ModItems.CHESTPLATE.get())
