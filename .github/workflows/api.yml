@@ -23,10 +23,11 @@ jobs:
         with:
           cache-read-only: true
       - run: |
-          ./gradlew compileJava --console=plain > /dev/null 2>&1 || true
-          find build ~/.gradle -name '*.jar' -size +15M | head -20
-          jar=$(find build/moddev -name 'neoforge-*.jar' | grep -v sources | head -1)
-          [ -n "$jar" ] || jar=$(find ~/.gradle build -name '*neoforge*.jar' -size +15M | head -1)
+          ./gradlew createMinecraftArtifacts --no-build-cache --console=plain 2>&1 | tail -15
+          jar=""
+          for j in $(find build ~/.gradle -name '*.jar' -size +15M | grep -v sources); do
+            if unzip -l "$j" | grep -q 'net/minecraft/client/Camera.class'; then echo "ADAY $j"; jar=$j; fi
+          done
           echo "JAR $jar"
           cp=$(find ~/.gradle -name '*.jar' | tr '\n' ':')
           unzip -l "$jar" | awk '{print $4}' | grep class > /tmp/list

@@ -58,3 +58,4 @@ SINIF net.neoforged.neoforge.client.event.RenderNameTagEvent$CanRender
 SINIF net.neoforged.neoforge.event.entity.living.LivingDamageEvent$Post
 SINIF net.neoforged.neoforge.client.event.ClientTickEvent$Pre
 SINIF net.neoforged.neoforge.client.event.InputEvent$Key
+
