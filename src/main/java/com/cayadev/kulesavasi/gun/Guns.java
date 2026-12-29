@@ -394,18 +394,37 @@ public final class Guns {
         if (state.dead() || !state.dealGuns(match.round())) {
             return;
         }
-        strip(player);
-        if (match.rules().clones) {
+        // Önceki savaştan kalan her şey sahibinde durur; yalnız eksik olan verilir, aynısından ikinci verilmez.
+        if (match.rules().clones && holding(player, ModItems.CLONE.get()) == 0) {
             give(player, new ItemStack(ModItems.CLONE.get()));
         }
         if (!match.rules().guns) {
             return;
         }
-        for (Gun gun : List.of(Gun.PISTOL, state.gun())) {
-            give(player, loaded(gun));
+        boolean missing = false;
+        for (Gun gun : java.util.EnumSet.of(Gun.PISTOL, state.gun())) {
+            if (holding(player, ModItems.gun(gun)) == 0) {
+                give(player, loaded(gun));
+                missing = true;
+            }
         }
-        give(player, new ItemStack(ModItems.CLIP.get(), match.rules().clipsStart));
+        int clips = match.rules().clipsStart - holding(player, ModItems.CLIP.get());
+        if (clips > 0) {
+            give(player, new ItemStack(ModItems.CLIP.get(), clips));
+        }
+        if (!missing) {
+            return;
+        }
         player.sendSystemMessage(Component.translatable("kulesavasi.gun.dealt", new ItemStack(ModItems.gun(state.gun())).getHoverName(), match.rules().clipsStart).withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Oyuncunun üstünde, kutularının ve keselerinin içi dahil, bu eşyadan kaç tane var. */
+    private static int holding(ServerPlayer player, net.minecraft.world.item.Item item) {
+        int found = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            found += com.cayadev.kulesavasi.rules.Bans.count(player.registryAccess(), player.getInventory().getItem(i), item);
+        }
+        return found;
     }
 
     public static ItemStack loaded(Gun gun) {

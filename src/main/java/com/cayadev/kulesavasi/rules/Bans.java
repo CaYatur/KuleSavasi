@@ -178,9 +178,10 @@ public final class Bans {
         return left == stack ? ItemStack.EMPTY : left;
     }
 
-    /** Takım seti henüz hiç dağıtılmadı mı: ilk rauntun yapımı ve geri sayımı. */
+    /** Takım setinin ortada olmaması gereken an: yapım, tamir ve geri sayım. */
     private static boolean undealt(Match match) {
-        return match.round() == 1 && (match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN);
+        // Sonraki rauntlarda gerçek setler saklanır (Depot, BATTLE_GEAR); tamirde ortada görülen yine kopyadır.
+        return building(match);
     }
 
     private static boolean building(Match match) {
@@ -192,6 +193,35 @@ public final class Bans {
     }
 
     // --- İç içe eşya
+
+    /** Eşya silah, mermi, takım seti gibi yalnız savaşta dağıtılan bir şey mi, ya da kutusunda öyle bir şey var mı. */
+    static boolean holdsGear(Match match, RegistryAccess registries, ItemStack stack) {
+        return count(tag(registries, stack), id -> id.startsWith("kulesavasi:team_") || WAR_IDS.stream().anyMatch(id::startsWith)) > 0;
+    }
+
+    /** Yığında ve içindeki kutularda bu eşyadan kaç tane var. */
+    public static int count(RegistryAccess registries, ItemStack stack, Item item) {
+        String wanted = name(item);
+        return stack.isEmpty() ? 0 : count(tag(registries, stack), wanted::equals);
+    }
+
+    private static int count(Tag tag, java.util.function.Predicate<String> wanted) {
+        int found = 0;
+        if (tag instanceof ListTag list) {
+            for (Tag entry : list) {
+                found += count(entry, wanted);
+            }
+        } else if (tag instanceof CompoundTag compound) {
+            String id = compound.getString("id").orElse("");
+            if (!id.isEmpty() && wanted.test(id)) {
+                found += compound.getInt("count").orElse(1);
+            }
+            for (String key : compound.keySet()) {
+                found += count(compound.get(key), wanted);
+            }
+        }
+        return found;
+    }
 
     /**
      * Kaydedilmiş bir eşyanın, sandığın veya varlığın içindeki ilk yasak şey. Sandık içindeki kutuya ve
@@ -253,7 +283,7 @@ public final class Bans {
         if (stack.isEmpty()) {
             return stack;
         }
-        boolean undealt = undealt(match) || sealed && match.round() == 1;
+        boolean undealt = undealt(match) || sealed;
         boolean building = building(match) || sealed;
         boolean plain = !stack.has(DataComponents.ENCHANTMENTS) && !stack.has(DataComponents.STORED_ENCHANTMENTS) && !stack.has(DataComponents.CONTAINER)
                 && !stack.has(DataComponents.BUNDLE_CONTENTS) && !stack.has(DataComponents.UNBREAKABLE);

@@ -76,6 +76,10 @@ public final class Match {
     /** Takımların hazır dediği andaki tuzak çekirdekleri; tamirde tek düğmeyle yeniden kurulur. */
     private Map<TeamColor, List<String>> trapPlans = new java.util.EnumMap<>(TeamColor.class);
 
+    /** Tamir sürerken dünyadan kaldırılan savaş eşyası; savaş açılınca yerine konur. */
+    private List<String> depot = new ArrayList<>();
+    private int depotRound;
+
     private transient List<MatchEvent> events = new ArrayList<>();
     private transient ArenaLayout layout;
 
@@ -99,6 +103,21 @@ public final class Match {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public List<String> depot() {
+        return depot;
+    }
+
+    /**
+     * Bu raundun tamirinde savaş eşyası henüz saklanmadıysa bir kez true. Tamirin ortasında yeni sürüme geçilen maçta da çalışır.
+     */
+    public boolean startDepot() {
+        if (round < 2 || depotRound >= round || phase != Phase.BUILD && phase != Phase.COUNTDOWN) {
+            return false;
+        }
+        depotRound = round;
+        return true;
     }
 
     public Set<String> askedItems() {

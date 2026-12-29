@@ -293,6 +293,11 @@ public final class PlayerState {
         return true;
     }
 
+    /** Daha önceki bir raundun savaşında bulundu mu; üstündeki eşya ancak o zaman savaştan kalmadır. */
+    public boolean foughtBefore(int round) {
+        return battleRound > 0 && battleRound < round;
+    }
+
     /** Bu raundun savaşına hazırlandı mı; değilse işaretler. */
     public boolean enterBattle(int round) {
         if (battleRound >= round) {

@@ -402,6 +402,7 @@ public final class GameService {
                 wallDrop = null;
                 match.setWallDown(true);
             }
+            storeGear(match);
             match.tick();
             // Aşama değişince oyuncular önce hazırlanır, silahlar sonra dağıtılır.
             handleEvents(match);
@@ -609,10 +610,20 @@ public final class GameService {
         }
     }
 
+    /** Tamirde yaratıcı mod açılmadan: sandıklardaki ve yerdeki savaş eşyası saklanır, sonra ortaya çıkan her şey kopyadır. */
+    private void storeGear(Match match) {
+        if (match.startDepot()) {
+            int kept = com.cayadev.kulesavasi.rules.Depot.take(arena(), match);
+            KuleSavasi.LOGGER.info("Tamir için saklanan savaş eşyası: {}", kept);
+            markDirty();
+        }
+    }
+
     private void onPhase(Match match, Phase from, Phase to) {
         KuleSavasi.LOGGER.info("Aşama: {} -> {}", from, to);
         log.add(match, MatchLog.Kind.PHASE, null, "kulesavasi.log.phase", "", "#kulesavasi.phase." + to.name().toLowerCase(java.util.Locale.ROOT));
         Veil.phaseChanged(this, match, from, to);
+        storeGear(match);
         if (to.running()) {
             com.cayadev.kulesavasi.rules.Sweep.ground(arena(), match, to == Phase.OPENING);
         }
@@ -656,6 +667,7 @@ public final class GameService {
                         tellTeam(match, team.color(), Component.translatable("kulesavasi.scan.swept", hidden).withStyle(ChatFormatting.YELLOW));
                     }
                 }
+                com.cayadev.kulesavasi.rules.Depot.giveBack(arena(), match);
                 players.fillKitChests(match);
                 TrapPlan.save(this, match);
                 traps.refill(match);

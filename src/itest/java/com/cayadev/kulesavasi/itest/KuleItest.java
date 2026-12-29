@@ -855,19 +855,93 @@ public final class KuleItest {
     }
 
     private void secondRound() throws Exception {
-        d.run(() -> k1.player.getInventory().setItem(8, new ItemStack(Items.IRON_INGOT, 3)));
+        BlockPos box = p(50, G + 1, 60);
+        List<ItemStack> held = new java.util.ArrayList<>();
+        d.run(() -> {
+            var inventory = k1.player.getInventory();
+            inventory.setItem(8, new ItemStack(Items.IRON_INGOT, 3));
+            var gun = com.cayadev.kulesavasi.core.gun.Gun.DEAGLE;
+            ItemStack deagle = com.cayadev.kulesavasi.gun.Guns.loaded(gun);
+            com.cayadev.kulesavasi.gun.GunItem.setState(deagle, com.cayadev.kulesavasi.gun.GunItem.state(deagle).consumeRound(gun).consumeRound(gun)
+                    .withOptic(com.cayadev.kulesavasi.core.gun.Attachment.Optic.RED_DOT));
+            inventory.setItem(10, deagle);
+            inventory.setItem(11, new ItemStack(ModItems.FRAG_GRENADE.get(), 4));
+            inventory.setItem(12, new ItemStack(ModItems.CLIP.get(), 7));
+            inventory.setItem(13, new ItemStack(ModItems.RPG_ROCKET.get(), 2));
+            inventory.setItem(14, new ItemStack(ModItems.CLONE.get()));
+            ItemStack crate = new ItemStack(Items.SHULKER_BOX);
+            crate.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(
+                    List.of(new ItemStack(ModItems.MOLOTOV.get(), 2), new ItemStack(Items.BREAD, 5))));
+            inventory.setItem(15, crate);
+            ItemStack helmet = new ItemStack(ModItems.HELMET.get());
+            helmet.setDamageValue(120);
+            k1.player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            k1.player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(ModItems.ARMOR_PLATE.get(), 3));
+            put(box.getX(), box.getY(), box.getZ(), Blocks.BARREL.defaultBlockState());
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
+            barrel.setItem(3, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.MP5));
+            barrel.setItem(4, new ItemStack(ModItems.CHESTPLATE.get()));
+            barrel.setItem(5, new ItemStack(Items.BREAD, 9));
+        });
+        // Set takım rengine boyanır; karşılaştırma ondan sonraki hâlle yapılır.
+        d.ticks(12);
+        d.run(() -> {
+            for (int i = 0; i < k1.player.getInventory().getContainerSize(); i++) {
+                held.add(k1.player.getInventory().getItem(i).copy());
+            }
+        });
         d.console("kule yeniraunt");
         d.waitFor("duvar geri", 1200, () -> !m().wallDown());
         d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, G + 1, 40) == Blocks.REINFORCED_DEEPSLATE && block(0, 100, 40) != Blocks.AIR
                 && k1.player.isCreative() && k1.player.getInventory().isEmpty() && k1.player.getX() > 16);
         d.check("kule yerinde kalır", () -> block(-38, G + 1, 60) == Blocks.OBSIDIAN);
+        d.check("tamirde sandıktaki savaş eşyası saklanır, ekmek yerinde kalır", () -> {
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
+            return barrel.getItem(3).isEmpty() && barrel.getItem(4).isEmpty() && barrel.getItem(5).getCount() == 9 && m().depot().size() >= 2;
+        });
         d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
+        // Hazır kontrolünden sonra yaratıcı menüden sandığa konan kopyalar
+        d.run(() -> {
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
+            barrel.setItem(7, new ItemStack(ModItems.CHESTPLATE.get()));
+            barrel.setItem(8, new ItemStack(ModItems.FRAG_GRENADE.get(), 16));
+        });
         d.waitFor("ikinci savaş", 500, () -> m().phase() == Phase.BATTLE);
         d.run(() -> {
             m().rules().downed = false;
             m().rules().dogTags = false;
         });
         d.check("savaş eşyası geri gelir", () -> k1.player.getInventory().getItem(8).is(Items.IRON_INGOT));
+        for (int i = 0; i < held.size(); i++) {
+            int slot = i;
+            if (!held.get(i).isEmpty() && !d.get(() -> ItemStack.matches(held.get(slot), k1.player.getInventory().getItem(slot)))) {
+                d.note("göz " + slot + ": " + held.get(slot) + " -> " + d.get(() -> k1.player.getInventory().getItem(slot).toString()));
+            }
+        }
+        d.check("raunt değişince üstündeki hiçbir şey kaybolmaz: silah, mermi, eklenti, bomba, zırh, yan el, kutu", () -> {
+            for (int i = 0; i < held.size(); i++) {
+                if (!held.get(i).isEmpty() && !ItemStack.matches(held.get(i), k1.player.getInventory().getItem(i))) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        d.check("aynı silah ve klon ikinci kez verilmez, tabanca bir tanedir", () -> k1.player.getInventory().countItem(ModItems.CLONE.get()) == 1
+                && k1.player.getInventory().countItem(ModItems.CLIP.get()) == 7
+                && k1.player.getInventory().countItem(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.PISTOL)) <= 1);
+        d.check("sandıktaki silah ve zırh yerine gelir, kopyalar silinir", () -> {
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(box);
+            return com.cayadev.kulesavasi.gun.GunItem.of(barrel.getItem(3)) == com.cayadev.kulesavasi.core.gun.Gun.MP5 && barrel.getItem(4).is(ModItems.CHESTPLATE.get())
+                    && barrel.getItem(5).getCount() == 9 && barrel.getItem(7).isEmpty() && barrel.getItem(8).isEmpty() && m().depot().isEmpty();
+        });
+        d.run(() -> {
+            for (int i = 10; i <= 15; i++) {
+                k1.player.getInventory().setItem(i, ItemStack.EMPTY);
+            }
+            k1.player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            k1.player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            put(box.getX(), box.getY(), box.getZ(), Blocks.AIR.defaultBlockState());
+        });
     }
 
     private void explosions() throws Exception {

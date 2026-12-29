@@ -99,7 +99,9 @@ public final class Players {
                 if (state.enterBuild(match.round())) {
                     rememberOutside(player);
                     stopWatching(player);
-                    if (match.round() > 1) {
+                    if (state.foughtBefore(match.round())) {
+                        // Fare ucundaki ve üretim gözündeki eşya envantere döner, kaybolmaz.
+                        player.closeContainer();
                         player.setData(ModAttachments.BATTLE_GEAR, SavedPlayer.of(player));
                     }
                     player.getInventory().clearContent();
@@ -109,13 +111,15 @@ public final class Players {
                 setMode(player, GameType.CREATIVE);
             }
             case OPENING, BATTLE -> {
+                boolean fought = state.foughtBefore(match.round());
                 if (state.enterBattle(match.round())) {
                     rememberOutside(player);
-                    state.enterBuild(match.round());
+                    boolean missedRepair = state.enterBuild(match.round());
                     if (player.hasData(ModAttachments.BATTLE_GEAR)) {
                         player.getData(ModAttachments.BATTLE_GEAR).giveItems(player);
                         player.removeData(ModAttachments.BATTLE_GEAR);
-                    } else {
+                    } else if (!missedRepair || !fought) {
+                        // Tamiri kaçıran oyuncunun üstündeki, önceki savaştan kalan kendi eşyasıdır; silinmez.
                         player.getInventory().clearContent();
                     }
                     setMode(player, GameType.SURVIVAL);
