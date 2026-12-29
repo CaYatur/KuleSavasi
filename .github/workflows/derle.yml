@@ -99,6 +99,43 @@ jobs:
           tail -5 run/itest/sonuc.txt || { grep DENEME run/savas.log | tail -5; tail -40 run/savas.log; exit 1; }
           grep -q '^TAMAM' run/itest/sonuc.txt
 
+  komut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Komutlar, önce WorldEdit olmadan, sonra onunla
+        run: |
+          mkdir -p run/itest/mods
+          surum=$(sed -n 's/^minecraft_version=//p' gradle.properties)
+          we=$(sed -n 's/^worldedit_version=//p' gradle.properties)
+          curl -fsSL -G https://api.modrinth.com/v2/project/worldedit/version --data-urlencode 'loaders=["neoforge"]' --data-urlencode "game_versions=[\"$surum\"]" > run/surumler.json
+          jq -r '.[] | [.version_number, .version_type, .files[0].filename] | @tsv' run/surumler.json
+          jq -r --arg v "$we" '[.[] | select(.version_number | startswith($v))] | (map(select(.version_type == "release")) + .)[0].files[0] | .url, .hashes.sha512' run/surumler.json > run/dosya.txt
+          curl -fsSLo run/worldedit.jar "$(sed -n 1p run/dosya.txt)"
+          echo "$(sed -n 2p run/dosya.txt)  run/worldedit.jar" | sha512sum -c
+          for tur in yalin worldedit; do
+            echo "== $tur"
+            rm -rf run/itest/dunya run/itest/kulesavasi-yedek run/itest/sonuc.txt
+            echo 'eula=true' > run/itest/eula.txt
+            cp src/itest/server.properties run/itest/
+            if [ $tur = worldedit ]; then cp run/worldedit.jar run/itest/mods/; fi
+            timeout 420 ./gradlew runItestServer -Pitest=komut --console=plain > "run/$tur.log" 2>&1 || true
+            grep -E 'KALDI|ölçüm|sonucu|WorldEdit bulundu' "run/$tur.log" || true
+            grep -v 'DENEME geçti' "run/$tur.log" | grep -E 'error:|ERROR|FATAL|Exception|Caused|Mixin|^\s+at (com.cayadev|com.sk89q|TRANSFORMER/(kule|worldedit))' | head -120 || true
+            tail -5 run/itest/sonuc.txt || { tail -60 "run/$tur.log"; exit 1; }
+            grep -q '^TAMAM' run/itest/sonuc.txt || kaldi=1
+          done
+          grep -q 'DENEME geçti: WorldEdit kendi alanında çalışır' run/worldedit.log
+          test -z "$kaldi"
+
   istemci:
     runs-on: ubuntu-latest
     timeout-minutes: 20

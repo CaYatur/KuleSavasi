@@ -67,7 +67,17 @@ neoForge {
     }
 }
 
+repositories {
+    // Yalnız WorldEdit'in herkese açık arayüzü; dağıtılan jar'a girmez, WorldEdit yoksa mod onsuz çalışır.
+    exclusiveContent {
+        forRepository { maven { name = 'EngineHub'; url = 'https://maven.enginehub.org/repo/' } }
+        filter { includeGroupAndSubgroups 'com.sk89q' }
+    }
+}
+
 dependencies {
+    compileOnly("com.sk89q.worldedit:worldedit-core:${worldedit_version}") { transitive = false }
+    compileOnly("com.sk89q.worldedit:worldedit-neoforge-mc${minecraft_version}:${worldedit_version}") { transitive = false }
     compileOnly project(':core')
     itestCompileOnly project(':core')
 }

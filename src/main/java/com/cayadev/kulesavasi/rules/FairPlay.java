@@ -44,6 +44,17 @@ public final class FairPlay {
         return match != null && (match.phase() == Phase.BATTLE || match.phase() == Phase.OPENING) ? match : null;
     }
 
+    /** Hile komutlarının herkese kapalı olduğu an. */
+    static boolean cheatsClosed() {
+        return fighting() != null;
+    }
+
+    /** WorldEdit komutlarını oyuna tek bir sınıftan ekler; adları tek tek yazılmaz. */
+    private static boolean worldEdit(ParseResults<CommandSourceStack> parsed, String name) {
+        return name.startsWith("/") || parsed.getContext().getNodes().stream().map(node -> node.getNode().getCommand())
+                .anyMatch(command -> command != null && command.getClass().getName().contains("worldedit"));
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onCommand(CommandEvent event) {
         Match match = fighting();
@@ -53,7 +64,7 @@ public final class FairPlay {
         }
         String name = parsed.getContext().getNodes().getFirst().getNode().getName();
         name = name.substring(name.indexOf(':') + 1);
-        if (!CLOSED.contains(name)) {
+        if (!CLOSED.contains(name) && !worldEdit(parsed, name)) {
             return;
         }
         CommandSourceStack source = parsed.getContext().getSource();

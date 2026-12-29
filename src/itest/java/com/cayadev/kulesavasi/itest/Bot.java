@@ -68,6 +68,8 @@ final class Bot {
     final Map<Long, LevelChunk> view = new ConcurrentHashMap<>();
     /** Gelen seslerin, parçacıkların ve varlıkların kaydı. */
     final Queue<Packet<?>> heard = new ConcurrentLinkedQueue<>();
+    /** Sohbetine düşen yazılar. */
+    final Queue<String> said = new ConcurrentLinkedQueue<>();
     private int count;
     private final Queue<Integer> batches = new ConcurrentLinkedQueue<>();
 
@@ -175,6 +177,8 @@ final class Bot {
                     fresh.connection.handleKeepAlive(new ServerboundKeepAlivePacket(alive.getId()));
                 } else if (packet instanceof ClientboundPlayerPositionPacket moved) {
                     moves.add(moved.id());
+                } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && said.size() < 200) {
+                    said.add(chat.content().toString());
                 }
                 if (fresh.connection != null) {
                     receive(packet);
