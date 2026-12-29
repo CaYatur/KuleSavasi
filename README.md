@@ -478,4 +478,6 @@ JDK 25 ile `./gradlew build` çalıştırın. Mod dosyası `build/libs` içine g
 
 ## Lisans
 
-Bu modun bütün hakları ÇAĞAN TURGUT'a (CaYatur) aittir. Buradan indirip kendi oyununuzda ve sunucunuzda kullanabilir, oynarken çektiğiniz video ve resimleri paylaşabilirsiniz. Yeniden yüklemek, dağıtmak, satmak, dosyalarını başka işte kullanmak veya değiştirip yayımlamak için yazılı izin gerekir. Tam metin: [LICENSE](LICENSE)
+Copyright (c) 2026 Çağan Turgut (CaYatur) — CaYaDev, https://cayadev.com
+
+Bütün hakları saklıdır. Buradan indirip kendi oyununuzda ve sunucunuzda kullanabilir, oynarken çektiğiniz video ve resimleri paylaşabilirsiniz. Yeniden yüklemek, dağıtmak, satmak, dosyalarını başka işte kullanmak veya değiştirip yayımlamak için yazılı izin gerekir. Tam metin: [LICENSE](LICENSE)
