@@ -474,6 +474,6 @@ Run `./gradlew build` with JDK 25. The mod file ends up in `build/libs`.
 
 ## Licence
 
-Copyright (c) 2026 Çağan Turgut (CaYatur) — CaYaDev, https://cayadev.com
+Copyright (c) 2026 ÇAĞAN TURGUT (CaYatur) — CaYaDev, https://cayadev.com
 
 All rights reserved. You may download it from here, use it in your own game and on your own server, and share videos and pictures of you playing. Uploading it elsewhere, redistributing or selling it, using its files in other work or publishing a modified version needs written permission. Full text: [LICENSE](LICENSE)
