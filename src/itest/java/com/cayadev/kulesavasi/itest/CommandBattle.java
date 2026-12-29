@@ -400,12 +400,9 @@ final class CommandBattle {
     // --- Savaş ve tamir
 
     private void battle() throws Exception {
-        for (Bot bot : List.of(k1, k2, m1, m2)) {
-            String said = type(bot, "kule hazir");
-            d.ticks(3);
-            d.note(bot.name + " hazır: " + said + " " + bot.said);
-        }
-        d.note("hazır sonrası aşama " + d.get(() -> m().phase()));
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
+        d.ticks(5);
+        d.check("herkes hazır olunca geri sayım başlar", () -> m().phase() == Phase.COUNTDOWN);
         d.waitFor("savaş", 700, () -> m().phase() == Phase.BATTLE);
         String said = type(k1, "fill 60 41 40 62 41 42 bricks");
         d.check("savaşta /fill kendi alanında bile kapalı", () -> all(60, Y, 40, 62, Y, 42, one -> one != Blocks.BRICKS) && said.contains("banned_command"));
@@ -424,6 +421,8 @@ final class CommandBattle {
     }
 
     private void repair() throws Exception {
+        d.console("kule bitir");
+        d.ticks(5);
         d.console("kule yeniraunt");
         d.waitFor("tamir", 1200, () -> !m().wallDown() && m().phase() == Phase.BUILD);
         d.ticks(5);
