@@ -67,7 +67,16 @@ neoForge {
     }
 }
 
+repositories {
+    // WorldEdit'in dosyası yalnız derlerken görülür; dağıtılan jar'a girmez, WorldEdit yoksa mod onsuz çalışır.
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
 dependencies {
+    compileOnly("maven.modrinth:worldedit:${worldedit_file}") { transitive = false }
     compileOnly project(':core')
     itestCompileOnly project(':core')
 }

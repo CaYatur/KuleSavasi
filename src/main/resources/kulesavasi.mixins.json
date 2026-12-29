@@ -3,15 +3,23 @@
   "package": "com.cayadev.kulesavasi.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BaseCommandBlockMixin",
     "BlockMixin",
+    "BlockPosArgumentMixin",
     "BlockStateBaseMixin",
     "ChunkMapMixin",
+    "CommandsMixin",
+    "EntitySelectorMixin",
     "FlowingFluidMixin",
     "FluidStateMixin",
     "LevelMixin",
     "ServerCommonPacketListenerImplMixin",
     "ServerExplosionMixin",
-    "ServerPlayerGameModeMixin"
+    "ServerGamePacketListenerImplMixin",
+    "ServerPlayerGameModeMixin",
+    "SummonCommandMixin",
+    "TeleportCommandMixin",
+    "WorldEditWorldMixin"
   ],
   "client": [
     "MinecraftMixin"

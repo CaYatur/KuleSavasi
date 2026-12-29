@@ -29,6 +29,11 @@
 - Sınırsız Cephane maçta tamamen yasak: saklanamaz, alınamaz ve üstünde kalsa bile etki etmez. Maç dışında deneme için çalışır.
 - Yaratıcı menüden alınan şarjör, bomba, roket ve silah da savaşa taşınamaz.
 
+## Komutlar ve kendi alanın
+- `/fill`, `/clone`, `/setblock` gibi komutlar ve WorldEdit artık alan kurallarına uyar: yetkili de olsan takımdayken yalnız kendi alanına ve izin verilen yerlere dokunabilirsin. Rakip alan komutla okunamaz ve kopyalanamaz.
+- WorldEdit'te seçimin sınırı aşıyorsa yalnız izinli kısmı değişir, kaç bloğun atlandığı yazılır. WorldEdit isteğe bağlıdır, 7.4 sürümü denendi. Savaşta `/fill` gibi tamamen kapalıdır.
+- Tamir raundunda kendi alanının 3 blokluk koruma şeridine yeniden blok koyabilirsin.
+
 ## Yazılar
 - İkmal sandığı inince yazıda gerçek yeri görünür (X, Y, Z). Eskiden "%s %s %s" yazıyordu. Sahte sandığı açanın adı da aynı nedenle çıkmıyordu, o da düzeldi.
 

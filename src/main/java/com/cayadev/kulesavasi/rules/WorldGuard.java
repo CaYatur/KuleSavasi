@@ -103,8 +103,13 @@ public final class WorldGuard {
     }
 
     public static Actor actorOf(ServerPlayer player) {
+        return actorOf(player, player.level());
+    }
+
+    /** Oyuncunun verilen dünyada kim sayılacağı; komutla başka dünyaya da dokunabilir. */
+    public static Actor actorOf(ServerPlayer player, Level level) {
         GameService game = GameService.get();
-        if (isArena(player.level())) {
+        if (isArena(level)) {
             Match match = game.match();
             PlayerState state = match == null ? null : match.player(player.getUUID());
             if ((match == null || !match.phase().running()) && player.isCreative() && GameService.isOrganizer(player)) {
@@ -150,6 +155,9 @@ public final class WorldGuard {
         if (actor.kind() == Actor.Kind.SYSTEM) {
             return true;
         }
+        if (CommandGuard.asking(actor)) {
+            return CommandGuard.allowChange(level, pos, newState);
+        }
         BlockState old = level.getBlockState(pos);
         // Aynı bloğun açılması, kapanması, güç alması blok koymak sayılmaz.
         if (old.getBlock() == newState.getBlock() && old.getFluidState().equals(newState.getFluidState())) {
@@ -167,11 +175,23 @@ public final class WorldGuard {
                 && checkPost(level, pos, newState).allowed();
     }
 
+    /** Arenada bir blok değiştikten sonra, hangi yoldan değişirse değişsin, çağrılır. */
+    public static void changed(Level level, BlockPos pos, BlockState old, BlockState next) {
+        com.cayadev.kulesavasi.game.Veil.changed(level, pos, old, next);
+        Posts.changed(level, pos, old, next);
+        com.cayadev.kulesavasi.trap.Traps.changed(level, pos, old, next);
+    }
+
     /** Görev bloğu yalnız yapımda ve takım başına bir tane konur. */
     public static Reason checkPost(Level level, BlockPos pos, BlockState next) {
         GameService game = GameService.get();
         Match match = game == null || !isArena(level) ? null : game.match();
         if (match != null && next.is(ModBlocks.CANNON.get()) && zoneAt(level, pos).type() != com.cayadev.kulesavasi.core.ZoneType.TEAM_AREA) {
+            return Reason.OWN_AREA_ONLY;
+        }
+        // Çekirdek ve görev blokları takım alanında sayılır; tampona konan sayılmaz ve sınırı aşardı.
+        if (match != null && match.phase() == Phase.BUILD && (next.is(ModBlocks.TRAP_CORE.get()) || next.getBlock() instanceof Post)
+                && zoneAt(level, pos).type() == ZoneType.BUFFER) {
             return Reason.OWN_AREA_ONLY;
         }
         if (match == null || !(next.getBlock() instanceof Post post)) {

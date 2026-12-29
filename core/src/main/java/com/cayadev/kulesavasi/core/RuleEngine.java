@@ -24,7 +24,7 @@ public final class RuleEngine {
         }
         return switch (actor.kind()) {
             case PLAYER -> checkPlayer(phase, round, actor, action, zone);
-            case MACHINE -> checkMachine(phase, actor, zone);
+            case MACHINE -> checkMachine(phase, round, actor, zone);
             case PROJECTILE, EXPLOSION -> checkRemote(phase, actor, zone);
             case UNKNOWN, SYSTEM -> Reason.ALLOWED;
         };
@@ -83,6 +83,10 @@ public final class RuleEngine {
                 if (round > 1 && (zone.type() == ZoneType.STRIP || zone.type() == ZoneType.STRIP_UNDERGROUND)) {
                     return Reason.ALLOWED;
                 }
+                // Tampon rakibi uzak tutmak içindir: tamirde sahibine açık, rakibe kapalıdır. İlk yapımda alanın önü herkese kapalıdır.
+                if (round > 1 && zone.type() == ZoneType.BUFFER) {
+                    return zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ENEMY_BUFFER;
+                }
                 return Reason.ONLY_OWN_AREA;
             case COUNTDOWN:
             case OPENING:
@@ -103,7 +107,7 @@ public final class RuleEngine {
     }
 
     /** Düzenek, çalıştığı yerin sahibi adına iş yapar. Rakip alana uzanamaz. */
-    private static Reason checkMachine(Phase phase, Actor actor, Zone zone) {
+    private static Reason checkMachine(Phase phase, int round, Actor actor, Zone zone) {
         if (phase == Phase.LOBBY) {
             return Reason.MATCH_NOT_STARTED;
         }
@@ -111,7 +115,8 @@ public final class RuleEngine {
             return Reason.ALLOWED;
         }
         if (phase.confined()) {
-            return zone.type() == ZoneType.TEAM_AREA && zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ONLY_OWN_AREA;
+            boolean open = zone.type() == ZoneType.TEAM_AREA || phase == Phase.BUILD && round > 1 && zone.type() == ZoneType.BUFFER;
+            return open && zone.ownedBy(actor.team()) ? Reason.ALLOWED : Reason.ONLY_OWN_AREA;
         }
         if (zone.type() == ZoneType.STRIP || zone.type() == ZoneType.STRIP_UNDERGROUND || zone.ownedBy(actor.team())) {
             return Reason.ALLOWED;

@@ -29,6 +29,7 @@ public final class Context {
     /** Her tick başında çağrılır; hata yüzünden silinmeden kalan yazı bir sonraki tick'e taşınmaz. */
     public static void reset() {
         STACK.clear();
+        CommandGuard.reset();
     }
 
     /** Modun kendi işi; hiçbir kurala takılmaz. */
