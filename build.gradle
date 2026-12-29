@@ -70,7 +70,14 @@ neoForge {
 repositories {
     // Yalnız WorldEdit'in herkese açık arayüzü; dağıtılan jar'a girmez, WorldEdit yoksa mod onsuz çalışır.
     exclusiveContent {
-        forRepository { maven { name = 'EngineHub'; url = 'https://maven.enginehub.org/repo/' } }
+        forRepository {
+            maven {
+                name = 'EngineHub'
+                url = 'https://maven.enginehub.org/repo/'
+                // Yalnız iki jar gerekir, bağımlılık listesi okunmaz.
+                metadataSources { artifact() }
+            }
+        }
         filter { includeGroupAndSubgroups 'com.sk89q' }
     }
 }
