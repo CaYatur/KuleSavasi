@@ -308,9 +308,11 @@ public final class ClientItest {
             return null;
         });
         waitFor("gösteri", 60, com.cayadev.kulesavasi.client.show.ShowClient::running);
-        long[] world = get(this::world);
-        double[] mean = get(() -> new double[] {mc().player.getX(), mc().player.getY()});
-        report.note("gösteri başladı, oyuncu " + mean[0] + " " + mean[1] + ", dünya özeti " + world[0] + " " + world[1]);
+        // Kamera ortaya geçince oranın parçaları gelsin; bomba 8 saniye sonra düşer.
+        Thread.sleep(4000);
+        java.util.Map<Long, long[]> world = get(this::world);
+        java.util.Map<Long, long[]> staged = java.util.Map.of();
+        report.note("gösteri başladı, " + world.size() + " parça");
         int most = 0;
         boolean song2 = false;
         boolean effects = false;
@@ -332,6 +334,9 @@ public final class ClientItest {
                     return null;
                 });
             }
+            if (line.startsWith("STAGE") && staged.isEmpty()) {
+                staged = get(this::world);
+            }
             Thread.sleep(500);
         }
         waitFor("gösterinin bitmesi", 60, () -> !com.cayadev.kulesavasi.client.show.ShowClient.running());
@@ -341,33 +346,64 @@ public final class ClientItest {
         report.check("sahnede müzik çalar", song2);
         report.check("gösteride eksik doku yok", still == 0);
         Thread.sleep(1000);
-        long[] later = get(this::world);
-        report.check("gösteriden sonra ekrandaki harita ve ışık aynı: " + world[0] + "/" + later[0] + " " + world[1] + "/" + later[1], world[0] == later[0] && world[1] == later[1]);
+        java.util.Map<Long, long[]> later = get(this::world);
+        report.check("sahne başlarken ekrandaki harita eskisine döner:" + differs(world, staged), differs(world, staged).startsWith(" 0 blok, 0 ışık"));
+        report.check("gösteriden sonra ekrandaki harita aynı:" + differs(world, later), differs(world, later).startsWith(" 0 blok, 0 ışık"));
         report.check("gösteriden sonra oyuncu izleyici değil", !get(() -> mc().player.isSpectator()));
         shoot("gosteri-sonrasi");
     }
 
-    /** Oyuncunun çevresindeki blokların ve gök ışığının özeti. */
-    private long[] world() {
-        long blocks = 0;
-        long light = 0;
-        for (int cx = -7; cx <= 7; cx++) {
-            for (int cz = -7; cz <= 7; cz++) {
+    /** Çevredeki her parçanın blokları ve gök ışığı: hücre başına blok numarası, üstünde ışık. */
+    private java.util.Map<Long, long[]> world() {
+        java.util.Map<Long, long[]> world = new java.util.HashMap<>();
+        for (int cx = -9; cx <= 9; cx++) {
+            for (int cz = -9; cz <= 9; cz++) {
                 if (!(mc().level.getChunkSource().getChunkNow(cx, cz) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
                     continue;
                 }
+                long[] cells = new long[chunk.getSections().length * 4096];
                 for (int i = 0; i < chunk.getSections().length; i++) {
                     var section = chunk.getSections()[i];
                     var sky = mc().level.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.SKY)
                             .getDataLayerData(net.minecraft.core.SectionPos.of(cx, chunk.getMinSectionY() + i, cz));
                     for (int cell = 0; cell < 4096; cell++) {
-                        blocks = blocks * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15));
-                        light = sky == null ? light : light * 31 + sky.get(cell & 15, cell >> 8, cell >> 4 & 15);
+                        cells[i * 4096 + cell] = net.minecraft.world.level.block.Block.getId(section.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15))
+                                | (long) (sky == null ? 0 : sky.get(cell & 15, cell >> 8, cell >> 4 & 15)) << 32;
+                    }
+                }
+                world.put(net.minecraft.world.level.ChunkPos.pack(cx, cz), cells);
+            }
+        }
+        return world;
+    }
+
+    /** İki anda da yüklü olan parçaların farkı. */
+    private static String differs(java.util.Map<Long, long[]> before, java.util.Map<Long, long[]> after) {
+        int blocks = 0;
+        int light = 0;
+        int shared = 0;
+        StringBuilder some = new StringBuilder();
+        for (var entry : before.entrySet()) {
+            long[] now = after.get(entry.getKey());
+            if (now == null) {
+                continue;
+            }
+            shared++;
+            long[] then = entry.getValue();
+            for (int i = 0; i < then.length; i++) {
+                if (then[i] != now[i]) {
+                    boolean block = (int) then[i] != (int) now[i];
+                    blocks += block ? 1 : 0;
+                    light += then[i] >> 32 != now[i] >> 32 ? 1 : 0;
+                    if (blocks + light < 6) {
+                        some.append(" [").append(net.minecraft.world.level.ChunkPos.getX(entry.getKey())).append(' ').append(net.minecraft.world.level.ChunkPos.getZ(entry.getKey()))
+                                .append(" #").append(i).append(": ").append(net.minecraft.world.level.block.Block.stateById((int) then[i])).append(" ışık ").append(then[i] >> 32)
+                                .append(" -> ").append(net.minecraft.world.level.block.Block.stateById((int) now[i])).append(" ışık ").append(now[i] >> 32).append(']');
                     }
                 }
             }
         }
-        return new long[] {blocks, light};
+        return " " + blocks + " blok, " + light + " ışık farkı, ortak " + shared + " parça" + some;
     }
 
     private void push(String key) throws Exception {

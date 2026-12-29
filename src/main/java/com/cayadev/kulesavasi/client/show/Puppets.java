@@ -35,11 +35,14 @@ public final class Puppets {
 
     /** Oyuncunun görüntüsü. Gerçek oyuncu o sırada izleyici kipindedir, görüntüsü ise ayakta durur. */
     private static final class Actor extends RemotePlayer {
+        private static int next;
         private final ClientLevel level;
 
         Actor(ClientLevel level, UUID id, String name) {
             super(level, new GameProfile(id, name));
             this.level = level;
+            // Dünyaya eklenmediği için sırası yoktur; gerçek varlıklarla karışmayan bir numara alır.
+            setId(-7_300_000 - next++ % 1000);
         }
 
         @Override
@@ -64,6 +67,7 @@ public final class Puppets {
         Dance dance;
         Dance before = Dance.ALKIS;
         double changed = -10;
+        boolean broken;
 
         One(Actor actor, Dance dance) {
             this.actor = actor;
@@ -72,7 +76,6 @@ public final class Puppets {
     }
 
     private final List<One> all = new ArrayList<>();
-    private boolean told;
     private int drawn;
 
     Puppets(ClientLevel level, List<ShowPayloads.Star> stars) {
@@ -136,7 +139,7 @@ public final class Puppets {
             double z = center.z + place.z() + dance.x * Math.sin(turn) + dance.z * Math.cos(turn);
             one.actor.setPos(x, y, z);
             one.actor.setOldPosAndRot();
-            EntityRenderState state = read(dispatcher, one.actor);
+            EntityRenderState state = one.broken ? null : read(dispatcher, one);
             if (!(state instanceof AvatarRenderState avatar)) {
                 continue;
             }
@@ -162,15 +165,13 @@ public final class Puppets {
     }
 
     /** Başka bir modun eklediği görünüm okunamazsa oyuncu çizilmez, oyun düşmez. */
-    private EntityRenderState read(EntityRenderDispatcher dispatcher, Actor actor) {
+    private static EntityRenderState read(EntityRenderDispatcher dispatcher, One one) {
         try {
-            return dispatcher.extractEntity(actor, 1);
+            return dispatcher.extractEntity(one.actor, 1);
         } catch (RuntimeException e) {
-            if (!told) {
-                told = true;
-                Throwable cause = e.getCause() == null ? e : e.getCause();
-                KuleSavasi.LOGGER.error("Sahnedeki oyuncu çizilemedi: {} {}", cause, List.of(cause.getStackTrace()).stream().limit(6).toList(), e);
-            }
+            one.broken = true;
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            KuleSavasi.LOGGER.error("Sahnedeki oyuncu çizilemedi: {} {}", cause, List.of(cause.getStackTrace()).stream().limit(6).toList(), e);
             return null;
         }
     }
