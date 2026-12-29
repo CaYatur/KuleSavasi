@@ -98,12 +98,18 @@ Yalnız gerçek oyuncularla görülebilecekler:
 
 - `README.md` Türkçe, `README.en.md` İngilizcedir ve aynı bölümleri taşır. Ayrıntılar iki dilde ayrı sayfadadır: `docs/TUZAKLAR.md` ve `docs/TRAPS.en.md`, `docs/KOMUTLAR-VE-AYARLAR.md` ve `docs/COMMANDS-AND-SETTINGS.en.md`.
 - Bir tuş, komut, fiyat, silah sayısı veya ayar değişince iki dili de düzeltin. Sayıların kaynağı: `Gun`, `Good`, `Part`, `KuleConfig`, `KuleCommand`.
-- `GunNamesTest` yalnız `README.md` ve bu dosyayı tarar, öteki sayfalar 0.10.2'de aynı kuralla elle denetlendi.
-- README yazılırken oyundaki yazılarla kod arasında bulunan farklar (kod değiştirilmedi, README kodu anlatır):
-  - Atölyede "Zırh Plakası (x2)" yazıyor, `Shop` bir tane veriyor.
-  - Tüfeğin özel hareketinde "iki kat hızlı ateş" yazıyor, `Gun.RAPID_FACTOR` 0,65 yani yaklaşık 1,5 kat.
-  - Rehberde "sağ tık (veya Z) nişan alır" yazıyor, Z eklenti ekranını açar.
-  - Sis yazıları 10 blok ve 20 saniye diyor, `SmokeCloud` 14 blok ve 23 saniye. Ateş TNT'si 10 saniye diyor, `Blasts` 14 saniye.
+- `GunNamesTest` bu sayfaların hepsini tarar.
+
+## 0.10.3: yazılar kodla aynı
+
+Çağan'ın isteği (30 Ara): README yazılırken çıkan beş farkı "Düzelt".
+
+- Zırh plakası atölyede adında yazdığı gibi 2 tane gelir (`Shop`). Bu sürümün tek oynanış farkı budur.
+- Sis (14 blok, 23 saniye), ateş TNT'si (yaklaşık 7 blok, 14 saniye), hızlı ateş (yaklaşık 1,5 kat), büyük TNT, ikmal sandığı (sağ tık basılı), künye, kumanda, klon cihazı, jeneratör ve büyük TNT ayarı yazıları koda uyduruldu.
+- Silahın özel hareketi (V) artık eşyanın üstüne gelince yazıyor (`GunText.tooltip`, `Gun.specialKey`). Yazıları vardı ama hiçbir yerde görünmüyordu.
+- Hiçbir yerde görünmeyen 27 eski yazı silindi (eski rehber satırları, var olmayan eşyaların açıklamaları).
+- `TextFactsTest` sis, özel hareket ve süre yazılarını kodla karşılaştırır.
+- **Karar bekleyen:** `explosives.breacher` ayarı ve menüdeki "Kule Delici" düğmesi hiçbir şeyi kapatmıyor, `rules.breacher` hiçbir yerde okunmuyor. `big_per_round` ve `fire_per_round` da 0.8.1'den beri etkisiz.
 
 ## Çalışma kuralı
 

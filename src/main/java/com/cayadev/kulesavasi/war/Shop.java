@@ -227,7 +227,7 @@ public final class Shop {
             case FLASHBANG -> give(player, ModItems.FLASHBANG.get(), 1);
             case MOLOTOV -> give(player, ModItems.MOLOTOV.get(), 1);
             case RK7_ROCKET -> give(player, ModItems.RK7_ROCKET.get(), 1);
-            case ARMOR_PLATE -> give(player, ModItems.ARMOR_PLATE.get(), 1);
+            case ARMOR_PLATE -> give(player, ModItems.ARMOR_PLATE.get(), 2);
             case TARGET_DUMMY -> give(player, ModItems.TARGET_DUMMY.get(), 1);
             case GUN_BARON -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.BARON));
             case GUN_HM9 -> give(player, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.HM9));

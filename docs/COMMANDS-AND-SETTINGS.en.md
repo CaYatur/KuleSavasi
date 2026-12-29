@@ -366,7 +366,7 @@ Times are in seconds: 3600 is an hour, 86400 is a day. Settings marked "each pla
 | --- | --- | --- | --- |
 | `explosives.big_per_round` | Old limit on big TNT. No effect since 0.8.1 | 4 | 0 - 10000 |
 | `explosives.fire_per_round` | Old limit on fire TNT. No effect since 0.8.1 | 8 | 0 - 10000 |
-| `explosives.breacher` | Tower Breacher TNT is available | on | on / off |
+| `explosives.breacher` | Switch for the Tower Breacher TNT. No effect at the moment, it is always sold | on | on / off |
 | `explosives.special_tnt_in_build` | Special TNT can be stored while building | off | on / off |
 | `explosives.breach_tnt_price` | Workshop price of the Tower Breacher TNT | 150 | 1 - 1000000 |
 

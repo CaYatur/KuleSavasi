@@ -14,7 +14,7 @@ A Minecraft mod for groups of friends. Teams spend hours building towers without
 | Minecraft | Java Edition 26.3 |
 | NeoForge | 26.3.0.119 |
 | Java | 25 (for the server) |
-| The mod | 0.10.2, the same on the server and for every player |
+| The mod | 0.10.3, the same on the server and for every player |
 
 Menus and messages are in English or Turkish, following your game's language. Command words are Turkish in both, but nearly everything can be done from the menu.
 
@@ -275,7 +275,7 @@ Up to 30 points carry over to the next round. You can also get points with `/kul
 | Item | Points | What it does |
 | --- | --- | --- |
 | 8 golden apples | 6 | Restore health |
-| Armour plate | 6 | 50 shield |
+| 2 armour plates | 6 | 50 shield each |
 | Pop-up cover | 5 | A 3 x 2 cover on the middle strip for 60 seconds |
 | Iron armour set | 8 | Four spare pieces |
 | Shield refill | 4 | Your shield is full at once |
@@ -329,10 +329,10 @@ The bunker and the watchtower are open from the start of the battle. With two te
 
 ## Clones, roles and truces
 
-**Clones:** everyone gets a clone device at the start of the battle. The clone looks like you but can't hurt anyone.
+**Clones:** everyone gets a clone device at the start of the battle. The clone looks like you and can't hurt anyone on its own.
 
 - A short right-click sends the clone where you look. Holding it opens the order menu: wander, pretend to attack, come back, remove.
-- **Shift + right-click** lets you see and move through the clone. Your own body is defenceless meanwhile.
+- **Shift + right-click** lets you see and move through the clone, and left-click gives a light hit up close. Your own body is defenceless meanwhile.
 - What your clones see is drawn on your team's scout map (`/kule harita`).
 - A clone lasts 210 seconds, and you can have 2 out at once.
 
@@ -425,6 +425,6 @@ Run `./gradlew build` with JDK 25. The mod file ends up in `build/libs`.
 | [Commands and settings](docs/COMMANDS-AND-SETTINGS.en.md) | Every command, ban group and setting |
 | [State of the code](docs/DURUM.md) | Code layout, tests, lessons learned (Turkish) |
 | [Design](docs/PLAN.md) | The original design plan (Turkish) |
-| [0.10.2 notes](docs/SURUM-0.10.2.md) | What changed in the latest version (Turkish) |
+| [0.10.3 notes](docs/SURUM-0.10.3.md) | What changed in the latest version (Turkish) |
 
 All rights reserved.

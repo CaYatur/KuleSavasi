@@ -366,7 +366,7 @@ Süreler saniyedir: 3600 bir saat, 86400 bir gün. "Oyuncunun kendi ayarı" yaza
 | --- | --- | --- | --- |
 | `explosives.big_per_round` | Eski büyük TNT sınırı. 0.8.1'den beri etkisi yok | 4 | 0 - 10000 |
 | `explosives.fire_per_round` | Eski ateş TNT'si sınırı. 0.8.1'den beri etkisi yok | 8 | 0 - 10000 |
-| `explosives.breacher` | Kule Delici TNT satılır | açık | açık / kapalı |
+| `explosives.breacher` | Kule Delici TNT anahtarı. Şu an etkisi yok, hep satılır | açık | açık / kapalı |
 | `explosives.special_tnt_in_build` | Yapımda özel TNT depolanabilir | kapalı | açık / kapalı |
 | `explosives.breach_tnt_price` | Kule Delici TNT'nin atölye fiyatı | 150 | 1 - 1000000 |
 

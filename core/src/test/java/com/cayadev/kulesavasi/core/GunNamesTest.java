@@ -99,7 +99,8 @@ class GunNamesTest {
             assertTrue(texts.size() > 1000);
             texts.forEach((key, text) -> check(name + " " + key, text, bad));
         }
-        for (String file : List.of("README.md", "docs/DURUM.md", "gradle.properties")) {
+        for (String file : List.of("README.md", "README.en.md", "docs/TUZAKLAR.md", "docs/TRAPS.en.md", "docs/KOMUTLAR-VE-AYARLAR.md",
+                "docs/COMMANDS-AND-SETTINGS.en.md", "docs/DURUM.md", "gradle.properties")) {
             for (String line : Files.readAllLines(root().resolve(file))) {
                 // Belgede `böyle` yazılanlar koddaki kimliklerdir.
                 check(file, line.replaceAll("`[^`]*`", ""), bad);

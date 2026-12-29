@@ -158,6 +158,19 @@ public enum Gun {
         return fireModes.contains(FireMode.AUTO);
     }
 
+    /** V tuşunun ne yaptığını anlatan yazının adı ({@code kulesavasi.gun.<ad>.special}); özel hareketi yoksa null. */
+    public String specialKey() {
+        if (rapidSpecial()) {
+            return "rifle";
+        }
+        return switch (this) {
+            case PISTOL -> "pistol";
+            case SHOTGUN -> "shotgun";
+            case SNIPER, DM14 -> "sniper";
+            default -> null;
+        };
+    }
+
     /** Seri atıştaki mermi sayısı: VX-45 2, ötekiler 3. */
     public int burstSize() {
         return this == VX45 ? 2 : 3;

@@ -14,7 +14,7 @@ Arkadaş gruplarıyla oynanan bir Minecraft modu. Takımlar birbirini görmeden 
 | Minecraft | Java Edition 26.3 |
 | NeoForge | 26.3.0.119 |
 | Java | 25 (sunucu için) |
-| Mod | 0.10.2, sunucuda ve herkeste aynı |
+| Mod | 0.10.3, sunucuda ve herkeste aynı |
 
 Menü ve yazılar oyununuzun diline göre Türkçe veya İngilizcedir.
 
@@ -275,7 +275,7 @@ En çok 30 puan sonraki raunda geçer. Rakip onaylarsa `/kule puan iste` ile de 
 | Ürün | Puan | Ne yapar |
 | --- | --- | --- |
 | 8 altın elma | 6 | Can yeniler |
-| Zırh plakası | 6 | 50 kalkan |
+| 2 zırh plakası | 6 | Her biri 50 kalkan |
 | Açılır siper | 5 | Orta şeride 3 x 2 siper, 60 saniye |
 | Demir set | 8 | Dört parça yedek zırh |
 | Kalkan dolumu | 4 | Kalkanınız hemen dolar |
@@ -329,10 +329,10 @@ En çok 30 puan sonraki raunda geçer. Rakip onaylarsa `/kule puan iste` ile de 
 
 ## Klon, roller ve ateşkes
 
-**Klon:** savaş başında herkese bir klon cihazı verilir. Klon size benzer ama kimseye zarar veremez.
+**Klon:** savaş başında herkese bir klon cihazı verilir. Klon size benzer, kendi başına kimseye zarar veremez.
 
 - Kısa sağ tık klonu baktığınız yere yollar, basılı tutmak emir menüsünü açar: dolaş, saldırır gibi yap, geri dön, kaldır.
-- **Shift + sağ tık** klonun gözünden yönetir. O sırada bedeniniz savunmasızdır.
+- **Shift + sağ tık** klonun gözünden yönetir, sol tıkla yakından hafifçe vurur. O sırada bedeniniz savunmasızdır.
 - Klonların gördüğü yerler takımın keşif haritasına işlenir (`/kule harita`).
 - Bir klon 210 saniye yaşar. Aynı anda en çok 2 klonunuz olur.
 
@@ -425,6 +425,6 @@ JDK 25 ile `./gradlew build` çalıştırın. Mod dosyası `build/libs` içine g
 | [Komutlar ve ayarlar](docs/KOMUTLAR-VE-AYARLAR.md) | Komutların, yasakların ve ayarların tamamı |
 | [Kodun durumu](docs/DURUM.md) | Kod düzeni, denemeler, öğrenilenler |
 | [Tasarım](docs/PLAN.md) | Oyunun ilk tasarım planı |
-| [0.10.2 notları](docs/SURUM-0.10.2.md) | Son sürümde değişenler |
+| [0.10.3 notları](docs/SURUM-0.10.3.md) | Son sürümde değişenler |
 
 Bütün hakları saklıdır (All Rights Reserved).

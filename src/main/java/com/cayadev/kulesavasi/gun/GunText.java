@@ -68,6 +68,10 @@ public final class GunText {
             lines.add(distance(gun).copy().withStyle(ChatFormatting.DARK_GRAY));
             lines.add(breaks(gun).copy().withStyle(ChatFormatting.GOLD));
         }
+        String special = gun.specialKey();
+        if (special != null) {
+            lines.add(Component.translatable("kulesavasi.gun." + special + ".special").withStyle(ChatFormatting.AQUA));
+        }
         MutableComponent parts = parts(state);
         if (parts != null) {
             lines.add(Component.translatable("kulesavasi.dmg.tip.parts", parts).withStyle(ChatFormatting.GREEN));
