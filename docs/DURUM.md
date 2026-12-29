@@ -148,3 +148,10 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Fare düğmesi:** 26.3'te sol düğme 0 değildir, `InputConstants.MOUSE_BUTTON_LEFT` kullanın.
 - **Denemeler:** `KuleItest.freePlay` ve `smuggling`, `ClientItest.freeFire` ve `refit`, çekirdekte `V0101PlaytestTest`.
 - **Yalnız gerçek oyunda görülebilecekler:** sisin birkaç kişiyle aynı anda görünüşü, Iris veya Sodium ile sis ve izler, yeni panellerin elle seçilen arayüz ölçeğinde rahatlığı, 125 can kalkanın dengesi.
+
+## Ayar sınırları (0.10.1)
+
+- `/kule ayar` ile verilebilen sayıların üst sınırları yükseldi, başlangıç değerleri ve alt sınırlar aynı. Sınırların tek yeri `KuleConfig`; ayar dosyası, komut ve menü oradan okur. Komut değer yazılmadan çalıştırılınca en az ve en çok değeri gösterir, sınır dışı değerde aralığı söyler.
+- `downed.revive_hearts` en çok 100. Can çubuğuna sığmayan kısım (10 kalbin üstü) altın kalptir (`Players.goldHearts`): iyileşmez, harcanınca biter, yere düşünce veya canlanınca silinir. Zindandan kurtarma da aynı sayıyı kullanır.
+- Bilerek yükseltilmeyenler: arena ölçüleri (dünya yüksekliği, arenalar arası uzaklık), `build_millis_per_tick` (bir tick 50 ms), `buffer` (şeritten dar olmalı), `backup_keep` (liste sunucuda okunur), `traps.max_cores` (liste tek pakette gider), `clones.max` (klon başına yol arama).
+- `explosives.big_per_round` ve `explosives.fire_per_round` 0.8.1'den beri hiçbir şeyi sınırlamaz, çünkü özel TNT kullanım sınırı kaldırılmıştı.

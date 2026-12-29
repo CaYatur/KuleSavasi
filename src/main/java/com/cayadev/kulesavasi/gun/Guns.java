@@ -434,8 +434,9 @@ public final class Guns {
     }
 
     private static void give(ServerPlayer player, ItemStack stack) {
-        if (!stack.isEmpty()) {
-            player.getInventory().placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
+        // Envantere sığmayan yere tek parça düşer; yığın sınırını aşan parça kaydedilemez, bu yüzden bölünür.
+        while (!stack.isEmpty()) {
+            player.getInventory().placeItemBackInInventory(stack.split(stack.getMaxStackSize()), net.minecraft.util.Prediction.SERVER_ONLY);
         }
     }
 

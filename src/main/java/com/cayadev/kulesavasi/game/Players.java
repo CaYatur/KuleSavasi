@@ -55,6 +55,7 @@ import net.minecraft.world.scores.Team;
 /** Maçtaki oyuncuların yeri, eşyası, modu, ölümü ve izlemesi. */
 public final class Players {
     private static final Identifier HIDE_LOCATOR = KuleSavasi.id("hide_locator");
+    private static final Identifier REVIVE_HEARTS = KuleSavasi.id("revive_hearts");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** Son vuranın ölümü üstüne yazıldığı süre. */
     private static final int CREDIT_TICKS = 300;
@@ -201,6 +202,7 @@ public final class Players {
             player.onUpdateAbilities();
             saved.giveItems(player);
             player.setHealth(Math.max(1, saved.health()));
+            goldHearts(player, 0);
             player.getFoodData().setFoodLevel(saved.food());
             player.setExperienceLevels(saved.level());
             player.experienceProgress = saved.progress();
@@ -271,6 +273,7 @@ public final class Players {
         player.stopRiding();
         player.removeAllEffects();
         player.setHealth(player.getMaxHealth());
+        goldHearts(player, 0);
         player.getFoodData().setFoodLevel(20);
         player.getFoodData().setSaturation(5);
         calm(player);
@@ -294,10 +297,24 @@ public final class Players {
         giveIronIfBare(player);
     }
 
-    /** Kaldırılan veya zindandan kurtulan oyuncu az canla ayağa kalkar. */
+    /** Kaldırılan veya zindandan kurtulan oyuncu ayardaki kalple ayağa kalkar; can çubuğuna sığmayan kısmı altın kalptir. */
     void standUp(ServerPlayer player, int hearts) {
         player.setHealth(Math.min(player.getMaxHealth(), hearts * 2));
+        goldHearts(player, hearts * 2 - player.getMaxHealth());
         calm(player);
+    }
+
+    /** Altın kalbin üst sınırı oyunda sıfırdır, verilen kadar açılır. Sıfır veya altı hepsini kaldırır. */
+    private static void goldHearts(ServerPlayer player, float amount) {
+        AttributeInstance limit = player.getAttribute(Attributes.MAX_ABSORPTION);
+        if (limit == null) {
+            return;
+        }
+        limit.removeModifier(REVIVE_HEARTS);
+        if (amount > 0) {
+            limit.addTransientModifier(new AttributeModifier(REVIVE_HEARTS, amount, AttributeModifier.Operation.ADD_VALUE));
+        }
+        player.setAbsorptionAmount(Math.max(0, amount));
     }
 
     Vec3 basePoint(Match match, PlayerState state) {
@@ -547,6 +564,7 @@ public final class Players {
         player.stopRiding();
         player.removeAllEffects();
         player.setHealth(Math.max(1, Math.min(player.getMaxHealth(), match.rules().reviveHearts * 2)));
+        goldHearts(player, 0);
         calm(player);
         match.fall(player.getUUID(), killer, credit, trap);
         game.handleEvents(match);
