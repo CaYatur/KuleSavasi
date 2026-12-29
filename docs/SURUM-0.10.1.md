@@ -23,6 +23,9 @@
 - Sınırsız Cephane maçta tamamen yasak: saklanamaz, alınamaz ve üstünde kalsa bile etki etmez. Maç dışında deneme için çalışır.
 - Yaratıcı menüden alınan şarjör, bomba, roket ve silah da savaşa taşınamaz.
 
+## Yazılar
+- İkmal sandığı inince yazıda gerçek yeri görünür (X, Y, Z). Eskiden "%s %s %s" yazıyordu. Sahte sandığı açanın adı da aynı nedenle çıkmıyordu, o da düzeldi.
+
 ## Görünüş
 - Sis TNT ve sis bombası içeriden ve dışarıdan aynı yoğunlukta görünür, içine girince başka bir perdeye dönüşmez.
 - Mermi izleri yenilendi: taş, metal, tahta, toprak ve cam ayrı iz tutar, yeni iz kısa süre kor gibi parlar. Başkalarının izlerini de görürsün.

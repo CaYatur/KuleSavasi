@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.core.gun.GunState;
 import com.cayadev.kulesavasi.gun.GunItem;
@@ -87,7 +88,7 @@ public final class GunRefitScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         Frame frame = Frame.of(width, height);
-        if (event.button() == 0) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             if (frame.tabs() && event.y() >= frame.y() + 17 && event.y() < frame.y() + 32 && event.x() >= frame.x() + 8 && event.x() < frame.x() + frame.w() - 8) {
                 numbers = event.x() >= frame.x() + frame.w() / 2.0;
                 return true;

@@ -127,5 +127,7 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Yasaklar:** `Sweep` yerdeki eşyayı, saklama bloklarını, çerçeveyi ve askıyı aşama geçişinde ve savaş açılırken temizler; yerden almayı ve elde kullanmayı keser. `Bans.cleaned` kutu ve kesenin yalnız yasaklı içini boşaltır. `kulesavasi:infinite_ammo` maçta hiçbir ayar veya oylamayla açılmaz ve `Guns.hasInfiniteAmmo` maçtaki oyuncuda hep yanlıştır.
 - **Sis:** `Blasts.Smoke` sunucuda yalnız yeri ve yaşı tutar. `SmokePuffs` (çekirdek) yumakları, `SmokeClouds` ve `core/sis` gölgelendiricisi görüntüyü üretir. İçeride ve dışarıda aynı yumaklar çizilir, ayrı bir ekran perdesi yoktur.
 - **Görünüş:** izler `BulletHoleDecals` (dokusu `efekt.py`), şarjör, sınırsız cephane, roket ve kukla `tools/silah/esyalar.py`, eller `Hands`.
+- **Yazılar:** `LangPlaceholderTest` iki dildeki `%s` sayısını birbiriyle ve kodun verdiği değer sayısıyla karşılaştırır. Anahtarı çalışırken birleştirilen yeni bir yazı ailesi eklenirse oradaki tabloya yazılır.
+- **Fare düğmesi:** 26.3'te sol düğme 0 değildir, `InputConstants.MOUSE_BUTTON_LEFT` kullanın.
 - **Denemeler:** `KuleItest.freePlay` ve `smuggling`, `ClientItest.freeFire` ve `refit`, çekirdekte `V0101PlaytestTest`.
 - **Yalnız gerçek oyunda görülebilecekler:** sisin birkaç kişiyle aynı anda görünüşü, Iris veya Sodium ile sis ve izler, yeni panellerin elle seçilen arayüz ölçeğinde rahatlığı, 125 can kalkanın dengesi.

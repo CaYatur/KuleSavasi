@@ -131,7 +131,7 @@ public final class Supplies {
         BlockPos pos = new BlockPos(crate.x, crate.y, crate.z);
         Context.asSystem(() -> level.setBlockAndUpdate(pos, ModBlocks.CRATE.get().defaultBlockState()));
         level.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1.5F, 0.8F);
-        game.broadcast(Component.translatable("kulesavasi.crate.landed", crate.x, crate.z).withStyle(ChatFormatting.GOLD));
+        game.broadcast(Component.translatable("kulesavasi.crate.landed", crate.x, crate.y, crate.z).withStyle(ChatFormatting.GOLD));
     }
 
     private void open(Match match, Crate crate) {
@@ -192,7 +192,7 @@ public final class Supplies {
             com.cayadev.kulesavasi.trap.Blasts.infernoCrate(game, level, pos, Vec3.atCenterOf(pos));
             if (lastHolder != null) {
                 game.guns().mark(match, crate.fake, lastHolder.getUUID(), 200);
-                lastHolder.sendOverlayMessage(Component.translatable("kulesavasi.crate.fake").withStyle(ChatFormatting.RED));
+                lastHolder.sendOverlayMessage(Component.translatable("kulesavasi.crate.fake", lastHolder.getDisplayName()).withStyle(ChatFormatting.RED));
             }
             return;
         }

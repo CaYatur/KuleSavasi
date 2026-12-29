@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.core.gun.GunState;
 import com.cayadev.kulesavasi.net.PagePayload;
@@ -80,7 +81,7 @@ public final class GunPickScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0 && minecraft.player != null) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && minecraft.player != null) {
             for (Card card : cards()) {
                 if (card.over(event.x(), event.y())) {
                     if (card.open()) {
