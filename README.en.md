@@ -95,9 +95,9 @@ To try it alone, use `/kule basla tek` in step 3. In a normal match, friends who
 | Round end | The show, the awards and the summary |
 | Repairs | The wall returns and the towers stay as they are. Fix them, make them stronger, get ready again |
 
-![Building: in your own area, in creative mode](docs/resimler/en/yapim.jpg)
-
-*Building: in your own area, in creative mode*
+| ![Building: in your own area, in creative mode](docs/resimler/en/yapim.jpg) | ![Opening: the middle wall starts to come down](docs/resimler/en/duvar.jpg) |
+| --- | --- |
+| Building: in your own area, in creative mode | Opening: the middle wall starts to come down |
 
 During repairs your guns, attachments and the battle gear in your chests are stored, and they come back when the battle opens. At the start of a round you only get what you are missing. The number of rounds is unlimited unless you set one.
 
@@ -265,9 +265,9 @@ The **siege cannon** goes in your own area. One player loads it (20 seconds) and
 
 You design the traps yourself. A **trap core** takes a trigger and effects: the floor drops when someone runs, a cage closes when a chest is opened, the second person through gets launched into the air.
 
-![An enemy who stepped on a cage trap](docs/resimler/en/tuzak.jpg)
-
-*An enemy who stepped on a cage trap*
+| ![An enemy who stepped on a cage trap](docs/resimler/en/tuzak.jpg) | ![The settings page of a trap core](docs/resimler/en/tuzak-menusu.jpg) |
+| --- | --- |
+| An enemy who stepped on a cage trap | The settings page of a trap core |
 
 - 20 triggers, 40 effects, 12 links and 8 covers. Cores connect to each other and to redstone.
 - A cover makes the core look like a wall, a floor, a chest or a door.
@@ -294,6 +294,10 @@ Points belong to the team and are earned in battle. A team that is behind gets 1
 | Time | 1 every 2 minutes |
 
 Up to 30 points carry over to the next round. You can also get points with `/kule puan iste` if a rival agrees.
+
+![The ammo page of the war workshop](docs/resimler/en/atolye.jpg)
+
+*The ammo page of the war workshop*
 
 <details>
 <summary><b>Everything in the workshop, with prices</b></summary>
