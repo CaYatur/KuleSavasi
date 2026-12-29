@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Alev, duman, mermi izi, nişan noktası ve ışıma dokularını üretir. Çalıştırma: python3 tools/silah/efekt.py"""
+import os
+import numpy as np
+from PIL import Image
+
+KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources', 'assets', 'kulesavasi')
+FX = os.path.join(KOK, 'textures', 'fx')
+PAR = os.path.join(KOK, 'textures', 'particle')
+
+
+def kaydet(yol, rgb, a):
+    im = np.concatenate([np.clip(rgb, 0, 255), np.clip(a, 0, 1)[..., None] * 255], -1).astype(np.uint8)
+    os.makedirs(os.path.dirname(yol), exist_ok=True)
+    Image.fromarray(im).save(yol)
+
+
+def izgara(n):
+    t = (np.arange(n) + .5) / n * 2 - 1
+    return np.meshgrid(t, t)
+
+
+def ates(h):
+    """0 kenar turuncusu .. 1 çekirdek beyazı."""
+    h = np.clip(h, 0, 1)[..., None]
+    c0, c1, c2, c3 = (np.array(c, float) for c in ((214, 74, 14), (255, 150, 38), (255, 222, 120), (255, 252, 236)))
+    return np.where(h < .35, c0 + (c1 - c0) * h / .35, np.where(h < .7, c1 + (c2 - c1) * (h - .35) / .35, c2 + (c3 - c2) * (h - .7) / .3))
+
+
+def piksel(a, adim=8):
+    """Oyunun piksel diline uysun diye tonları basamaklar."""
+    return np.round(a * adim) / adim
+
+
+def alev_on(k):
+    n = 32
+    rng = np.random.default_rng(40 + k)
+    X, Y = izgara(n)
+    R, T = np.hypot(X, Y), np.arctan2(Y, X)
+    kol = rng.integers(5, 8)
+    faz = rng.uniform(0, 6.28)
+    boy = np.zeros_like(R)
+    for i in range(kol):
+        t0 = faz + i * 2 * np.pi / kol + rng.uniform(-.25, .25)
+        d = np.angle(np.exp(1j * (T - t0)))
+        boy = np.maximum(boy, rng.uniform(.66, 1.0) * np.exp(-np.abs(d / rng.uniform(.20, .34)) ** 1.4))
+    boy = np.maximum(boy, .46)
+    h = 1 - R / boy
+    a = piksel(np.clip(h * 2.2, 0, 1))
+    kaydet(os.path.join(FX, 'flash_front_%d.png' % k), ates(np.clip(h * 1.75, 0, 1)), a)
+
+
+def alev_yan(k):
+    h_, w = 48, 24
+    rng = np.random.default_rng(80 + k)
+    x = (np.arange(w) + .5) / w * 2 - 1
+    y = 1 - (np.arange(h_) + .5) / h_          # 0 namlu, 1 uç
+    X, L = np.meshgrid(x, y)
+    en = .30 + .55 * np.sin(np.clip(L * 1.25, 0, 1) * np.pi) ** .8
+    for f in (3, 5, 8):
+        en += rng.uniform(.04, .12) * np.sin(L * f * 3 + rng.uniform(0, 6) + X * 2)
+    en *= np.clip((1 - L) * 2.2, 0, 1) ** .7
+    h = 1 - np.abs(X) / np.maximum(en, .02)
+    h = np.clip(h, 0, 1) * (1 - L * .55)
+    kaydet(os.path.join(FX, 'flash_side_%d.png' % k), ates(np.clip(h * 1.5, 0, 1)), piksel(np.clip(h * 2.4, 0, 1)))
+
+
+def main():
+    for k in range(4):
+        alev_on(k)
+        alev_yan(k)
+    X, Y = izgara(64)
+    R = np.hypot(X, Y)
+    beyaz = np.full((64, 64, 3), 255.)
+    kaydet(os.path.join(FX, 'glow.png'), beyaz, np.clip(1 - R, 0, 1) ** 2)
+    X, Y = izgara(16)
+    R = np.hypot(X, Y)
+    kaydet(os.path.join(FX, 'reticle_dot.png'), np.full((16, 16, 3), 255.), np.clip((1 - R) * 1.8, 0, 1) ** 1.5)
+    X, Y = izgara(64)
+    R = np.hypot(X, Y)
+    halka = np.clip(1 - np.abs(R - .80) / .055, 0, 1)
+    nokta = np.clip((.11 - R) / .05, 0, 1)
+    cent = ((np.abs(X) < .035) | (np.abs(Y) < .035)) & (R > .80) & (R < .99)
+    kaydet(os.path.join(FX, 'reticle_ring.png'), np.full((64, 64, 3), 255.), np.maximum(np.maximum(halka, nokta), cent))
+    # Ters V: tepesi tam merkezde, altında uzaklık çizgileri
+    v = (np.abs(np.abs(X) * 1.25 - Y) < .075) & (Y > 0) & (Y < .42)
+    sap = (np.abs(X) < .022) & (Y > .46) & (Y < .95)
+    for i, y0 in enumerate((.58, .72, .86)):
+        sap |= (np.abs(Y - y0) < .02) & (np.abs(X) < .17 - i * .04)
+    kaydet(os.path.join(FX, 'reticle_chevron.png'), np.full((64, 64, 3), 255.), (v | sap).astype(float))
+    # Lazer ve mermi izi: enine yumuşak, boyuna sönen
+    t = (np.arange(8) + .5) / 8 * 2 - 1
+    u = (np.arange(64) + .5) / 64
+    T, U = np.meshgrid(t, u)
+    kaydet(os.path.join(FX, 'beam.png'), np.full((64, 8, 3), 255.), np.clip(1 - np.abs(T), 0, 1) * U ** 1.6)
+    ic = np.clip(1 - np.abs(T) * 1.1, 0, 1)
+    boy = np.clip((1 - U) * 1.0, 0, 1) ** 1.3 * np.clip(U * 14, 0, 1)
+    kaydet(os.path.join(FX, 'tracer.png'), ates(ic * .75 + .25), ic * boy)
+    # Kıvılcım, toz ve namlu dumanı
+    X, Y = izgara(8)
+    R = np.hypot(X, Y)
+    kaydet(os.path.join(PAR, 'spark.png'), ates(1.1 - R), piksel(np.clip((1 - R) * 1.7, 0, 1), 5))
+    for k in range(4):
+        rng = np.random.default_rng(200 + k)
+        X, Y = izgara(16)
+        a = np.zeros((16, 16))
+        for _ in range(7):
+            cx, cy, r = rng.uniform(-.38, .38), rng.uniform(-.38, .38), rng.uniform(.28, .55)
+            a = np.maximum(a, np.clip(1 - np.hypot(X - cx, Y - cy) / r, 0, 1))
+        ton = 215 + 40 * np.clip(a + (rng.random((16, 16)) - .5) * .5, 0, 1)
+        kaydet(os.path.join(PAR, 'puff_%d.png' % k), np.repeat(ton[..., None], 3, -1), piksel(np.clip(a * 1.5, 0, .92), 6))
+
+
+if __name__ == '__main__':
+    main()
