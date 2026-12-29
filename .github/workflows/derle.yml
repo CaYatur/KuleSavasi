@@ -121,6 +121,11 @@ jobs:
           jq -r --arg v "$we" '[.[] | select(.version_number | startswith($v))] | (map(select(.version_type == "release")) + .)[0].files[0] | .url, .hashes.sha512' run/surumler.json > run/dosya.txt
           curl -fsSLo run/worldedit.jar "$(sed -n 1p run/dosya.txt)"
           echo "$(sed -n 2p run/dosya.txt)  run/worldedit.jar" | sha512sum -c
+          # GECICI: WorldEdit arayuzunun adlari
+          mkdir -p run/we && cd run/we && unzip -qo ../worldedit.jar && for j in $(find . -name '*.jar'); do echo "$j"; unzip -qo $j -d ic; done
+          find . -name '*.class' | grep -E 'neoforge|coremc' | grep -v '[$]' | sed 's/^/SINIF /' | head -150
+          for c in $(find . -name '*Adapter.class' -o -name '*Permission*.class' -o -name '*WorldEdit.class' -o -name 'CommandWrapper.class' | grep -E 'neoforge|coremc' | grep -v '[$]'); do javap -protected $c 2>/dev/null | sed 's/^/IMZA /'; done
+          cd ../..; exit 1
           for tur in yalin worldedit; do
             echo "== $tur"
             rm -rf run/itest/dunya run/itest/kulesavasi-yedek run/itest/sonuc.txt
