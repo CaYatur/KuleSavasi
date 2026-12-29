@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.2 (30 Aralık). 0.10.1 ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümüydü, 0.10.2'de silahların adları ve kimlikleri markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.3 (30 Aralık). 0.10.1 ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümüydü, 0.10.2'de silahların adları ve kimlikleri markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -111,6 +111,8 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - Silahın özel hareketi (V) artık eşyanın üstüne gelince yazıyor (`GunText.tooltip`, `Gun.specialKey`). Yazıları vardı ama hiçbir yerde görünmüyordu.
 - Hiçbir yerde görünmeyen 27 eski yazı silindi (eski rehber satırları, var olmayan eşyaların açıklamaları).
 - `TextFactsTest` sis, özel hareket ve süre yazılarını kodla karşılaştırır.
+- **Bilinen görüntü hatası:** Orta duvar inince son 1-3 sırası istemcide kısa süre çizili kalabiliyor. Blok ne sunucuda ne istemcinin dünyasında var, yalnız çizim eski; oyuncu yer değiştirince geçiyor. Actions'taki yazılım çiziminde görüldü, gerçek ekran kartında görülüp görülmediği bilinmiyor.
+- **Yalnız geliştirme ortamında:** El bombası havadayken istemci kapanır (`Entity.move` denetimi `IS_RUNNING_IN_IDE` iken hata atar). Yayındaki oyunda olmaz. İstemci denemesinde el bombası atılacaksa `ThrownGrenadeEntity.getMoveSimulationType` `SERVER_AND_CLIENT` dönmeli.
 - **Karar bekleyen:** `explosives.breacher` ayarı ve menüdeki "Kule Delici" düğmesi hiçbir şeyi kapatmıyor, `rules.breacher` hiçbir yerde okunmuyor. `big_per_round` ve `fire_per_round` da 0.8.1'den beri etkisiz.
 
 ## Çalışma kuralı
