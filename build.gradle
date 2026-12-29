@@ -55,6 +55,7 @@ neoForge {
             programArgument '--nogui'
             gameDirectory = file('run/itest')
             systemProperty 'kulesavasi.itest', providers.gradleProperty('itest').getOrElse('all')
+            systemProperty 'kulesavasi.dil', providers.gradleProperty('dil').getOrElse('tr')
             jvmArgument '-Xmx3G'
         }
         // Ekran görüntüsü alan istemci denemesi.
@@ -63,6 +64,14 @@ neoForge {
             gameDirectory = file('run/itest-client')
             systemProperty 'kulesavasi.itest', 'client'
             programArguments.addAll '--username', 'Deneme', '--width', '1280', '--height', '720', '--quickPlayMultiplayer', 'localhost:25565'
+        }
+        // README resimlerini alan istemci.
+        vitrinClient {
+            client()
+            gameDirectory = file('run/vitrin-client')
+            systemProperty 'kulesavasi.itest', 'vitrin-istemci'
+            programArguments.addAll '--username', providers.gradleProperty('dil').getOrElse('tr') == 'en' ? 'Player1' : 'Oyuncu1',
+                    '--width', '1920', '--height', '1080', '--quickPlayMultiplayer', 'localhost:25565'
         }
     }
 }

@@ -2,7 +2,7 @@ name: Derle ve dene
 
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, resimler, "resim-cikti-*"]
     paths-ignore:
       - '**.md'
   workflow_dispatch:

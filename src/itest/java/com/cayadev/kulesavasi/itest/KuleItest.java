@@ -48,7 +48,7 @@ public final class KuleItest {
 
     public KuleItest() {
         String part = System.getProperty("kulesavasi.itest", "");
-        if (Set.of("mac", "devam", "savas", "cok", "komut", "gosteri", "istemci").contains(part)) {
+        if (Set.of("mac", "devam", "savas", "cok", "komut", "gosteri", "istemci", "vitrin").contains(part)) {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
                 d = new Driver(event.getServer());
                 NeoForge.EVENT_BUS.register(d);
@@ -65,6 +65,7 @@ public final class KuleItest {
                     case "cok" -> driver -> battles(false);
                     case "komut" -> driver -> new CommandBattle(d, k1, k2, m1, m2).run();
                     case "gosteri" -> driver -> show();
+                    case "vitrin" -> driver -> new Showcase(d).run();
                     default -> driver -> client();
                 });
             });
