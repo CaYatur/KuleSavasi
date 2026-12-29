@@ -928,6 +928,7 @@
   "kulesavasi.server": "The server",
   "kulesavasi.command.skipped": "%s blocks or entities were skipped: %s",
   "kulesavasi.command.unread": "The enemy area cannot be read and was treated as empty.",
+  "kulesavasi.command.worldedit_unknown": "This WorldEdit version is not supported and is closed here, because the area rules cannot be applied to it.",
   "kulesavasi.command.refused": "The command did not run and nothing changed. %s",
   "kulesavasi.console": "The server console used a command: %s",
   "kulesavasi.setting": "%s = %s (default %s)",

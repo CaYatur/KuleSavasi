@@ -59,6 +59,12 @@ public final class FairPlay {
     public static void onCommand(CommandEvent event) {
         Match match = fighting();
         ParseResults<CommandSourceStack> parsed = event.getParseResults();
+        if (!parsed.getContext().getNodes().isEmpty() && parsed.getContext().getSource().getEntity() instanceof ServerPlayer editor
+                && CommandGuard.worldEditClosed(editor.level()) && worldEdit(parsed, parsed.getContext().getNodes().getFirst().getNode().getName())) {
+            event.setCanceled(true);
+            editor.sendSystemMessage(Component.translatable("kulesavasi.command.worldedit_unknown").withStyle(ChatFormatting.RED));
+            return;
+        }
         if (match == null || parsed.getContext().getNodes().isEmpty()) {
             return;
         }

@@ -20,10 +20,7 @@ import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
 import com.sk89q.worldedit.world.biome.BiomeType;
-import com.sk89q.worldedit.world.block.BaseBlock;
-import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockStateHolder;
-import com.sk89q.worldedit.world.block.BlockTypes;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -32,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * WorldEdit bloğu oyunun kapısından geçmeden, doğrudan parçaya yazar. Bu yüzden her işine (komut, balta, fırça,
- * yapıştırma, geri alma) kendi arayüzünden bir çit eklenir. Bu sınıf yalnız WorldEdit kuruluysa yüklenir.
+ * yapıştırma, geri alma) kendi arayüzünden bir çit eklenir. Gizli alanı okumasını {@code WorldEditWorldMixin} keser. Bu sınıf yalnız WorldEdit kuruluysa yüklenir.
  */
 public final class WorldEditBridge {
     private WorldEditBridge() {
@@ -108,16 +105,6 @@ public final class WorldEditBridge {
                 WorldGuard.changed(level, pos, old, now);
             }
             return changed;
-        }
-
-        @Override
-        public BlockState getBlock(BlockVector3 at) {
-            return guard.mayRead(pos(at)) ? super.getBlock(at) : BlockTypes.AIR.getDefaultState();
-        }
-
-        @Override
-        public BaseBlock getFullBlock(BlockVector3 at) {
-            return guard.mayRead(pos(at)) ? super.getFullBlock(at) : BlockTypes.AIR.getDefaultState().toBaseBlock();
         }
 
         @Override

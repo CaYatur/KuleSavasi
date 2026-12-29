@@ -58,6 +58,8 @@ public final class CommandGuard {
     /** Komut dışında (fırça gibi) atlananlar; tick sonunda söylenir. */
     private static final Map<UUID, Tally> LOOSE = new HashMap<>();
     private static boolean fromBlock;
+    /** WorldEdit kurulu ama bu sürümü tanınmıyor: denetlenemediği için arenada kapalı tutulur. */
+    private static boolean worldEditUnknown;
 
     private CommandGuard() {
     }
@@ -72,6 +74,7 @@ public final class CommandGuard {
         private String banned = "";
         /** Rakibin gizli alanı okunmak istendi; boş sayıldı. */
         private boolean unread;
+        private @Nullable Component refusal;
 
         Tally(@Nullable ServerPlayer player, @Nullable CommandSourceStack source, String command) {
             this.player = player;
@@ -103,10 +106,31 @@ public final class CommandGuard {
                 log(player, Reason.ENEMY_AREA, player.blockPosition(), command);
             }
             unread = false;
+            if (refusal != null && source != null) {
+                source.sendFailure(refusal);
+            }
+            refusal = null;
+        }
+    }
+
+    /** Yasak listesi metinle aranır; büyük bir /fill aynı bloğu binlerce kez sormasın. */
+    private static final class BanCache {
+        private final Map<BlockState, Boolean> known = new java.util.IdentityHashMap<>();
+
+        boolean blocked(Level level, BlockState state) {
+            Boolean blocked = known.get(state);
+            if (blocked == null) {
+                blocked = Bans.blocked(level, state);
+                known.put(state, blocked);
+            }
+            return blocked;
         }
     }
 
     private static final class Scope {
+        /** Oyunun hatayı oyuncuya göstermediği komut: "execute as/at/if" ve /function. */
+        private final boolean silent;
+        private BanCache bans = new BanCache();
         private final @Nullable ServerPlayer player;
         private final Actor machine;
         private final Tally tally;
@@ -117,7 +141,8 @@ public final class CommandGuard {
         private @Nullable Level level;
         private Actor actor = Actor.UNKNOWN;
 
-        Scope(@Nullable ServerPlayer player, Actor machine, Tally tally) {
+        Scope(@Nullable ServerPlayer player, Actor machine, Tally tally, boolean silent) {
+            this.silent = silent;
             this.player = player;
             this.machine = machine;
             this.tally = tally;
@@ -127,6 +152,7 @@ public final class CommandGuard {
         Actor actor(Level where) {
             if (level != where) {
                 level = where;
+                bans = new BanCache();
                 actor = player == null ? machine : WorldGuard.actorOf(player, where);
             }
             return actor;
@@ -134,6 +160,14 @@ public final class CommandGuard {
     }
 
     // --- Komutun başı ve sonu
+
+    public static void worldEditUnknown() {
+        worldEditUnknown = true;
+    }
+
+    static boolean worldEditClosed(Level level) {
+        return worldEditUnknown && WorldGuard.guarded(level);
+    }
 
     /** Sıradaki komutu bir komut bloğu (veya vagonu) veriyor. */
     public static void commandBlock() {
@@ -154,7 +188,16 @@ public final class CommandGuard {
         if (player == null && WorldGuard.guarded(source.getLevel())) {
             machine = WorldGuard.machineAt(source.getLevel(), BlockPos.containing(source.getPosition()));
         }
-        open(new Scope(player, machine, new Tally(player, source, "/" + name)), work);
+        open(new Scope(player, machine, new Tally(player, source, "/" + name), name.equals("function") || forked(parsed)), work);
+    }
+
+    private static boolean forked(ParseResults<CommandSourceStack> parsed) {
+        for (CommandContext<CommandSourceStack> context = parsed.getContext().build(""); context != null; context = context.getChild()) {
+            if (context.isForked()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Komut olmayan ama oyuncunun uzaktan blok değiştirdiği iş: yapı bloğu, yapboz bloğu. */
@@ -163,7 +206,7 @@ public final class CommandGuard {
             work.run();
             return;
         }
-        open(new Scope(player, Actor.machine(null), new Tally(player, null, what)), work);
+        open(new Scope(player, Actor.machine(null), new Tally(player, null, what), false), work);
     }
 
     private static void open(Scope scope, Runnable work) {
@@ -211,7 +254,7 @@ public final class CommandGuard {
         if (old == next) {
             return true;
         }
-        Reason reason = change(level, pos, scope.actor(level), next);
+        Reason reason = change(level, pos, scope.actor(level), next, scope.bans);
         if (!reason.allowed()) {
             scope.tally.skip(reason, pos, reason == Reason.BANNED ? Bans.name(next.getBlock().asItem()) : "");
         }
@@ -219,12 +262,12 @@ public final class CommandGuard {
     }
 
     /** Elle koymaktan farkı: aynı bloğun yönünü veya durumunu değiştirmek de dokunmak sayılır. */
-    private static Reason change(Level level, BlockPos pos, Actor actor, BlockState next) {
+    private static Reason change(Level level, BlockPos pos, Actor actor, BlockState next, BanCache bans) {
         Reason reason = WorldGuard.check(level, pos, actor, actor.kind() != Actor.Kind.PLAYER ? ActionType.CHANGE : next.isAir() ? ActionType.BREAK : ActionType.PLACE);
         if (!reason.allowed()) {
             return reason;
         }
-        return Bans.blocked(level, next) ? Reason.BANNED : WorldGuard.checkPost(level, pos, next);
+        return bans.blocked(level, next) ? Reason.BANNED : WorldGuard.checkPost(level, pos, next);
     }
 
     /** Alanın kendisi izinli, yalnız o blok özel: kutu bu yüzden durmaz, blok atlanır. */
@@ -367,7 +410,11 @@ public final class CommandGuard {
         if (scope.player != null) {
             log(scope.player, reason, pos, scope.tally.command);
         }
-        return new SimpleCommandExceptionType(Component.translatable("kulesavasi.command.refused", text(reason, scope.tally.command))).create();
+        Component text = Component.translatable("kulesavasi.command.refused", text(reason, scope.tally.command));
+        if (scope.silent) {
+            scope.tally.refusal = text;
+        }
+        return new SimpleCommandExceptionType(text).create();
     }
 
     private static void log(ServerPlayer player, Reason reason, BlockPos pos, String command) {
@@ -477,12 +524,26 @@ public final class CommandGuard {
         return true;
     }
 
+    /** Komutu yazan veya eşyayı kullanan oyuncudan bu blok gizli mi; okuyan araç (WorldEdit) onu boş görür. */
+    public static boolean unreadable(Level level, BlockPos pos) {
+        Scope scope = OPEN.peek();
+        Actor actor = scope != null ? scope.actor(level) : Context.current();
+        if (actor.kind() != Actor.Kind.PLAYER || GameService.get() == null || !hidden(level, box(pos, pos), actor.team())) {
+            return false;
+        }
+        if (scope != null) {
+            scope.tally.unread = true;
+        }
+        return true;
+    }
+
     /** Bir oyuncunun, blok kapısından geçmeyen bir araçla yaptığı işin denetçisi. */
     public static final class Remote {
         private final ServerPlayer player;
         private final ServerLevel level;
         private final Actor actor;
         private final String tool;
+        private final BanCache bans = new BanCache();
 
         public Remote(ServerPlayer player, ServerLevel level, String tool) {
             this.player = player;
@@ -505,7 +566,7 @@ public final class CommandGuard {
 
         public boolean mayChange(BlockPos pos, BlockState next) {
             // Savaşta /fill nasıl kapalıysa bu da kapalıdır, kendi alanında bile.
-            Reason reason = FairPlay.cheatsClosed() ? Reason.BANNED_COMMAND : WorldGuard.guarded(level) ? change(level, pos, actor, next) : Reason.ALLOWED;
+            Reason reason = FairPlay.cheatsClosed() ? Reason.BANNED_COMMAND : WorldGuard.guarded(level) ? change(level, pos, actor, next, bans) : Reason.ALLOWED;
             return pass(reason, pos, reason == Reason.BANNED ? Bans.name(next.getBlock().asItem()) : "");
         }
 
@@ -513,14 +574,6 @@ public final class CommandGuard {
         public boolean mayPlace(BlockPos pos) {
             Reason reason = FairPlay.cheatsClosed() ? Reason.BANNED_COMMAND : WorldGuard.guarded(level) ? WorldGuard.check(level, pos, actor, ActionType.PLACE) : Reason.ALLOWED;
             return pass(reason, pos, "");
-        }
-
-        public boolean mayRead(BlockPos pos) {
-            boolean hidden = hidden(level, box(pos, pos), actor.team());
-            if (hidden) {
-                tally().unread = true;
-            }
-            return !hidden;
         }
 
         /** Savaşta /tp gibi kapalı olan araçlar (pusulayla duvardan geçmek) için. */

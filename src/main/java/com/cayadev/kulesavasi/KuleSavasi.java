@@ -62,10 +62,19 @@ public final class KuleSavasi {
         NeoForge.EVENT_BUS.register(FairPlay.class);
         NeoForge.EVENT_BUS.register(com.cayadev.kulesavasi.rules.CommandGuard.class);
         if (net.neoforged.fml.ModList.get().isLoaded("worldedit")) {
-            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> com.cayadev.kulesavasi.compat.WorldEditBridge.start());
+            NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent event) -> worldEdit());
         }
         NeoForge.EVENT_BUS.register(Hands.class);
         NeoForge.EVENT_BUS.register(Blasts.class);
+    }
+
+    private static void worldEdit() {
+        try {
+            com.cayadev.kulesavasi.compat.WorldEditBridge.start();
+        } catch (LinkageError e) {
+            com.cayadev.kulesavasi.rules.CommandGuard.worldEditUnknown();
+            LOGGER.error("Bu WorldEdit sürümü tanınmıyor, komutları arenada kapalı tutulacak", e);
+        }
     }
 
     private static void commonSetup(FMLCommonSetupEvent event) {

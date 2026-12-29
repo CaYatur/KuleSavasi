@@ -140,13 +140,21 @@ final class CommandBattle {
     private void blocks() {
         type(k1, "fill 40 41 10 49 43 19 stone");
         d.check("kendi alanında /fill çalışır", () -> all(40, Y, 10, 49, 43, 19, one -> one == Blocks.STONE));
+        // İlk çalıştırmalar ısınma içindir.
+        for (int i = 0; i < 3; i++) {
+            type(k1, "fill 40 45 20 71 76 51 dirt");
+            d.console("execute in kulesavasi:arena run fill 40 45 20 71 76 51 air");
+        }
         long start = System.nanoTime();
         type(k1, "fill 40 45 20 71 76 51 stone");
         long player = System.nanoTime() - start;
         d.check("en büyük /fill (32768 blok) kendi alanında tamamlanır", () -> all(40, 45, 20, 71, 76, 51, one -> one == Blocks.STONE));
-        start = System.nanoTime();
         d.console("execute in kulesavasi:arena run fill 40 45 20 71 76 51 air");
-        d.note("32768 blokluk /fill: oyuncuda " + player / 1_000_000 + " ms, denetimsiz konsolda " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        start = System.nanoTime();
+        d.console("execute in kulesavasi:arena run fill 40 45 20 71 76 51 stone");
+        long free = System.nanoTime() - start;
+        d.console("execute in kulesavasi:arena run fill 40 45 20 71 76 51 air");
+        d.note("32768 blokluk /fill: oyuncuda " + player / 1_000_000 + " ms, denetimsiz konsolda " + free / 1_000_000 + " ms");
 
         refused("rakip alanda /fill çalışmaz", "fill -50 41 10 -45 42 14 stone", "enemy_area", () -> all(-50, Y, 10, -45, 42, 14, one -> one == Blocks.AIR));
         refused("sınırı aşan /fill hiç başlamaz", "fill 25 41 30 40 41 30 stone", "only_own_area", () -> all(25, Y, 30, 40, Y, 30, one -> one == Blocks.AIR));
@@ -249,6 +257,10 @@ final class CommandBattle {
         d.ticks(10);
         d.check("komut bloğu bulunduğu alanda çalışır", () -> block(45, 46, 50) == Blocks.GOLD_BLOCK);
         d.check("komut bloğu rakip alana uzanamaz", () -> block(-40, 46, 50) == Blocks.AIR);
+        d.run(() -> {
+            put(45, Y, 50, Blocks.AIR.defaultBlockState());
+            put(47, Y, 50, Blocks.AIR.defaultBlockState());
+        });
         d.console("kule yasak structure_block ac");
         d.run(() -> {
             put(34, Y, 70, Blocks.STRUCTURE_BLOCK.defaultBlockState());
@@ -378,14 +390,21 @@ final class CommandBattle {
         long start = System.nanoTime();
         type(k1, "//set stone");
         d.note("WorldEdit ile " + 49 * 61 * 81 + " blok: " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        start = System.nanoTime();
+        type(k1, "//set dirt");
+        type(k1, "//set stone");
+        d.note("ikinci ve üçüncü kez: " + (System.nanoTime() - start) / 2_000_000 + " ms");
         d.check("büyük //set kendi alanında tamamlanır", () -> all(33, -40, 1, 81, 20, 81, one -> one == Blocks.STONE));
     }
 
     // --- Savaş ve tamir
 
     private void battle() throws Exception {
-        d.run(() -> List.of(k1, k2, m1, m2).forEach(bot -> bot.command("kule hazir")));
-        d.ticks(5);
+        for (Bot bot : List.of(k1, k2, m1, m2)) {
+            String said = type(bot, "kule hazir");
+            d.ticks(3);
+            d.note(bot.name + " hazır: " + said + " " + bot.said);
+        }
         d.note("hazır sonrası aşama " + d.get(() -> m().phase()));
         d.waitFor("savaş", 700, () -> m().phase() == Phase.BATTLE);
         String said = type(k1, "fill 60 41 40 62 41 42 bricks");

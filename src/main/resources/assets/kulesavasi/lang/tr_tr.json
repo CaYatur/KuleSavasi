@@ -928,6 +928,7 @@
   "kulesavasi.server": "Sunucu",
   "kulesavasi.command.skipped": "%s blok veya varlık atlandı: %s",
   "kulesavasi.command.unread": "Rakip alan okunamaz, orası boş sayıldı.",
+  "kulesavasi.command.worldedit_unknown": "Bu WorldEdit sürümü tanınmıyor, alan kuralları ona uygulanamadığı için burada kapalı.",
   "kulesavasi.command.refused": "Komut çalışmadı, hiçbir şey değişmedi. %s",
   "kulesavasi.console": "Sunucu konsolu komut kullandı: %s",
   "kulesavasi.setting": "%s = %s (başlangıç %s)",

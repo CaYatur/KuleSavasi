@@ -18,7 +18,8 @@
     "ServerGamePacketListenerImplMixin",
     "ServerPlayerGameModeMixin",
     "SummonCommandMixin",
-    "TeleportCommandMixin"
+    "TeleportCommandMixin",
+    "WorldEditWorldMixin"
   ],
   "client": [
     "MinecraftMixin"
