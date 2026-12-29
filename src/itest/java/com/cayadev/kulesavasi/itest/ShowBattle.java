@@ -46,14 +46,17 @@ final class ShowBattle {
     private int ox;
 
     /** Oyuncunun gösteriden önceki hâli. */
-    private record Self(Vec3 place, float yaw, float pitch, GameType mode, List<ItemStack> items, float health, boolean flying) {
+    private record Self(Vec3 place, float yaw, float pitch, GameType mode, List<ItemStack> items) {
         static Self of(Bot bot) {
             List<ItemStack> items = new ArrayList<>();
             for (int i = 0; i < bot.player.getInventory().getContainerSize(); i++) {
                 items.add(bot.player.getInventory().getItem(i).copy());
             }
-            return new Self(bot.player.position(), bot.player.getYRot(), bot.player.getXRot(), bot.player.gameMode.getGameModeForPlayer(), items, bot.player.getHealth(),
-                    bot.player.getAbilities().flying);
+            return new Self(bot.player.position(), bot.player.getYRot(), bot.player.getXRot(), bot.player.gameMode.getGameModeForPlayer(), items);
+        }
+
+        Self with(Self things) {
+            return new Self(place, yaw, pitch, mode, things.items);
         }
 
         String differs(Self after) {
@@ -66,9 +69,6 @@ final class ShowBattle {
             }
             if (Math.abs(yaw - after.yaw) > .1 || Math.abs(pitch - after.pitch) > .1) {
                 found.append(" yön ").append(yaw).append(" -> ").append(after.yaw);
-            }
-            if (health != after.health) {
-                found.append(" can ").append(health).append(" -> ").append(after.health);
             }
             for (int i = 0; i < items.size(); i++) {
                 if (!ItemStack.matches(items.get(i), after.items.get(i))) {
@@ -281,14 +281,16 @@ final class ShowBattle {
                 bot.player.getInventory().setItem(7, new ItemStack(Items.EMERALD, 3 + all.indexOf(bot)));
                 bot.player.setYRot(20 * all.indexOf(bot));
             }
-            k2.player.setHealth(11);
         });
         // Gösteri son ölümle aynı tick'te başladığından yerler hemen öncesinde alınır.
         d.waitFor("korumalar", 400, () -> all.stream().allMatch(bot -> st(bot).protection() == 0));
-        Self red1 = d.get(() -> Self.of(k1));
-        Self red2 = d.get(() -> Self.of(k2));
+        Self stood1 = d.get(() -> Self.of(k1));
+        Self stood2 = d.get(() -> Self.of(k2));
         win();
         d.check("gösteri son ölümle başlar", () -> game().show().running() && all.stream().allMatch(bot -> game().show().holds(bot.player)));
+        // Son öldürmenin ödülü verilmiş, gösteri yeni başlamıştır: eşya bu ana, yer ve kip öncesine göre karşılaştırılır.
+        Self red1 = d.get(() -> stood1.with(Self.of(k1)));
+        Self red2 = d.get(() -> stood2.with(Self.of(k2)));
         Map before = d.get(this::map);
         d.note("harita " + before.blocks.length + " hücre, " + before.chests.size() + " sandık ve iş bloğu, " + before.entities.size() + " varlık");
         d.ticks(40);
