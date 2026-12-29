@@ -31,6 +31,17 @@ public final class AmmoRules {
         return infiniteReserve(creative, hasInfiniteAmmo) || reserve > 0;
     }
 
+    /**
+     * Pompalı: bir şarjör bir kutu fişektir. İlk fişekte kutu açılır, kalan fişekler sonraki doldurmaya kalır.
+     * Doldurmayı yarıda kesmek ne bedava fişek verir ne kutuyu boşa harcar.
+     *
+     * @param credit açık kutuda kalan fişek
+     * @return fişek takıldıktan sonra kutuda kalan
+     */
+    public static int spendShell(Gun gun, int credit) {
+        return credit > 0 ? credit - 1 : gun.clip() - 1;
+    }
+
     /** Doldurma tamamlanınca yedekten cephane düşülür mü. */
     public static boolean consumesReserve(boolean creative, boolean hasInfiniteAmmo) {
         return !infiniteReserve(creative, hasInfiniteAmmo);

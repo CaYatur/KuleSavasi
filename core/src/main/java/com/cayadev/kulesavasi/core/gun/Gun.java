@@ -12,16 +12,16 @@ import java.util.Locale;
  */
 public enum Gun {
     //             class            caliber   near  far   hpN   hpF   clip int  tRel eRel sRel rng  vel   grav  spr   adsF  pel  hsM   rPit  rYaw  rpm   price  chamber modes                              defOptic
-    PISTOL(        WeaponClass.PISTOL,  "9mm",    14,   9,   3.6,  2.4,  15,  5,   26,  34,   0,  64,  140,  4.5,  1.4, 0.32,  1, 1.85, 1.05F, 0.28F,  420,   0,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
-    DEAGLE(        WeaponClass.PISTOL,  ".50 AE", 34,  22,   7.8,  5.0,   7, 10,   32,  42,   0,  84,  175,  4.2,  1.8, 0.28,  1, 2.15, 2.85F, 0.65F,  220,  25,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
-    MP5(           WeaponClass.SMG,     "9mm",    16,   9,   3.5,  2.1,  30,  2,   36,  46,   0,  76,  155,  5.0,  2.1, 0.30,  1, 1.80, 0.90F, 0.38F,  750,  35,  true,  List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), Optic.RED_DOT),
-    VECTOR(        WeaponClass.SMG,     ".45 ACP",15,   8,   3.1,  1.8,  25,  1,   34,  44,   0,  68,  145,  5.5,  2.4, 0.32,  1, 1.80, 0.72F, 0.42F, 1100,  45,  true,  List.of(FireMode.AUTO, FireMode.BURST),           Optic.HOLO),
-    RIFLE(         WeaponClass.RIFLE,   "5.56mm", 21,  14,   4.8,  3.4,  30,  3,   40,  52,   0, 128,  240,  3.8,  2.2, 0.22,  1, 1.90, 1.18F, 0.36F,  660,  45,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.HOLO),
-    AK47(          WeaponClass.RIFLE,   "7.62mm", 27,  19,   5.9,  4.3,  30,  3,   44,  58,   0, 132,  230,  4.0,  2.7, 0.24,  1, 1.95, 1.75F, 0.58F,  560,  50,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.IRON),
-    SHOTGUN(       WeaponClass.SHOTGUN, "12G",    56,  14,  11.5,  3.0,   6, 18,   56,  64,  10,  48,  130,  6.5,  5.4, 0.62,  8, 1.80, 3.60F, 0.75F,   75,  40,  false, List.of(FireMode.SEMI),                           Optic.IRON),
-    MK14(          WeaponClass.DMR,     "7.62mm", 38,  32,   8.2,  6.8,  14,  7,   44,  56,   0, 168,  290,  3.2,  2.4, 0.14,  1, 2.05, 2.25F, 0.42F,  280,  55,  true,  List.of(FireMode.SEMI),                           Optic.ACOG_2X),
-    SNIPER(        WeaponClass.SNIPER,  ".338",   68,  82,  14.0, 17.5,   5, 28,   54,  68,   0, 220,  380,  2.4,  3.6, 0.05,  1, 2.20, 4.20F, 0.50F,   46,  65,  true,  List.of(FireMode.SEMI),                           Optic.SCOPE_8X),
-    M249(          WeaponClass.LMG,     "5.56mm", 20,  14,   4.4,  3.2,  75,  3,   74,  92,   0, 136,  245,  3.8,  3.1, 0.28,  1, 1.80, 1.32F, 0.56F,  720,  75,  false, List.of(FireMode.AUTO),                           Optic.HOLO),
+    PISTOL(        WeaponClass.PISTOL,  "9mm",    14,     9,  1.15,   0.8,  15,  5,   26,  34,   0,  64,  140,  4.5,  1.4, 0.32,  1, 1.85, 1.05F, 0.28F,  420,   0,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
+    DEAGLE(        WeaponClass.PISTOL,  ".50 AE",    34,    22,   4.3,   2.8,   7, 10,   32,  42,   0,  84,  175,  4.2,  1.8, 0.28,  1, 2.15, 2.85F, 0.65F,  220,  25,  true,  List.of(FireMode.SEMI),                           Optic.IRON),
+    MP5(           WeaponClass.SMG,     "9mm",    13,   7.4,  0.64,   0.4,  30,  2,   36,  46,   0,  76,  155,  5.0,  2.1, 0.30,  1, 1.80, 0.90F, 0.38F,  750,  35,  true,  List.of(FireMode.AUTO, FireMode.BURST, FireMode.SEMI), Optic.RED_DOT),
+    VECTOR(        WeaponClass.SMG,     ".45 ACP",   9.5,   5.2,  0.52,  0.32,  25,  1,   34,  44,   0,  68,  145,  5.5,  2.4, 0.32,  1, 1.80, 0.72F, 0.42F, 1100,  45,  true,  List.of(FireMode.AUTO, FireMode.BURST),           Optic.HOLO),
+    RIFLE(         WeaponClass.RIFLE,   "5.56mm",    19,    13,     1,  0.72,  30,  3,   40,  52,   0, 128,  240,  3.8,  2.2, 0.22,  1, 1.90, 1.18F, 0.36F,  660,  45,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.HOLO),
+    AK47(          WeaponClass.RIFLE,   "7.62mm",    21,    15,  1.35,     1,  30,  3,   44,  58,   0, 132,  230,  4.0,  2.7, 0.24,  1, 1.95, 1.75F, 0.58F,  560,  50,  true,  List.of(FireMode.AUTO, FireMode.SEMI),            Optic.IRON),
+    SHOTGUN(       WeaponClass.SHOTGUN, "12G",    72,    18,  14.4,   3.8,   6, 18,   56,  64,  10,  48,  130,  6.5,  5.4, 0.62,  8, 1.80, 3.60F, 0.75F,   75,  40,  false, List.of(FireMode.SEMI),                           Optic.IRON),
+    MK14(          WeaponClass.DMR,     "7.62mm",    38,    32,   3.9,   3.2,  14,  7,   44,  56,   0, 168,  290,  3.2,  2.4, 0.14,  1, 2.05, 2.25F, 0.42F,  280,  55,  true,  List.of(FireMode.SEMI),                           Optic.ACOG_2X),
+    SNIPER(        WeaponClass.SNIPER,  ".338",    68,    82,    14,  17.5,   5, 28,   54,  68,   0, 220,  380,  2.4,  3.6, 0.05,  1, 2.20, 4.20F, 0.50F,   46,  65,  true,  List.of(FireMode.SEMI),                           Optic.SCOPE_8X),
+    M249(          WeaponClass.LMG,     "5.56mm",    17,    12,  0.84,  0.62,  75,  3,   74,  92,   0, 136,  245,  3.8,  3.1, 0.28,  1, 1.80, 1.32F, 0.56F,  720,  75,  false, List.of(FireMode.AUTO),                           Optic.HOLO),
     RPG7(          WeaponClass.LAUNCHER,"85mm",  100, 100,  18.0, 14.0,   1, 40,   64,  64,   0, 140,   44,  4.8,  1.2, 0.45,  1, 1.00, 5.20F, 0.85F,   20, 100,  false, List.of(FireMode.SEMI),                           Optic.IRON);
 
     public enum WeaponClass {
@@ -32,6 +32,7 @@ public enum Gun {
         }
     }
 
+    private static final double RAPID_FACTOR = 0.65;
     public static final int NEAR = 12;
     public static final int FAR = 32;
 
@@ -93,13 +94,22 @@ public enum Gun {
         this.defaultOptic = defaultOptic;
     }
 
-    /** Kalkan hasarı (mesafeye göre). */
+    /**
+     * Kalkan hasarı (mesafeye göre). Pompalıda sekiz saçmanın toplamıdır, her saçma payını vurur.
+     *
+     * <p>0.10.0: Atış hızları gerçek değerine çıkınca isabet başına hasar aynı oranda indi, kalkanın kırılma süresi değişmedi.
+     */
     public double damage(double distance) {
         double at = Math.clamp((distance - NEAR) / (FAR - NEAR), 0, 1);
         return near + (far - near) * at;
     }
 
-    /** Kalkan kırıkken doğrudan cana uygulanan öldürücü hasar. */
+    /**
+     * Kalkan kırıkken doğrudan cana uygulanan hasar.
+     *
+     * <p>0.10.0: Eskiden darbe sonrası yarım saniyelik koruma beş mermiden dördünü yutuyordu. Artık her isabet işler,
+     * sayılar saniyedeki toplam hasar eskisine yakın kalsın diye küçüldü.
+     */
     public float healthDamage(double distance, boolean headshot) {
         return healthDamage(distance, headshot ? BallisticsMath.HitZone.HEAD : BallisticsMath.HitZone.BODY);
     }
@@ -136,6 +146,39 @@ public enum Gun {
     /** Kesirli tick aralığı (Vector .45 gibi 1100 RPM silahlarda pürüzsüz tarama için). */
     public double ticksPerShot() {
         return Math.max(1.0, 1200.0 / Math.max(1, rpm));
+    }
+
+    /** Özel atış sırasında aralık kısalır. Vector'da tick başına birden çok mermi çıkabilir. */
+    public double ticksPerShot(boolean rapid) {
+        return rapid && rapidSpecial() ? 1200.0 / Math.max(1, rpm) * RAPID_FACTOR : ticksPerShot();
+    }
+
+    /** V tuşundaki özel hareketi hızlı ateş olan silahlar. */
+    public boolean rapidSpecial() {
+        return fireModes.contains(FireMode.AUTO);
+    }
+
+    /** Nişana geçiş süresi, tick. Sunucu kalça ile nişan sapması arasını bununla yürütür. */
+    public double adsTicks() {
+        return switch (weaponClass) {
+            case PISTOL -> 3.5;
+            case SMG -> 4.0;
+            case RIFLE, SHOTGUN -> 5.0;
+            case DMR -> 6.0;
+            case SNIPER -> 7.0;
+            case LMG, LAUNCHER -> 8.0;
+        };
+    }
+
+    /** Silahı ele alma süresi, tick. */
+    public double drawTicks() {
+        return switch (weaponClass) {
+            case PISTOL -> 6;
+            case SMG -> 8;
+            case RIFLE, SHOTGUN, DMR -> 10;
+            case SNIPER -> 12;
+            case LMG, LAUNCHER -> 14;
+        };
     }
 
     /** Eksik mermiyi doldurma süresi (geriye dönük uyumlu). */
