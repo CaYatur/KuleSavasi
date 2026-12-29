@@ -362,6 +362,11 @@ public final class Onizleme {
                 IntStream.range(0, (int) (total * rate)).parallel()
                         .forEach(i -> write(world.nuke(i / (double) rate, total, width, 176), new File(out, String.format("k%04d.png", i))));
             }
+            case "sahne-film" -> {
+                int rate = Integer.parseInt(args[3]);
+                IntStream.range(0, 30 * rate).parallel().forEach(i -> write(world.stage((i + .5) / rate, 30, width, 0xD8322B, 4, 116, null),
+                        new File(out, String.format("s%04d.png", i))));
+            }
             case "sahne" -> IntStream.range(5, args.length).parallel().forEach(i -> {
                 double time = Double.parseDouble(args[i]);
                 write(world.stage(time, 30, width, Integer.decode(args[3]), Integer.parseInt(args[4]), 116, null), new File(out, "sahne-" + args[i] + ".png"));

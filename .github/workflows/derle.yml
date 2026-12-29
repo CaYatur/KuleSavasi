@@ -155,7 +155,8 @@ jobs:
           cp src/itest/options.txt run/itest-client/
           timeout 780 ./gradlew runItestServer -Pitest=istemci --console=plain > run/sunucu.log 2>&1 &
           for i in $(seq 90); do grep -q 'Done (' run/sunucu.log && break; sleep 2; done
-          timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runItestClient --console=plain > run/istemci.log 2>&1 || true
+          # Ses kartı yokken de ses dosyaları okunup çalınsın diye sessiz aygıt.
+          ALSOFT_DRIVERS=null timeout 600 xvfb-run -a -s '-screen 0 1280x720x24' ./gradlew runItestClient --console=plain > run/istemci.log 2>&1 || true
           wait
           for log in istemci sunucu; do
             echo "== $log"

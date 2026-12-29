@@ -175,7 +175,12 @@ public final class ShowClient {
     /** Denemeler için: sürenin özeti. */
     public static String metrics() {
         return show == null ? "yok" : show.clock.scene() + " " + show.clock.elapsed() + " yüzey " + RENDERER.quads() + " hücre " + show.ruin.changedCells()
-                + " sahnede " + show.puppets.size() + " müzik " + (show.music != null);
+                + " sahnede " + show.puppets.drawn() + "/" + show.puppets.size() + " ses " + show.effects.stream().filter(ShowClient::playing).count()
+                + " müzik " + (show.music != null && playing(show.music));
+    }
+
+    private static boolean playing(ShowSound sound) {
+        return Minecraft.getInstance().getSoundManager().isActive(sound);
     }
 
     /** Denemeler için: patlamanın bu oyuncunun ekranında değiştirdiği hücre. */

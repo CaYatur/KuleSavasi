@@ -139,7 +139,7 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
 
-## 0.10.1: ilk gerçek oyunun düzeltmeleri (`oyun-testi-duzeltmeleri` dalında)
+## 0.10.1: ilk gerçek oyunun düzeltmeleri
 
 - **Silahın takılması:** Doldurma yalnız maç saatiyle ilerliyordu, maç yokken başlayan hiç bitmiyordu ve sunucu o oyuncunun atışlarını yok sayıyordu (iz yok, cam kırılmıyor, dolmuyor). `Guns.tick` artık maç olmasa da çalışır, `dropStale` yarım kalan doldurmayı siler, `GunPayload.ready` istemciye sunucunun atış kabul edip etmediğini söyler. Ağ takılınca erken gelen atışlar `FireClock.hold/release` ile bekletilir ve silahın kendi hızında atılır.
 - **Kalkan:** Canı tek yerde, `BulletShield.FULL` (125). Yazılar, hedef kuklası, klon ve denemeler oradan okur. Hasar tabloları `DamageTable` (sunucu da aynı hesabı kullanır), yazıları `GunText`.
@@ -160,3 +160,19 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - `downed.revive_hearts` en çok 100. Can çubuğuna sığmayan kısım (10 kalbin üstü) altın kalptir (`Players.goldHearts`): iyileşmez, harcanınca biter, yere düşünce veya canlanınca silinir. Zindandan kurtarma da aynı sayıyı kullanır.
 - Bilerek yükseltilmeyenler: arena ölçüleri (dünya yüksekliği, arenalar arası uzaklık), `build_millis_per_tick` (bir tick 50 ms), `buffer` (şeritten dar olmalı), `backup_keep` (liste sunucuda okunur), `traps.max_cores` (liste tek pakette gider), `clones.max` (klon başına yol arama).
 - `explosives.big_per_round` ve `explosives.fire_per_round` 0.8.1'den beri hiçbir şeyi sınırlamaz, çünkü özel TNT kullanım sınırı kaldırılmıştı.
+
+## Raunt sonu gösterisi (0.10.1)
+
+Son ölümden sonra 18 saniyelik nükleer bomba ve 30 saniyelik kazanan sahnesi oynar, ardından eski raunt sonu akışı (sonuç, sayaç, tamir) başlar.
+
+- **Harita güvende:** patlama sunucuda yoktur. Hiçbir blok, sandık, varlık veya eşya değişmez. Yıkıntı (`client/show/Ruin`) yalnız oyuncunun bilgisayarındaki dünya kopyasına yazılır, eski blok ve gök ışığı saklanır, sahne başlarken geri konur. Oyun kapanırsa kopya da gider, bir sonraki girişte sunucudan gerçek harita gelir.
+- **Sunucu:** `game/Show` saati tutar, izleyenleri arenanın 110 blok üstünde izleyici kipinde bekletir. Yerleri ve kipleri `show_seat` ekinde oyuncuyla birlikte saklanır; çıkan, düşen veya sunucusu kapanan oyuncu girişte yerine konur. Raunt arası sayaç gösteri bitene kadar durur (`holdsClock`). Yeni raunda geçmek, maçı kapatmak veya yedek yüklemek gösteriyi hemen kapatır. Elle bitirilen maçta gösteri olmaz.
+- **Kurallar:** `core/show`: `ShowClock`, MVP ve ödüller (`Awards`, puan ağırlıkları orada), danslar (`Dance`), hazır müzikler (`Tune`), yüklenen müziğin biçimi (`Clip`, 32 kHz ADPCM, en çok 45 saniye ve 1,4 MB), tempo bulma (`Beat`). Verilen hasar artık `Stat.DAMAGE` ile sayılır (onda bir can olarak saklanır).
+- **İstemci:** `client/show`. `NukeScene`, `StageScene`, `DancePose`, `ShowHud` ve `RuinShape` Minecraft bilmez; `tools/gosteri` içindeki önizleyici bunları oyunsuz çizer. Oyuna bağlayanlar: `ShowClient` (paketler, saat, kamera, tuşlar, sesler), `ShowRenderer`, `Puppets` (kazananların görüntüsü, kendi görünümü ve zırhıyla), `Ruin`, `ShowSound`, `MusicLibrary`, `MusicScreen`. Karışımlar: `CameraMixin`, `HumanoidModelMixin`, `EntityRenderDispatcherMixin`.
+- **Sesler ve dokular** `tools/gosteri/muzik.py` ve `doku.py` ile üretilir, dışarıdan alınmış dosya yoktur. Dosyalar `sounds.json`'a yazılmaz, `ShowSound` doğrudan okur.
+- **Müzik seçimi:** K menüsü, Müziğim. Altı hazır müzik veya oyuncunun kendi MP3, OGG, WAV dosyası. Dosya oyuncunun bilgisayarında çözülür, sunucuya yalnız `Clip` parça parça gider ve özetiyle denetlenir. Ötekilere savaş sürerken azar azar dağıtılır; gösteri başladığında birine ulaşmamışsa onda hazır müzik çalar. Dünya klasöründe `kulesavasi/muzik`, istemcide `kulesavasi-onbellek/muzik`.
+- **Ayarlar:** `show.enabled`, `show.bomb_seconds` (10-40), `show.stage_seconds` (10-90), `show.custom_music`. Müzik sesi, başkalarının müziğini kapatma ve patlama ışığını kısma her oyuncunun kendi ayarıdır.
+- **Komutlar (kurucu):** `/kule gosteri dene` yalnız isteyene, `/kule gosteri oynat` biten rauntta herkese, `/kule gosteri gec` atlar. Oyuncular zıplama tuşunu basılı tutarak atlama oyu verir, herkes isterse sahne atlanır.
+- **Sahnede olmayanlar:** çevrimdışı takım arkadaşı sahneye çıkmaz. Berabere bitende sahneye takımına bakılmadan rauntta en çok iş yapanlar çıkar.
+- **Denemeler:** `RoundShowTest`, sunucuda `-Pitest=gosteri` (`ShowBattle`: harita blok blok ve sandık sandık, eşya, yer, kip, çıkma ve dönme, atlama), istemcide `ClientItest.show`. Öteki denemelerde gösteri kapalıdır (`KuleItest` başında), yoksa raunt sonu süreleri tutmaz.
+- **Yeni ses veya dans eklemek:** müzik `muzik.py` içine, adı `Tune`'a; dans `Dance` ve `DancePose` içine, çevirisi `kulesavasi.dance.*`.
