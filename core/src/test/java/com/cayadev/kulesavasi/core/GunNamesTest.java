@@ -43,16 +43,16 @@ class GunNamesTest {
     private static Map<Gun, String> names() {
         Map<Gun, String> names = new EnumMap<>(Gun.class);
         names.put(Gun.PISTOL, "NT-9");
-        names.put(Gun.DEAGLE, "Baron .50");
-        names.put(Gun.MP5, "HM-9");
-        names.put(Gun.VECTOR, "VX-45");
+        names.put(Gun.BARON, "Baron .50");
+        names.put(Gun.HM9, "HM-9");
+        names.put(Gun.VX45, "VX-45");
         names.put(Gun.RIFLE, "TK-4");
-        names.put(Gun.AK47, "KZ-47");
+        names.put(Gun.KZ47, "KZ-47");
         names.put(Gun.SHOTGUN, "PG-12");
-        names.put(Gun.MK14, "DM-14");
+        names.put(Gun.DM14, "DM-14");
         names.put(Gun.SNIPER, "KX-338");
-        names.put(Gun.M249, "LT-60");
-        names.put(Gun.RPG7, "RK-7");
+        names.put(Gun.LT60, "LT-60");
+        names.put(Gun.RK7, "RK-7");
         return names;
     }
 
