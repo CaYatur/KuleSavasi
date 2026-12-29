@@ -97,7 +97,9 @@ final class V091FixesTest {
             int channels = data[vorbis + 11] & 0xFF;
             int rate = (data[vorbis + 12] & 0xFF) | ((data[vorbis + 13] & 0xFF) << 8)
                     | ((data[vorbis + 14] & 0xFF) << 16) | ((data[vorbis + 15] & 0xFF) << 24);
-            assertEquals(1, channels, f + " mono olmalı");
+            // Dünyadaki sesler yerine göre duyulsun diye monodur; sahne müziği ve gösteri sesleri yerden bağımsız, stereodur.
+            boolean stage = f.getParent().endsWith("gosteri");
+            assertEquals(stage ? 2 : 1, channels, f + (stage ? " stereo olmalı" : " mono olmalı"));
             assertEquals(44100, rate, f + " 44100 Hz olmalı");
         }
     }

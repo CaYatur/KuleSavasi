@@ -46,6 +46,8 @@ public final class PlayerState {
     /** Ölümünün son ödüllendirildiği an; hiç olmadıysa çok eski. */
     long rewardedAt = Long.MIN_VALUE / 2;
     private Map<Stat, Integer> stats = new EnumMap<>(Stat.class);
+    /** Rauntun başındaki sayılar; eski kayıtta yoktur. */
+    private Map<Stat, Integer> statsBefore = new EnumMap<>(Stat.class);
     /** Başlangıç sandığının yeri; yoksa null. */
     int[] kitChest;
     boolean kitGiven;
@@ -226,6 +228,17 @@ public final class PlayerState {
 
     public void count(Stat stat, int amount) {
         stats.merge(stat, amount, Integer::sum);
+    }
+
+    /** Yalnız bu rauntta yapılan. */
+    public int roundStat(Stat stat) {
+        return Math.max(0, stat(stat) - (statsBefore == null ? 0 : statsBefore.getOrDefault(stat, 0)));
+    }
+
+    /** Raunt başlarken sayımı sıfırdan başlatır; maçın toplamı kalır. */
+    void beginRound() {
+        statsBefore = new EnumMap<>(Stat.class);
+        statsBefore.putAll(stats);
     }
 
     /** Yeni cana başlarken yerde ve esirlikte kalanları siler. */

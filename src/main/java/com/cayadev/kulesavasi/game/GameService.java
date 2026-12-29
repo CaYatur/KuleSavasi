@@ -78,6 +78,7 @@ public final class GameService {
     private final Clones clones;
     private final Museum museum = new Museum(this);
     private final Outsiders outsiders = new Outsiders(this);
+    private final Show show;
     private ArenaBuilder builder;
     private ArenaBuilder.WallDrop wallDrop;
     private boolean dirty;
@@ -96,6 +97,7 @@ public final class GameService {
         this.guns = new Guns(this);
         this.war = new War(this);
         this.clones = new Clones(this);
+        this.show = new Show(this, folder.resolve("muzik"));
     }
 
     /** Sunucu çalışmıyorsa null. */
@@ -125,6 +127,10 @@ public final class GameService {
 
     public War war() {
         return war;
+    }
+
+    public Show show() {
+        return show;
     }
 
     public Museum museum() {
@@ -238,6 +244,7 @@ public final class GameService {
 
     /** Geri yüklenen maçın duvarını, oyuncularını ve gizlemesini yerine getirir. */
     void continueFrom(Match match) {
+        show.cancel();
         builder = null;
         wallDrop = null;
         continueWork(match);
@@ -358,6 +365,7 @@ public final class GameService {
 
     /** Maçı siler, herkesi maçtan önceki yerine döndürür. Arena ve kuleler dünyada kalır. */
     public void closeMatch() {
+        show.cancel();
         if (match() != null && match().phase() != Phase.LOBBY) {
             traps.reset();
             war.clear(match());
@@ -402,7 +410,9 @@ public final class GameService {
                 match.setWallDown(true);
             }
             storeGear(match);
-            match.tick();
+            if (!show.holdsClock()) {
+                match.tick();
+            }
             // Aşama değişince oyuncular önce hazırlanır, silahlar sonra dağıtılır.
             handleEvents(match);
             field.tick(match);
@@ -439,6 +449,7 @@ public final class GameService {
         com.cayadev.kulesavasi.trap.TrapSight.tick(this);
         museum.tick();
         outsiders.tick();
+        show.tick();
         Veil.tick(this);
         int time = server.getTickCount();
         if (time % 10 == 0) {
@@ -582,19 +593,10 @@ public final class GameService {
                 }
                 case MatchEvent.VoteClosed(Vote vote, boolean passed) -> closeVote(match, vote, passed);
                 case MatchEvent.Finished(TeamColor winner) -> {
-                    Component title = winner == null ? Component.translatable("kulesavasi.finished.draw")
-                            : Component.translatable("kulesavasi.finished.win", teamName(match.team(winner)));
-                    announce(title, Component.translatable(match.nextRoundLeft() >= 0 ? "kulesavasi.finished.auto" : "kulesavasi.finished.next", match.nextRoundLeft() / 20));
-                    broadcast(title);
                     log.add(match, MatchLog.Kind.PHASE, null, winner == null ? "kulesavasi.log.draw" : "kulesavasi.log.won", "", winner == null ? "" : match.team(winner).name());
-                    if (match.finalRound()) {
-                        broadcast(champion(match));
-                    }
-                    for (PlayerState member : match.players()) {
-                        ServerPlayer player = server.getPlayerList().getPlayer(member.id());
-                        if (player != null) {
-                            ModPayloads.sendPage(player, Pages.build(this, player, "ozet", true));
-                        }
+                    // Sonuç, gösteri bitince duyurulur.
+                    if (!show.start(match)) {
+                        finished(match);
                     }
                 }
             }
@@ -611,7 +613,26 @@ public final class GameService {
         }
     }
 
+    /** Raunt sonucunun duyurusu ve özet sayfası. */
+    void finished(Match match) {
+        TeamColor winner = match.winner();
+        Component title = winner == null ? Component.translatable("kulesavasi.finished.draw")
+                : Component.translatable("kulesavasi.finished.win", teamName(match.team(winner)));
+        announce(title, Component.translatable(match.nextRoundLeft() >= 0 ? "kulesavasi.finished.auto" : "kulesavasi.finished.next", match.nextRoundLeft() / 20));
+        broadcast(title);
+        if (match.finalRound()) {
+            broadcast(champion(match));
+        }
+        for (PlayerState member : match.players()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(member.id());
+            if (player != null) {
+                ModPayloads.sendPage(player, Pages.build(this, player, "ozet", true));
+            }
+        }
+    }
+
     private void onPhase(Match match, Phase from, Phase to) {
+        show.phase(match, from, to);
         KuleSavasi.LOGGER.info("Aşama: {} -> {}", from, to);
         log.add(match, MatchLog.Kind.PHASE, null, "kulesavasi.log.phase", "", "#kulesavasi.phase." + to.name().toLowerCase(java.util.Locale.ROOT));
         Veil.phaseChanged(this, match, from, to);
@@ -877,7 +898,9 @@ public final class GameService {
         if (instance != null && event.getEntity() instanceof ServerPlayer player) {
             instance.clones.returned(player.getUUID());
             instance.clones.joined(player);
+            instance.show.login(player);
             instance.players.login(player);
+            instance.show.join(player);
         }
     }
 
@@ -887,6 +910,7 @@ public final class GameService {
             instance.clones.leaveBody(player);
             instance.clones.removeAll(player.getUUID());
             instance.players.logout(player);
+            instance.show.logout(player);
             instance.guns.forget(player.getUUID());
             instance.outsiders.forget(player.getUUID());
             instance.boundaries.hide(player.getUUID());

@@ -118,6 +118,7 @@ public final class ClientItest {
         items();
         effects();
         klon();
+        show();
         museum();
     }
 
@@ -345,6 +346,112 @@ public final class ClientItest {
         close();
     }
 
+    /** Müzik ekranı ve raunt sonu gösterisi: sahneler çizilir, bitince bu bilgisayardaki dünya da eskisi gibidir. */
+    private void show() throws Exception {
+        menu();
+        screen = "";
+        press("kulesavasi.menu.music", 0);
+        waitFor("müzik ekranı", 10, () -> screen.equals("MusicScreen"));
+        java.nio.file.Path song = java.nio.file.Files.createTempFile("deneme", ".wav");
+        java.nio.file.Files.write(song, wave(8));
+        get(() -> {
+            mc().gui.screen().onFilesDrop(List.of(song));
+            return null;
+        });
+        Thread.sleep(2500);
+        report.check("müzik ekranı çizilir, dosya açılır", shoot("muzik")[3] == 0);
+        push("kulesavasi.music.upload");
+        waitFor("müziğin yüklenmesi", 30, () -> com.cayadev.kulesavasi.client.show.ShowClient.ownMusic().length() == 64);
+        report.check("kendi müziği yüklenir ve seçilir", true);
+        shoot("muzik-yuklendi");
+        close();
+        get(() -> {
+            mc().player.connection.sendChat("DENEME-GOSTERI");
+            return null;
+        });
+        waitFor("gösteri", 60, com.cayadev.kulesavasi.client.show.ShowClient::running);
+        long[] world = get(this::world);
+        double[] mean = get(() -> new double[] {mc().player.getX(), mc().player.getY()});
+        report.note("gösteri başladı, oyuncu " + mean[0] + " " + mean[1] + ", dünya özeti " + world[0] + " " + world[1]);
+        int most = 0;
+        boolean song2 = false;
+        int still = 0;
+        for (int i = 0; i < 60 && get(com.cayadev.kulesavasi.client.show.ShowClient::running); i++) {
+            most = Math.max(most, get(com.cayadev.kulesavasi.client.show.ShowClient::ruined));
+            String line = get(com.cayadev.kulesavasi.client.show.ShowClient::metrics);
+            tones = "";
+            int[] counts = shoot("gosteri-" + (i < 10 ? "0" : "") + i);
+            still += counts[3] > 200 ? 1 : 0;
+            song2 |= line.endsWith("müzik true");
+            report.note(line + " | " + mc().getFps() + " kare/sn | " + tones);
+            if (line.startsWith("STAGE") && i % 3 == 0) {
+                get(() -> {
+                    net.minecraft.client.KeyMapping.click(mc().options.keyHotbarSlots[2].getKey());
+                    return null;
+                });
+            }
+            Thread.sleep(500);
+        }
+        waitFor("gösterinin bitmesi", 60, () -> !com.cayadev.kulesavasi.client.show.ShowClient.running());
+        report.check("patlama ekrandaki haritayı yıkar: " + most + " hücre", most > 2000);
+        report.check("sahnede müzik çalar", song2);
+        report.check("gösteride eksik doku yok", still == 0);
+        Thread.sleep(1000);
+        long[] later = get(this::world);
+        report.check("gösteriden sonra ekrandaki harita ve ışık aynı: " + world[0] + "/" + later[0] + " " + world[1] + "/" + later[1], world[0] == later[0] && world[1] == later[1]);
+        report.check("gösteriden sonra oyuncu izleyici değil", !get(() -> mc().player.isSpectator()));
+        shoot("gosteri-sonrasi");
+    }
+
+    /** Oyuncunun çevresindeki blokların ve gök ışığının özeti. */
+    private long[] world() {
+        long blocks = 0;
+        long light = 0;
+        for (int cx = -7; cx <= 7; cx++) {
+            for (int cz = -7; cz <= 7; cz++) {
+                if (!(mc().level.getChunkSource().getChunkNow(cx, cz) instanceof net.minecraft.world.level.chunk.LevelChunk chunk)) {
+                    continue;
+                }
+                for (int i = 0; i < chunk.getSections().length; i++) {
+                    var section = chunk.getSections()[i];
+                    var sky = mc().level.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.SKY)
+                            .getDataLayerData(net.minecraft.core.SectionPos.of(cx, chunk.getMinSectionY() + i, cz));
+                    for (int cell = 0; cell < 4096; cell++) {
+                        blocks = blocks * 31 + net.minecraft.world.level.block.Block.getId(section.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15));
+                        light = sky == null ? light : light * 31 + sky.get(cell & 15, cell >> 8, cell >> 4 & 15);
+                    }
+                }
+            }
+        }
+        return new long[] {blocks, light};
+    }
+
+    private void push(String key) throws Exception {
+        get(() -> {
+            for (GuiEventListener widget : mc().gui.screen().children()) {
+                if (widget instanceof Button button && button.active && button.getMessage().getContents() instanceof TranslatableContents text && text.getKey().equals(key)) {
+                    button.onPress(new MouseButtonEvent(button.getX() + 2, button.getY() + 2, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
+                    return null;
+                }
+            }
+            throw new IllegalStateException("düğme yok: " + key);
+        });
+    }
+
+    /** Küçük bir WAV dosyası: vuruşlu bir ses. */
+    private static byte[] wave(int seconds) {
+        int rate = 44100;
+        java.nio.ByteBuffer out = java.nio.ByteBuffer.allocate(44 + rate * seconds * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        out.put("RIFF".getBytes()).putInt(36 + rate * seconds * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2)
+                .putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(rate * seconds * 2);
+        for (int i = 0; i < rate * seconds; i++) {
+            out.putShort((short) (Math.sin(i * 2 * Math.PI * 440 / rate) * 12000 * Math.exp(-(i % (rate / 2)) / 6000.0)));
+        }
+        return out.array();
+    }
+
+    private volatile String tones = "";
+
     /** Az önce oynanan arena arşiv dünyasında gezilir, sonra dışarı çıkılır. */
     private void museum() throws Exception {
         get(() -> {
@@ -464,6 +571,26 @@ public final class ClientItest {
                 }
             }
         }
+        long[] sum = new long[3];
+        int white = 0;
+        int dark = 0;
+        Set<Integer> kinds = new java.util.HashSet<>();
+        for (int y = 0; y < image.getHeight(); y += 4) {
+            for (int x = 0; x < image.getWidth(); x += 4) {
+                int argb = image.getPixel(x, y);
+                int r = argb >> 16 & 255;
+                int g = argb >> 8 & 255;
+                int b = argb & 255;
+                sum[0] += r;
+                sum[1] += g;
+                sum[2] += b;
+                white += r + g + b > 720 ? 1 : 0;
+                dark += r + g + b < 60 ? 1 : 0;
+                kinds.add(argb >> 3 & 0x1F1F1F);
+            }
+        }
+        int all = image.getWidth() * image.getHeight() / 16;
+        tones = "ortalama renk " + sum[0] / all + "," + sum[1] / all + "," + sum[2] / all + ", beyaz %" + white * 100 / all + ", koyu %" + dark * 100 / all + ", " + kinds.size() + " renk";
         picture.complete(counts);
     }
 

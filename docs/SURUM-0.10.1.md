@@ -39,6 +39,13 @@
 - WorldEdit'te seçimin sınırı aşıyorsa yalnız izinli kısmı değişir, kaç bloğun atlandığı yazılır. WorldEdit isteğe bağlıdır, 7.4 sürümü denendi. Savaşta `/fill` gibi tamamen kapalıdır.
 - Tamir raundunda kendi alanının 3 blokluk koruma şeridine yeniden blok koyabilirsin.
 
+## Raunt sonu gösterisi
+- Son öldürmeden sonra siren çalar, haritaya ağır ağır büyük bir nükleer bomba düşer. Ardından kazananlar sahnede dans eder, raundun istatistikleri ve MVP'si görünür.
+- Hiçbir şey gerçekten yıkılmaz: harita, sandıklar, eşyalar ve oyuncuların yeri gösteriden önceki gibi kalır.
+- Sahnede MVP'nin seçtiği müzik çalar. Menüdeki "Müziğim" sayfasından altı hazır müzikten biri seçilir veya MP3, OGG, WAV dosyası yüklenir (en çok 45 saniyesi).
+- Dans 1-6 tuşlarıyla değişir. Herkes isterse gösteri atlanır.
+- Yöneticiler: `/kule gosteri dene` tek başına denetir, `oynat` son raundunkini yeniden oynatır, `gec` atlar. Süreler `/kule ayar show.` altında.
+
 ## Hedef Karakolu
 - Kuzeydeki Hedef Karakolu savaş başlar başlamaz açık. Eskiden 10 dakika kimse hasar almayınca açılıyordu.
 - Yazıları doğru yeri ve ödülü söylüyor, sahibi takımın adıyla görünüyor.

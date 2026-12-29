@@ -66,6 +66,8 @@ public final class Match {
     private TeamColor objectiveOwner;
     /** Yanlışlıkla bitirilen maçı arşivden kaldığı yerden sürdürmek için bitiş öncesi aşama. */
     private Phase phaseBeforeStop;
+    /** Rauntu kurucu bitirdi; son vuruş yoktur. */
+    private boolean stoppedByHand;
     private TeamColor watchWorker;
     private int watchWork;
     private boolean watchContested;
@@ -868,6 +870,10 @@ public final class Match {
         player.clearFall();
     }
 
+    public boolean stoppedByHand() {
+        return stoppedByHand;
+    }
+
     public Phase phaseBeforeStop() {
         return phaseBeforeStop;
     }
@@ -878,6 +884,7 @@ public final class Match {
             return false;
         }
         phaseBeforeStop = phase;
+        stoppedByHand = true;
         finish(null);
         nextRoundLeft = -1;
         return true;
@@ -1075,6 +1082,8 @@ public final class Match {
         relics.clear();
         // Eski sürümden kalan yarım ilerleme de burada silinir.
         clearPoints();
+        stoppedByHand = false;
+        players.values().forEach(PlayerState::beginRound);
         for (TeamState team : teams) {
             team.cap = largest * options.livesPerPlayer();
             team.lives = team.withdrawn ? 0 : team.cap;

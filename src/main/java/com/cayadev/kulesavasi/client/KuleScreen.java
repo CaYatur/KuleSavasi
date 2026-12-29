@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.client;
 
+import com.cayadev.kulesavasi.client.show.MusicScreen;
 import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.net.HudPayload;
 import java.util.ArrayList;
@@ -116,6 +117,7 @@ final class KuleScreen extends Screen {
         boolean hudOn = com.cayadev.kulesavasi.KuleConfig.SHOW_WAR_HUD.get();
         rows.add(row(
                 page("yardim", true),
+                new Entry(Component.translatable("kulesavasi.menu.music"), () -> minecraft.gui.setScreen(new MusicScreen(this)), true),
                 new Entry(Component.translatable(hudOn ? "kulesavasi.menu.hud_on" : "kulesavasi.menu.hud_off"), () -> {
                     KuleClient.toggleWarHud();
                     rebuildWidgets();

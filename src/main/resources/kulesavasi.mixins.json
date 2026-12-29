@@ -22,6 +22,9 @@
     "WorldEditWorldMixin"
   ],
   "client": [
+    "CameraMixin",
+    "EntityRenderDispatcherMixin",
+    "HumanoidModelMixin",
     "MinecraftMixin"
   ],
   "injectors": {
