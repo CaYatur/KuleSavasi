@@ -158,6 +158,7 @@ final class WarBattle {
         cannon();
         grapple();
         watch();
+        outpost();
         clones();
         control();
         truce();
@@ -395,6 +396,30 @@ final class WarBattle {
         d.ticks(25);
         d.check("gözetleme noktası tutulur, rakipler görünür", () -> m().watchOwner() == TeamColor.BLUE && game().guns().marked(TeamColor.BLUE, Bot.id(k1.name)));
         d.run(() -> m().rules().watchHold = 100000);
+        home();
+    }
+
+    /** Hedef Karakolu: savaş boyunca hasar verilmiş olsa da açıktır, gerçek süresiyle (30 saniye) alınır. */
+    private void outpost() throws Exception {
+        double[] centre = d.get(() -> m().layout().objectiveExactCenter());
+        com.cayadev.kulesavasi.core.Box wing = d.get(() -> m().layout().objectiveWing());
+        BlockPos edge = new BlockPos(wing.centerX(), G + 6, wing.centerZ() + 4);
+        BlockPos floor = new BlockPos(wing.centerX(), G, wing.centerZ());
+        d.check("karakol savaşta açık ve sahipsiz", () -> m().idleOpen() && m().objectiveOwner() == null && m().rules().idleHold == 600
+                && a().getBlockState(edge).is(Blocks.DEEPSLATE_TILES) && a().getBlockState(floor).is(Blocks.CHISELED_DEEPSLATE));
+        d.run(() -> {
+            m2.player.setPos(centre[0], centre[1], centre[2]);
+            k2.player.setPos(centre[0] + 1, centre[1], centre[2]);
+        });
+        d.ticks(10);
+        d.check("iki takım içerideyken durur", () -> m().idleContested() && m().idleTicks() <= 1);
+        d.run(() -> at(k2, 27, 1, 20));
+        d.ticks(400);
+        d.check("tek takım ilerletir, süre dolmadan alamaz", () -> m().idleHolder() == TeamColor.BLUE && m().objectiveOwner() == null && m().idleTicks() > 300);
+        int before = d.get(() -> points(TeamColor.BLUE));
+        d.waitFor("karakol alınır", 260, () -> m().objectiveOwner() == TeamColor.BLUE);
+        d.check("puan gelir, çatı ve zemin takım rengine boyanır", () -> points(TeamColor.BLUE) >= before + 15
+                && a().getBlockState(edge).is(Blocks.CONCRETE.blue()) && a().getBlockState(floor).is(Blocks.CONCRETE.blue()));
         home();
     }
 

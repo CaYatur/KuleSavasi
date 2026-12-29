@@ -47,9 +47,6 @@ public sealed interface MatchEvent {
     record LastStand(UUID player) implements MatchEvent {
     }
 
-    record IdleObjective(boolean open) implements MatchEvent {
-    }
-
     record RelicChanged(Relic relic, Relic.State from, UUID by) implements MatchEvent {
     }
 

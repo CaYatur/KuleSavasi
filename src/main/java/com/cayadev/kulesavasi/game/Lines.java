@@ -162,8 +162,13 @@ public final class Lines {
             lines.add(text("mark", mark.toShortString()).withStyle(ChatFormatting.RED));
         }
         if (match.idleOpen()) {
-            Component holder = match.idleHolder() == null ? Component.literal("-") : GameService.teamName(match.team(match.idleHolder()));
-            lines.add(text("idle", holder, percent(match.idleTicks(), match.rules().idleHold)).withStyle(ChatFormatting.YELLOW));
+            if (match.idleHolder() != null) {
+                lines.add(text("objective.taking", GameService.teamName(match.team(match.idleHolder())), percent(match.idleTicks(), match.rules().idleHold)).withStyle(ChatFormatting.GOLD));
+            } else if (match.objectiveOwner() != null) {
+                lines.add(text("objective.owner", GameService.teamName(match.team(match.objectiveOwner()))).withColor(match.objectiveOwner().rgb()));
+            } else {
+                lines.add(text("objective.neutral").withStyle(ChatFormatting.GRAY));
+            }
         }
         if (self.lastStand() > 0) {
             lines.add(text("last_stand", clock(self.lastStand())).withStyle(ChatFormatting.GOLD));

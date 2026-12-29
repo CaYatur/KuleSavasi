@@ -685,8 +685,23 @@ public final class KuleItest {
 
     private void secondRound() throws Exception {
         d.run(() -> k1.player.getInventory().setItem(8, new ItemStack(Items.IRON_INGOT, 3)));
+        com.cayadev.kulesavasi.core.ArenaLayout layout = d.get(() -> m().layout());
+        BlockPos post = new BlockPos(layout.objectiveWing().centerX(), G, layout.objectiveWing().centerZ());
+        BlockPos tower = new BlockPos(layout.watchWing().centerX(), G, layout.watchWing().centerZ());
+        d.run(() -> {
+            com.cayadev.kulesavasi.game.ArenaBuilder.paintObjectiveBunker(a(), layout, TeamColor.RED);
+            com.cayadev.kulesavasi.game.ArenaBuilder.paintWatchtower(a(), layout, TeamColor.BLUE);
+            put(post.getX() - 4, G + 1, post.getZ() - 2, Blocks.AIR.defaultBlockState());
+            put(post.getX(), G + 2, post.getZ() + 1, Blocks.DIRT.defaultBlockState());
+            put(tower.getX(), G + 3, tower.getZ() + 2, Blocks.AIR.defaultBlockState());
+        });
+        d.check("karakol ve kule boyandı", () -> block(post.getX(), G, post.getZ()) == Blocks.CONCRETE.red() && block(tower.getX(), G + 8, tower.getZ() + 3) == Blocks.CONCRETE.blue());
         d.console("kule yeniraunt");
         d.waitFor("duvar geri", 1200, () -> !m().wallDown());
+        d.check("yeni rauntta karakol boyasız ve sağlam", () -> block(post.getX(), G, post.getZ()) == Blocks.CHISELED_DEEPSLATE && block(post.getX(), G + 6, post.getZ() + 4) == Blocks.DEEPSLATE_TILES
+                && block(post.getX() - 4, G + 1, post.getZ() - 2) == Blocks.DEEPSLATE_BRICKS && block(post.getX(), G + 2, post.getZ() + 1) == Blocks.AIR);
+        d.check("yeni rauntta gözetleme kulesi boyasız ve sağlam", () -> block(tower.getX(), G + 8, tower.getZ() + 3) == Blocks.POLISHED_DEEPSLATE
+                && block(tower.getX(), G + 3, tower.getZ() + 2) == Blocks.LADDER);
         d.check("yeni rauntta duvar geri gelir, yaratıcı mod", () -> m().phase() == Phase.BUILD && block(0, G + 1, 40) == Blocks.REINFORCED_DEEPSLATE && block(0, 100, 40) != Blocks.AIR
                 && k1.player.isCreative() && k1.player.getInventory().isEmpty() && k1.player.getX() > 16);
         d.check("kule yerinde kalır", () -> block(-38, G + 1, 60) == Blocks.OBSIDIAN);

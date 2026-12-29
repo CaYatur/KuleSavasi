@@ -13,8 +13,8 @@ public final class Rules {
     public int killReward = 1;
     public int killRewardBehind = 2;
     public int repeatKill = 2400;
-    /** Bu kadar süre kimse hasar almazsa şeritte hedef çıkar; 0 kapalı. */
-    public int idleAfter = 12000;
+    /** Hedef Karakolu savaş boyunca ele geçirilebilir mi. */
+    public boolean objective = true;
     public int idleReward = 2;
     public int idleHold = 600;
 

@@ -160,7 +160,6 @@ public final class GameService {
     /** Mermi isabeti de son vuran sayılır; ölüm ona yazılır. */
     public void struck(UUID victim, UUID attacker) {
         players.rememberHit(victim, attacker);
-        match().noteDamage();
     }
 
     public Traps traps() {
@@ -535,13 +534,6 @@ public final class GameService {
                     broadcast(Component.translatable("kulesavasi.last_stand", playerName(match, who)).withStyle(ChatFormatting.GOLD));
                     log.add(match, MatchLog.Kind.OBJECTIVE, null, "kulesavasi.log.last_stand", "", who.name());
                 }
-                case MatchEvent.IdleObjective(boolean open) -> {
-                    if (open) {
-                        announce(Component.translatable("kulesavasi.idle.title").withStyle(ChatFormatting.YELLOW),
-                                Component.translatable("kulesavasi.idle.text", match.rules().idleHold / 20, match.rules().idleReward));
-                        broadcast(Component.translatable("kulesavasi.idle.text", match.rules().idleHold / 20, match.rules().idleReward).withStyle(ChatFormatting.YELLOW));
-                    }
-                }
                 case MatchEvent.RelicChanged(Relic relic, Relic.State from, UUID by) -> onRelic(match, relic, from, by);
                 case MatchEvent.GeneratorChanged(TeamColor color, boolean works, UUID by) -> {
                     broadcast(Component.translatable(works ? by == null ? "kulesavasi.generator.back" : "kulesavasi.generator.fixed" : "kulesavasi.generator.broken",
@@ -657,7 +649,12 @@ public final class GameService {
                 wallDrop = new ArenaBuilder.WallDrop(arena(), match.layout(), Math.max(1, match.options().opening() - 20));
                 announce(Component.translatable("kulesavasi.phase.opening"), Component.empty());
             }
-            case BATTLE -> announce(Component.translatable("kulesavasi.phase.battle").withStyle(ChatFormatting.RED), Component.empty());
+            case BATTLE -> {
+                announce(Component.translatable("kulesavasi.phase.battle").withStyle(ChatFormatting.RED), Component.empty());
+                if (match.idleOpen()) {
+                    broadcast(Component.translatable("kulesavasi.objective.open", match.rules().idleHold / 20, match.rules().idleReward).withStyle(ChatFormatting.YELLOW));
+                }
+            }
             case ENDED -> {
                 traps.reset();
                 war.clear(match);
@@ -913,7 +910,6 @@ public final class GameService {
             event.setCanceled(true);
         } else if (attacker != null && !attacker.equals(victim.getUUID())) {
             instance.players.rememberHit(victim.getUUID(), attacker);
-            instance.match().noteDamage();
         }
         if (!event.isCanceled()) {
             instance.clones.bodyHurt(victim.getUUID());

@@ -315,7 +315,6 @@ class LongBattleTest {
         Match match = battle(2, 2);
         match.fall(red(1), null, null, false);
         match.giveUp(red(1));
-        run(match, 12000);
         assertTrue(match.idleOpen());
         for (int i = 0; i < 500; i++) {
             match.holdIdle(Set.of(RED));

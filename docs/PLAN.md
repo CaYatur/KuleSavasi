@@ -413,7 +413,7 @@ Kural **[K]**: "rakip takımın ismini görememe olmalı ama kendi takımını g
 - **Canlanma:** Ölen istediği an kendi alanında canlanır, 5 saniye korunur. Vurursa koruma biter **[Y]**.
 - **Kilitlenme önlemi [V]:** Ayakta kimse kalmaz ama hak varsa, 60 saniye sonra biri kendiliğinden canlanır.
 - **Hak bitince [V]:** Kalanlar savaşır. Yeni bir öldürme, bekleyen bir arkadaşı geri getirir.
-- **Hareket hedefi [V]:** 10 dakika kimse hasar almazsa şeritte 2 hak veren bir hedef çıkar. 30 saniye tek başına tutan takım alır **[Y]**. Kapatılabilir. Klona verilen hasar bu sayacı sıfırlamaz.
+- **Hedef Karakolu [K]:** Kuzey kanattaki karakol savaş başından beri açıktır (29 Aralık; eskiden 10 dakika hasarsızlık bekleyen "hareket hedefi"ydi). 30 saniye tek başına tutan takım alır **[Y]**: 2 hak, 15 puan, kişi başı 1 şarjör. Her raunda sahipsiz ve onarılmış başlar. Ayardan kapatılabilir.
 - **"Geride" tanımı [Y]:** Havuzu, elenmemiş takımların ortalamasından düşük olan takım.
 - **Süre hesabı:** 3v3'te bir takım elenmek için 12 kez ölür. Öldürme başına 5 dakikayla bu en az 1 saatlik dövüştür.
 
@@ -543,7 +543,7 @@ Sonuç: mermi en hızlı hâlde 24 saniyede 2 kalp götürür, bir altın elma b
 - Başlangıç mermisi iki şarjör.
 - Üsteki mermi rafı 5 dakikada bir, kişi başı bir şarjör üretir ve en çok üç şarjör biriktirir.
 
-Mermi kaynakları: üs rafı, hareket hedefi, ikmal sandığı, atölye, ve rakip öldürünce bir şarjör ödül **[V]**. Ölüden yağma yoktur **[K]**.
+Mermi kaynakları: üs rafı, Hedef Karakolu, ikmal sandığı, atölye, ve rakip öldürünce bir şarjör ödül **[V]**. Ölüden yağma yoktur **[K]**.
 
 ### 16.6 Görünüm
 
@@ -1133,7 +1133,7 @@ pool_cap = "start"
 repeat_kill_window = 120
 spawn_protection = 5
 auto_respawn_when_wiped = 60
-idle_objective_after = 600       # 0 = kapalı
+objective = true                 # Hedef Karakolu
 idle_objective_reward = 2
 idle_objective_hold = 30
 keep_inventory = true
@@ -1323,7 +1323,7 @@ Sıra **[V]**, onaylanan plandaki sıradır. Her adımın sonunda oynanabilir s�
 
 ### 3. adım: Uzun savaş
 
-- **Kapsam:** Canlanma havuzu, yere düşme, esir, zindan, zırh tezgâhı, son direniş, künye, sancak, hareket hedefi, durdurma oylaması, rauntlar, tamir, maç özeti.
+- **Kapsam:** Canlanma havuzu, yere düşme, esir, zindan, zırh tezgâhı, son direniş, künye, sancak, Hedef Karakolu, durdurma oylaması, rauntlar, tamir, maç özeti.
 - **Kapsam dışı:** Roller ve keşif (6. adım), silah, tuzak parçası. Tuzakta 3 dakika kuralı burada TNT ve redstone için de çalışır.
 - **Bitti sayılır:** 3 rauntluk maç elle müdahale olmadan tamamlanır.
 - **Testler:**

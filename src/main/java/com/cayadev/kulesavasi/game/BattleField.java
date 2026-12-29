@@ -43,7 +43,7 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Savaş alanındaki işler: yerdekiler, esirler, taşınan künye ve sancaklar, hareket hedefi, son direniş ve
+ * Savaş alanındaki işler: yerdekiler, esirler, taşınan künye ve sancaklar, Hedef Karakolu, son direniş ve
  * durdurmada donanlar. Süreleri ve sonuçları {@link Match} tutar; burası kimin nerede olduğunu bildirir.
  */
 public final class BattleField {
@@ -546,7 +546,7 @@ public final class BattleField {
         return stack;
     }
 
-    // --- Hareket hedefi
+    // --- Hedef Karakolu
 
     /** Şeridin ortası. */
     static Vec3 center(Match match) {
@@ -576,7 +576,7 @@ public final class BattleField {
             }
         }
         if (!match.idleOpen()) {
-            // Hedef karakolu henüz açılmadıysa içeri girenlere kilit durumunu şık çubukta göster.
+            // Karakol ayardan kapatıldıysa içeri giren bunu çubukta görür.
             for (ServerPlayer p : inside) {
                 com.cayadev.kulesavasi.net.ModPayloads.markCapture(p, new com.cayadev.kulesavasi.net.CapturePayload(
                         true, com.cayadev.kulesavasi.net.CapturePayload.OBJECTIVE, 0, null, "", false, true, 0, false));
@@ -584,7 +584,7 @@ public final class BattleField {
             return;
         }
         TeamColor prevOwner = match.objectiveOwner();
-        match.holdIdle(standing);
+        int earned = match.holdIdle(standing);
         TeamColor newOwner = match.objectiveOwner();
         if (newOwner != null && newOwner != prevOwner) {
             // Hedef Karakolu ele geçirildi! Yapıyı kazanan takımın rengine boya ve kutla.
@@ -596,8 +596,8 @@ public final class BattleField {
                 double angle = Math.PI * 2 * i / 28;
                 game.arena().sendParticles(burst, center.x + Math.cos(angle) * 3.5, center.y + 1.5, center.z + Math.sin(angle) * 3.5, 2, 0.2, 0.8, 0.2, 0.04);
             }
-            game.broadcast(net.minecraft.network.chat.Component.translatable("kulesavasi.objective.captured",
-                    GameService.teamName(match.team(newOwner)), match.rules().pointsCapture).withColor(newOwner.rgb()));
+            game.broadcast(net.minecraft.network.chat.Component.translatable(earned > 0 ? "kulesavasi.objective.captured" : "kulesavasi.objective.captured.plain",
+                    GameService.teamName(match.team(newOwner)), earned).withColor(newOwner.rgb()));
         }
         int now = game.server().getTickCount();
         int pct = match.rules().idleHold <= 0 ? 0 : Math.clamp((int) Math.round(match.idleTicks() * 100.0 / match.rules().idleHold), 0, 100);

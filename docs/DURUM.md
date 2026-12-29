@@ -105,7 +105,12 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **Resim Panosu 32×32 + Gelişmiş Çoklu Çözücü:** Maksimum pano boyutu 32×32 bloka yükseltildi (Shift+tık ±4), `ImageIO + LWJGL STBImage` çözücüsü, WebP tespiti ve 2 MB otomatik ölçekleme eklendi.
 - **FPS Silah, 3. Şahıs & HUD Düzeltmeleri:** Şarjör dolum yüzdesi `-1 / 5 * 5 == 0` hatası giderilerek sol-tık ateş, sağ-tık ADS ve boş alt çubuk sorunu çözüldü; 3. şahıs silah açısı yatay hizalandı, ince CS nişangâhı ve eksik dil anahtarları (`kulesavasi.lines.watch.neutral` vb.) tamamlandı.
 - **Arşivden Devam Et (Gez'den Ayrı):** Yanlışlıkla bitirilen maçlar için arşiv kayıtlarında tam maç durumu (takımlar, puanlar, haklar, raunt, aşama, kurallar) saklanır; `K → Arşiv` menüsündeki ayrı **Maça devam et** düğmesi veya `/kule arsiv devam <kayıt>` komutu ile maç kaldığı yerden devam ettirilebilir.
-- **Hedef Karakolu Savaş Başından Açık:** Hedef Karakolu artık `BATTLE` başlar başlamaz ele geçirilebilir (kilitli beklemez).
+- **Hedef Karakolu Savaş Başından Açık:** 0.8.2 notunda yazıyordu ama kodda yoktu, 0.10.0'a kadar karakol 10 dakika hasarsızlık bekledi. `karakol-duzeltme` dalında düzeltildi:
+  - `Match.idleOpen()` artık saklanan bir değer değil, "savaş sürüyor ve `reward.objective` açık" demektir. `reward.idle_after` ayarı ve `noteDamage` kalktı. Eski kayıttaki maç da açık karakolla sürer.
+  - `Match.clearPoints()` karakolun ve gözetleme kulesinin sahibini, yarım ilerlemesini ve sayaçlarını raunt değişince siler. `ArenaBuilder.raiseWall` orta duvarla birlikte iki kanadı da boyasız ve sağlam hâline getirir (zemin üstü; altındaki çukurlara dokunmaz, savaşta kanada konan bloklar silinir).
+  - `holdIdle` ve `holdWatch` kazanılan gerçek puanı döndürür, geride olan takımın 1,5 katı mesajda da görünür. Rehber sayıları ayardan okur.
+  - Denemeler: çekirdekte `ObjectiveTest` (varsayılan sürelerle), sunucuda `WarBattle.outpost` ve `KuleItest.secondRound`.
+  - Karar bekleyen: 7-8 takımda iki kanat da ortadaki takımın alanına açılır, yeni yer konuşulacak.
 
 ## 0.10.0: silahların yenilenmesi (`main` dalında)
 
