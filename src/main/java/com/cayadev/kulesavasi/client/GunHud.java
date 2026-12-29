@@ -40,7 +40,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * - Sağ Üst Killfeed ([Öldüren] [Silah 🎯] [Ölen]) + Çoklu Öldürme Bannerı
  * - Yönlü Hasar Göstergesi (CoD kırmızı yay)
  * - CS2 Flaş Bombası Beyazlatma
- * - Modern Silah HUD'u (yalnız silah/bomba/zırh plakası tutarken görünür!)
+ * - Kalkan ve mermi panelleri (GunPanel)
  * - 4x/8x Keskin Nişancı Dürbün Kaplaması + Dinamik CS Nişangâhı
  */
 public final class GunHud {
@@ -78,6 +78,22 @@ public final class GunHud {
     private static float flashIntensity = 0F;
     private static int flashTicks = 0;
     private static int flashMaxTicks = 1;
+
+    // Alt paneller
+    private static final int HINT_TICKS = 100;
+    /** Tuş ipucu her silah için bir kez gösterilir. */
+    private static final Set<Gun> hinted = java.util.EnumSet.noneOf(Gun.class);
+    /** Panel saati; oyuncu yeniden doğunca sıfırlanmaz. */
+    private static int clock;
+    private static float lastPoints;
+    private static float ghost;
+    private static int ghostWait;
+    private static float hurt;
+    private static Gun shownGun;
+    private static int lastReserve;
+    private static int gained;
+    private static int gainedAt = -1000;
+    private static int drawnAt = -1000;
 
     private GunHud() {
     }
@@ -156,6 +172,7 @@ public final class GunHud {
     static void clear() {
         state = GunPayload.OFF;
         GLOW.clear();
+        hinted.clear();
         hitTicks = 0;
         KILLFEED.clear();
         DAMAGE_ARCS.clear();
@@ -178,6 +195,7 @@ public final class GunHud {
             flashIntensity = 0F;
             DAMAGE_ARCS.clear();
         }
+        tickPanels(lp);
         if (hitTicks > 0) {
             hitTicks--;
         }
@@ -268,10 +286,13 @@ public final class GunHud {
             g.centeredText(font, banner, mx, h / 4, (alpha << 24) | 0xFFD84A);
         }
 
-        // 6. Modern Silah / Bomba / Zırh Plakası HUD'u (yalnız elde tutarken!)
-        boolean holdingGear = held != null || heldStack.getItem() instanceof ThrowableItem || heldStack.getItem() instanceof ArmorPlateItem;
-        if (holdingGear || (state.on() && state.shield() < 100)) {
-            renderBottomRightHud(g, font, w, h, player, heldStack, held, st);
+        // 6. Kalkan savaş boyunca sabit yerinde, mermi yalnız silah veya bomba tutarken
+        if (!player.isSpectator()) {
+            float time = clock + pt;
+            if (state.on()) {
+                GunPanel.shield(g, font, w, h, state.shield(), ghost, state.down(), hurt, time);
+            }
+            renderAmmo(g, font, w, h, player, heldStack, held, st, time);
         }
 
         // 7. CS2 Flaş Bombası Beyazlatması (en üstte!)
@@ -383,58 +404,64 @@ public final class GunHud {
         }
     }
 
-    private static void renderBottomRightHud(GuiGraphicsExtractor g, Font font, int w, int h, LocalPlayer player,
-                                             ItemStack heldStack, Gun held, GunState st) {
-        int boxW = 166;
-        int boxH = held != null ? 54 : 30;
-        int x = w - boxW - 10;
-        int y = h - boxH - 10;
-
-        g.fill(x, y, x + boxW, y + boxH, 0xB80B1018);
-        g.fill(x, y, x + boxW, y + 2, 0xFF38C4FF);
-
-        // Kalkan çubuğu (savaşta)
-        if (state.on()) {
-            int sBarY = y - 10;
-            g.fill(x, sBarY, x + boxW, sBarY + 7, 0xB80B1018);
-            int fillW = (int) (boxW * Math.clamp(state.shield() / 100.0F, 0F, 1F));
-            int sCol = state.down() > 0 ? 0xFFFF4040 : state.shield() > 35 ? 0xFF38D4FF : 0xFFFFA838;
-            g.fill(x, sBarY, x + fillW, sBarY + 7, sCol);
-        }
-
-        if (held != null && st != null) {
-            // Silah adı + Ateş Modu rozeti
-            String name = heldStack.getHoverName().getString();
-            String mode = Component.translatable("kulesavasi.firemode." + st.fireMode().key()).getString();
-            g.text(font, name, x + 7, y + 6, 0xFFFFFFFF, true);
-            int mw = font.width(mode) + 6;
-            g.fill(x + boxW - mw - 6, y + 5, x + boxW - 6, y + 15, 0xFF1F2D42);
-            g.text(font, mode, x + boxW - mw - 3, y + 6, 0xFF5CE0FF, false);
-
-            // Mermi sayacı: loaded+1 / reserve
-            String magText = st.chambered() ? (st.loaded() + "+1") : String.valueOf(st.loaded());
-            int reserve = held.isLauncher()
-                    ? player.getInventory().countItem(ModItems.RPG_ROCKET.get())
-                    : player.getInventory().countItem(ModItems.CLIP.get());
-            String reserveText = reserve < 0 || player.getInventory().countItem(ModItems.INFINITE_AMMO.get()) > 0 ? "∞" : String.valueOf(reserve);
-            String ammoStr = magText + " / " + st.effectiveClip(held) + "   [" + reserveText + "]";
-            int ammoCol = st.totalRounds() == 0 ? 0xFFFF4444 : st.loaded() <= st.effectiveClip(held) / 4 ? 0xFFFFB838 : 0xFFFFFFFF;
-            g.text(font, ammoStr, x + 7, y + 20, ammoCol, true);
-
-            // Doldurma ilerleme çubuğu
-            if (isReloading()) {
-                int barY = y + 32;
-                g.fill(x + 7, barY, x + boxW - 7, barY + 4, 0xFF202834);
-                g.fill(x + 7, barY, x + 7 + (int) ((boxW - 14) * shownReload(held, st)), barY + 4, 0xFFFFC845);
-            } else {
-                // Aktif eklentiler + kısayollar
-                String hints = Component.translatable("kulesavasi.hud.gun_keys").getString();
-                g.text(font, hints, x + 7, y + 38, 0xFF8EA0B8, false);
+    /** Elde silah, bomba veya zırh plakası varsa sağ alttaki panel; eldeki başka bir şeyse veya el boşsa hiçbir şey. */
+    private static void renderAmmo(GuiGraphicsExtractor g, Font font, int w, int h, LocalPlayer player, ItemStack stack, Gun held, GunState st, float time) {
+        if (held == null) {
+            if (stack.getItem() instanceof ThrowableItem || stack.getItem() instanceof ArmorPlateItem) {
+                GunPanel.gear(g, font, w, h, stack.getHoverName().getString(), player.getAbilities().instabuild ? -1 : stack.getCount());
             }
-        } else {
-            g.text(font, heldStack.getHoverName(), x + 7, y + 6, 0xFFFFFFFF, true);
-            g.text(font, Component.translatable("kulesavasi.hud.item_count", heldStack.getCount()), x + 7, y + 18, 0xFF9AC8FF, false);
+            return;
         }
+        boolean endless = player.getAbilities().instabuild || state.loaded() >= 0 && state.clips() < 0;
+        GunPanel.gun(g, font, w, h, new GunPanel.Ammo(stack.getHoverName().getString(), GunUi.tr("kulesavasi.firemode." + st.fireMode().key()), held, st,
+                endless ? -1 : reserve(player, held), isReloading() ? shownReload(held, st) : -1F, gained, time - gainedAt,
+                KuleClient.RELOAD.getTranslatedKeyMessage().getString()), time);
+        float age = time - drawnAt;
+        if (age < HINT_TICKS) {
+            GunPanel.hints(g, font, w, h, GunUi.tr("kulesavasi.hud.keys", KuleClient.REFIT.getTranslatedKeyMessage().getString(),
+                    KuleClient.FIRE_MODE.getTranslatedKeyMessage().getString()), Math.min(1, (HINT_TICKS - age) / 15F));
+        }
+    }
+
+    private static int reserve(LocalPlayer player, Gun gun) {
+        return player.getInventory().countItem(gun.isLauncher() ? ModItems.RPG_ROCKET.get() : ModItems.CLIP.get());
+    }
+
+    /** Panellerin akıcı kısmı: kalkanın eriyen parçası, yeni gelen şarjör ve tuş ipucunun süresi. */
+    private static void tickPanels(LocalPlayer player) {
+        clock++;
+        if (player == null) {
+            shownGun = null;
+            return;
+        }
+        float points = state.shield();
+        if (points < lastPoints) {
+            hurt = 1;
+            ghostWait = 8;
+        }
+        lastPoints = points;
+        hurt = Math.max(0, hurt - .12F);
+        if (ghostWait > 0) {
+            ghostWait--;
+        } else {
+            ghost = Math.max(points, ghost - 4);
+        }
+        ghost = state.on() ? Math.max(ghost, points) : points;
+        Gun gun = GunItem.of(player.getMainHandItem());
+        int count = gun == null ? 0 : reserve(player, gun);
+        if (gun != shownGun) {
+            if (gun != null && hinted.add(gun)) {
+                drawnAt = clock;
+            } else {
+                drawnAt = -1000;
+            }
+            gained = 0;
+        } else if (gun != null && count > lastReserve) {
+            gained = (clock - gainedAt < 20 ? gained : 0) + count - lastReserve;
+            gainedAt = clock;
+        }
+        shownGun = gun;
+        lastReserve = count;
     }
 
     /** Yuvarlak dürbün: kenarı yumuşak gölgeli, artısı tam merkezde. Dokuyu tools/silah/efekt.py üretir. */

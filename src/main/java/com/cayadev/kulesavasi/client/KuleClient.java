@@ -68,7 +68,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 public final class KuleClient {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(KuleSavasi.id("main"));
     private static final KeyMapping MENU = new KeyMapping("key.kulesavasi.menu", InputConstants.KEY_K, CATEGORY);
-    private static final KeyMapping RELOAD = new KeyMapping("key.kulesavasi.reload", InputConstants.KEY_R, CATEGORY);
+    static final KeyMapping RELOAD = new KeyMapping("key.kulesavasi.reload", InputConstants.KEY_R, CATEGORY);
     static final KeyMapping SPECIAL = new KeyMapping("key.kulesavasi.special", InputConstants.KEY_V, CATEGORY);
     static final KeyMapping ADS = new KeyMapping("key.kulesavasi.ads", InputConstants.UNKNOWN.getValue(), CATEGORY);
     static final KeyMapping REFIT = new KeyMapping("key.kulesavasi.refit", InputConstants.KEY_Z, CATEGORY);
@@ -120,6 +120,14 @@ public final class KuleClient {
 
     private static void show(PagePayload page) {
         Minecraft game = Minecraft.getInstance();
+        if (page.id().equals("silahlar")) {
+            if (game.gui.screen() instanceof GunPickScreen open) {
+                open.update(page);
+            } else if (page.open()) {
+                game.gui.setScreen(new GunPickScreen(page));
+            }
+            return;
+        }
         if (game.gui.screen() instanceof PageScreen open && (page.open() || open.page().id().equals(page.id()))) {
             open.update(page);
         } else if (page.open()) {

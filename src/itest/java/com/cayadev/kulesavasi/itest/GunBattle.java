@@ -159,13 +159,15 @@ final class GunBattle {
             }
         });
         d.ticks(10);
+        // Erken basılan atış yutulmaz: silahın sırası gelince bir kez atılır.
+        d.check("erken basılan atış sırası gelince atılır", () -> GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1 - 1);
         double before = d.get(() -> shield(m1));
         d.run(() -> {
             aim(k1, m1);
             fire(k1);
         });
         d.check("mermi taş duvarı geçmez ve kırmaz", () -> shield(m1) == before && GameService.get().arena().getBlockState(new BlockPos(ox, G + 2, 20)).is(Blocks.STONE)
-                && GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1 - 1);
+                && GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1 - 2);
         d.run(() -> {
             for (int y = 1; y <= 3; y++) {
                 for (int z = 18; z <= 22; z++) {

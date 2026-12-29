@@ -226,8 +226,39 @@ def mermi_izleri():
     kaydet(os.path.join(FX, 'mermi_izi.png'), im[..., :3], im[..., 3] / 255)
 
 
+def kalkan():
+    """Kalkan simgesi, 16x16 üç kare: sağlam, yıpranmış, kırık. Kenarı koyu, solu ışıklı."""
+    n = 16
+    kare = []
+    for k, (ac, koyu) in enumerate((((96, 208, 255), (28, 104, 160)), ((255, 190, 74), (158, 92, 20)), ((190, 76, 74), (92, 30, 34)))):
+        im = np.zeros((n, n, 4))
+        # Her satırın yarım genişliği
+        yarim = [6, 7, 7, 7, 7, 7, 7, 6, 6, 5, 5, 4, 3, 2, 1]
+        ic = np.zeros((n, n), bool)
+        for y, g in enumerate(yarim):
+            ic[y, 8 - g:8 + g] = True
+        ic[0, 6:10] = True
+        dis = ic & ~(np.roll(ic, 1, 0) & np.roll(ic, -1, 0) & np.roll(ic, 1, 1) & np.roll(ic, -1, 1))
+        im[ic] = (*ac, 255)
+        im[:, 8:][ic[:, 8:]] = (*[a * .72 + b * .28 for a, b in zip(ac, koyu)], 255)
+        serit = ic & ~dis
+        for y in range(2, 6):
+            im[y, 3:5][serit[y, 3:5]] = (*[c + (255 - c) * .6 for c in ac], 255)
+        im[dis] = (*koyu, 255)
+        catlak = [(9, 1), (9, 2), (8, 3), (8, 4), (9, 5), (10, 6)] if k == 1 else []
+        if k == 2:
+            catlak = [(9, 0), (9, 1), (8, 2), (7, 3), (7, 4), (8, 5), (9, 6), (8, 7), (7, 8), (7, 9), (8, 10), (8, 11), (7, 12), (7, 13), (7, 14),
+                      (6, 4), (5, 5), (4, 5), (10, 7), (11, 7), (12, 8)]
+        for x, y in catlak:
+            im[y, x] = (0, 0, 0, 0) if k == 2 else (*koyu, 255)
+        kare.append(im)
+    im = np.concatenate(kare, 1)
+    kaydet(os.path.join(FX, 'kalkan.png'), im[..., :3], im[..., 3] / 255)
+
+
 def main():
     sis()
+    kalkan()
     mermi_izleri()
     durbun('scope_4x.png', 4)
     durbun('scope_8x.png', 8)

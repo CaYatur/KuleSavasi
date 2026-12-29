@@ -332,6 +332,11 @@ public final class KuleItest {
             String inside = found.isEmpty() ? "" : ItemStack.CODEC.encodeStart(a().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), found.getFirst().getItem()).result().orElseThrow().toString();
             return found.size() == 1 && inside.contains("emerald") && !inside.contains("elytra");
         });
+        // Sınırsız Cephane deneme eşyasıdır: yaratıcı menüden alınsa da maçta durmaz ve etki etmez.
+        d.run(() -> k1.player.getInventory().setItem(7, new ItemStack(ModItems.INFINITE_AMMO.get())));
+        d.check("sınırsız cephane maçta etkisizdir", () -> !com.cayadev.kulesavasi.gun.Guns.hasInfiniteAmmo(k1.player));
+        d.ticks(8);
+        d.check("sınırsız cephane yaratıcı oyuncudan da alınır", () -> k1.player.isCreative() && k1.player.getInventory().getItem(7).isEmpty());
         // Kural maç içinde değişirse yerde kalan da silinir ve alınamaz.
         d.console("kule yasak mace ac");
         d.run(() -> toss(new ItemStack(Items.MACE)));
@@ -354,6 +359,11 @@ public final class KuleItest {
             barrel.setItem(0, new ItemStack(Items.MACE));
             barrel.setItem(1, new ItemStack(Items.GOLDEN_APPLE, 4));
             barrel.setItem(2, bundle);
+            // Raf sınırını delecek savaş malları
+            barrel.setItem(5, new ItemStack(ModItems.CLIP.get(), 16));
+            barrel.setItem(6, new ItemStack(ModItems.RPG_ROCKET.get()));
+            barrel.setItem(7, new ItemStack(ModItems.FRAG_GRENADE.get()));
+            barrel.setItem(8, new ItemStack(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.SNIPER)));
             ((net.minecraft.world.Container) a().getBlockEntity(p(43, G + 1, 41))).setItem(3, new ItemStack(ModItems.INFINITE_AMMO.get()));
             var stand = new net.minecraft.world.entity.decoration.ArmorStand(a(), 45.5, G + 1, 41.5);
             stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
@@ -368,6 +378,11 @@ public final class KuleItest {
         d.check("fıçı, düşenek ve askıdaki yasaklı eşya çıkar, izinli kalır", () -> {
             var barrel = (net.minecraft.world.Container) a().getBlockEntity(p(41, G + 1, 41));
             var stands = a().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(p(45, G + 1, 41)).inflate(2));
+            for (int i = 5; i <= 8; i++) {
+                if (!barrel.getItem(i).isEmpty()) {
+                    return false;
+                }
+            }
             return barrel.getItem(0).isEmpty() && barrel.getItem(1).getCount() == 4 && barrel.getItem(2).is(Items.BUNDLE)
                     && ((net.minecraft.world.Container) a().getBlockEntity(p(43, G + 1, 41))).getItem(3).isEmpty()
                     && stands.size() == 1 && stands.getFirst().getItemBySlot(EquipmentSlot.CHEST).isEmpty() && stands.getFirst().getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET);

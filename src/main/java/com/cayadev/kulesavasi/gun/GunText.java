@@ -61,7 +61,7 @@ public final class GunText {
         lines.add(Component.translatable("kulesavasi.dmg.tip.ammo", rounds, state.effectiveClip(gun), gun.caliber(),
                 Component.translatable("kulesavasi.firemode." + state.fireMode().key())).withStyle(ChatFormatting.GRAY));
         if (gun.isLauncher()) {
-            lines.add(Component.translatable("kulesavasi.dmg.rocket", number(RpgRocketEntity.DIRECT_DAMAGE), number(RpgRocketEntity.BLAST_REACH)).withStyle(ChatFormatting.GOLD));
+            lines.add(Component.translatable("kulesavasi.dmg.rocket", number(DamageTable.ROCKET), number(DamageTable.ROCKET_REACH)).withStyle(ChatFormatting.GOLD));
         } else {
             lines.add(Component.translatable("kulesavasi.dmg.tip.shield", shield(gun, HitZone.BODY), shield(gun, HitZone.HEAD), shield(gun, HitZone.LIMB)).withStyle(ChatFormatting.AQUA));
             lines.add(Component.translatable("kulesavasi.dmg.tip.health", health(gun, HitZone.BODY), health(gun, HitZone.HEAD), health(gun, HitZone.LIMB)).withStyle(ChatFormatting.RED));
@@ -126,7 +126,7 @@ public final class GunText {
         }
         value(lines, "ads", gun.adsTicks() / now.optic().adsSpeedMult() / 20.0, gun.adsTicks() / next.optic().adsSpeedMult() / 20.0, true);
         value(lines, "zoom", 1 / now.optic().fovFactor(), 1 / next.optic().fovFactor(), false);
-        value(lines, "sound", Guns.heard(now), Guns.heard(next), true);
+        value(lines, "sound", now.heardFrom(), next.heardFrom(), true);
         if (next.hidesMuzzleFlash() && !now.hidesMuzzleFlash()) {
             lines.add(Component.translatable("kulesavasi.dmg.change.flash_off").withStyle(ChatFormatting.GREEN));
         }

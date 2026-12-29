@@ -55,8 +55,14 @@ public final class Bans {
         return match != null && match.phase().running() ? match : null;
     }
 
+    /** Deneme eşyası: maçta hiçbir ayarla, oylamayla veya modla açılmaz. */
+    private static final String ENDLESS_AMMO = "kulesavasi:infinite_ammo";
+
     /** Bu maçta yasak mı; sorulup kabul edilen eşya serbesttir. */
     public static boolean banned(Match match, String item) {
+        if (item.equals(ENDLESS_AMMO)) {
+            return true;
+        }
         if (match.voteBannedItems().contains(item)) {
             return true;
         }
@@ -143,10 +149,6 @@ public final class Bans {
 
     static boolean illegal(Match match, ServerPlayer player, ItemStack stack) {
         ServerLevel level = player.level();
-        // Sınırsız Cephane Yaratıcı/GM deneme eşyasıdır: yaratıcıdaki GM yapımda da tutabilir, diğerlerinden alınır.
-        if (building(match) && stack.is(ModItems.INFINITE_AMMO.get()) && player.getAbilities().instabuild) {
-            return false;
-        }
         // Onarım kiti yapım ve tamirde yaratıcı menüden alınıp elde tutulabilir; sandığa depolama ayrıca engellenir.
         if (building(match) && stack.is(ModItems.REPAIR_KIT.get())
                 && com.cayadev.kulesavasi.core.RepairKitRules.mayHoldInBuild(match.phase())) {

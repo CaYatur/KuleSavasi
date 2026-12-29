@@ -83,6 +83,11 @@ public record GunState(
         return muzzle.soundRangeMult();
     }
 
+    /** Atışın duyulduğu uzaklık, blok. */
+    public double heardFrom() {
+        return suppressed() ? 48 : 192;
+    }
+
     public boolean hidesMuzzleFlash() {
         return muzzle.hidesFlash();
     }

@@ -238,7 +238,12 @@ public final class Guns {
     }
 
     /** Envanterde Sınırsız Cephane var mı. */
+    /** Sınırsız Cephane yalnız maç dışında çalışır; maçtaki oyuncuda bulunsa bile etkisizdir. */
     public static boolean hasInfiniteAmmo(ServerPlayer player) {
+        Match match = GameService.get() == null ? null : GameService.get().match();
+        if (match != null && match.phase().running() && match.player(player.getUUID()) != null) {
+            return false;
+        }
         return player.getInventory().countItem(ModItems.INFINITE_AMMO.get()) > 0;
     }
 
@@ -355,12 +360,11 @@ public final class Guns {
     public static void strip(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (isGear(inventory.getItem(i)) && stripKit(inventory.getItem(i)) && !(player.getAbilities().instabuild && inventory.getItem(i).is(ModItems.INFINITE_AMMO.get()))) {
+            if (isGear(inventory.getItem(i)) && stripKit(inventory.getItem(i))) {
                 inventory.setItem(i, ItemStack.EMPTY);
             }
         }
-        if (isGear(player.containerMenu.getCarried()) && stripKit(player.containerMenu.getCarried())
-                && !(player.getAbilities().instabuild && player.containerMenu.getCarried().is(ModItems.INFINITE_AMMO.get()))) {
+        if (isGear(player.containerMenu.getCarried()) && stripKit(player.containerMenu.getCarried())) {
             player.containerMenu.setCarried(ItemStack.EMPTY);
         }
     }
@@ -914,7 +918,6 @@ public final class Guns {
         Vec3 right = look.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, player.getYRot() + 90) : right.normalize();
         Vec3 up = right.cross(look);
-        boolean suppressed = gunState.suppressed();
         double ads = aiming(hand, gun, gunState);
         Vec3 muzzle = eye.add(look.scale(gun.sidearm() ? 0.75 : 1.05)).add(right.scale(0.24 * (1 - ads))).add(0, -0.12, 0);
 
@@ -923,7 +926,7 @@ public final class Guns {
             Vec3 back = eye.subtract(look.scale(0.8));
             level.sendParticles(ParticleTypes.LARGE_SMOKE, back.x, back.y, back.z, 12, 0.25, 0.25, 0.25, 0.08);
             level.sendParticles(ParticleTypes.FLAME, back.x, back.y, back.z, 8, 0.15, 0.15, 0.15, 0.05);
-            shotFx(level, player, gun, false, muzzle, muzzle);
+            shotFx(level, player, gun, gunState, muzzle, muzzle);
             return;
         }
 
@@ -993,15 +996,7 @@ public final class Guns {
             }
             sendHitmarker(player, tier);
         });
-        shotFx(level, player, gun, suppressed, muzzle, primaryEnd);
-    }
-
-    /** Atışın duyulduğu uzaklık, blok. */
-    private static final double HEARD = 192;
-    private static final double HEARD_QUIET = 48;
-
-    static double heard(GunState state) {
-        return state.suppressed() ? HEARD_QUIET : HEARD;
+        shotFx(level, player, gun, gunState, muzzle, primaryEnd);
     }
 
     private static int markSize(Gun gun) {
@@ -1014,10 +1009,10 @@ public final class Guns {
     }
 
     /** Atışı duyabilecek ve görebilecek herkese bildirir. Ateş eden kendi sesini ve alevini beklemeden üretir. */
-    private static void shotFx(ServerLevel level, ServerPlayer player, Gun gun, boolean suppressed, Vec3 muzzle, Vec3 end) {
-        CombatEventPayload shot = CombatEventPayload.shotFx(player.getId(), gun.key(), suppressed,
+    private static void shotFx(ServerLevel level, ServerPlayer player, Gun gun, GunState gunState, Vec3 muzzle, Vec3 end) {
+        CombatEventPayload shot = CombatEventPayload.shotFx(player.getId(), gun.key(), gunState.suppressed(),
                 muzzle.x, muzzle.y, muzzle.z, end.x, end.y, end.z);
-        double reach = suppressed ? HEARD_QUIET : HEARD;
+        double reach = gunState.heardFrom();
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(player) <= reach * reach && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
                 PacketDistributor.sendToPlayer(viewer, shot);

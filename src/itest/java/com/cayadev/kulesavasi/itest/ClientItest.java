@@ -148,7 +148,7 @@ public final class ClientItest {
         for (String page : List.of("savas", "atolye", "roller", "klon", "silahlar", "tuzaklar", "oylar", "kurallar", "ayarlar", "ozet", "kayit", "arsiv")) {
             screen = "";
             command("kule sayfa " + page);
-            waitFor("sayfa " + page, 10, () -> screen.equals("PageScreen"));
+            waitFor("sayfa " + page, 10, () -> screen.equals(page.equals("silahlar") ? "GunPickScreen" : "PageScreen"));
             Thread.sleep(400);
             int[] counts = shoot("sayfa-" + page);
             report.check("sayfa çizilir: " + page, counts[3] == 0 && get(() -> mc().gui.screen() != null));

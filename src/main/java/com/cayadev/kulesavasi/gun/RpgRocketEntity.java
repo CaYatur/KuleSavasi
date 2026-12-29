@@ -35,10 +35,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** RPG-7 Roketi: kalın duman izli hızlı kuşatma roketi, duvar yıkımı ve tam kaos (WorldGuard saygılı). */
 public final class RpgRocketEntity extends Entity implements ItemSupplier {
-    /** Tam merkezdeki patlamanın götürdüğü can; uzaklaştıkça düzgün azalır ve {@link #BLAST_REACH} blokta biter. */
-    public static final double DIRECT_DAMAGE = 20.0;
-    public static final double BLAST_REACH = 9.0;
-
     private UUID ownerId;
     private TeamColor ownerTeam;
     private int life = 100;
@@ -143,13 +139,13 @@ public final class RpgRocketEntity extends Entity implements ItemSupplier {
         level.sendParticles(ModParticles.INFERNO_FLAME.get(), at.x, at.y + 0.5, at.z, 36, 2.2, 1.4, 2.2, 0.14);
         level.sendParticles(new DustParticleOptions(0xFF6A1A, 1.8F), at.x, at.y + 0.4, at.z, 30, 2.4, 1.4, 2.4, 0.08);
 
-        double radius = BLAST_REACH;
+        double radius = com.cayadev.kulesavasi.core.gun.DamageTable.ROCKET_REACH;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius))) {
             double dist = target.position().add(0, 0.9, 0).distanceTo(at);
             if (dist >= radius) {
                 continue;
             }
-            float dmg = (float) (DIRECT_DAMAGE * (1.0 - dist / radius));
+            float dmg = (float) (com.cayadev.kulesavasi.core.gun.DamageTable.ROCKET * (1.0 - dist / radius));
             if (target instanceof TargetDummyEntity dummy) {
                 dummy.recordGunDamage(shooter, dmg, BallisticsMath.HitZone.BODY, "rpg7");
                 continue;

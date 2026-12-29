@@ -7,6 +7,10 @@ import com.cayadev.kulesavasi.core.gun.BallisticsMath.HitZone;
  * ekranda görünen sayı ile oyundaki hasar hiçbir zaman ayrılmaz.
  */
 public final class DamageTable {
+    /** Roket tam merkezde bu kadar can götürür; uzaklaştıkça düzgün azalır ve {@link #ROCKET_REACH} blokta biter. */
+    public static final double ROCKET = 20.0;
+    public static final double ROCKET_REACH = 9.0;
+
     private DamageTable() {
     }
 
