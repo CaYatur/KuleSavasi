@@ -116,4 +116,5 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Sunucu (`Guns`):** Mermi `kulesavasi:bullet` hasar tipidir ve darbe sonrası korumaya takılmaz. Saçmalar `Strike` içinde hedef başına toplanır. Atış sesini, alevi ve çarpma efektini sunucu üretmez; `KIND_SHOT_FX` ve `KIND_BULLET_HOLE` olaylarını yollar.
 - **İstemci:** `GunAnimator` her karede bir çalışır (tetik, tepme, nişan, doldurma saati). `GunPose` girdiden poz üretir ve Minecraft'a bağlı değildir. `GunViewmodelRenderer` çizer, `Hands` elleri kaplamadan boyar, `GunFx` ses, kovan, duman, mermi izi ve çarpma üretir.
 - **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
+- **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
