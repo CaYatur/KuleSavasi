@@ -165,7 +165,9 @@ public final class ShowHud {
         double x = b.width() - wide - 6;
         double row = Math.min(25, (b.height() - 86.0) / texts.prizes.size());
         double y = Math.max(34, (b.height() - row * texts.prizes.size()) / 2 - 8);
-        text(b, texts.prizeTitle, x + wide, y - 10, .75, in, GREY, 1);
+        double titled = fit(b, texts.prizeTitle, .75, wide - 13);
+        b.fill(x, y - 14, x + wide, y - 3, alpha(.76 * in, PANEL));
+        text(b, texts.prizeTitle, x + 7, y - 8.5 - 4 * titled, titled, in, GREY, -1);
         for (int i = 0; i < texts.prizes.size(); i++) {
             Prize prize = texts.prizes.get(i);
             double one = Shot.smooth(i * .12, i * .12 + .4, in * (1 + texts.prizes.size() * .12));
