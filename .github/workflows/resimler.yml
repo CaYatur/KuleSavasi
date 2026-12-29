@@ -31,7 +31,14 @@ jobs:
         with:
           cache-read-only: false
       - name: Derle
-        run: ./gradlew itestClasses classes --console=plain
+        run: |
+          ./gradlew itestClasses classes --console=plain
+          for k in $(find build ~/.gradle/caches -name '*sources*.jar' 2>/dev/null | grep -i minecraft | head -3); do
+            echo "kaynak $k"
+            unzip -p "$k" net/minecraft/world/entity/Entity.java 2>/dev/null | grep -n -B12 -A4 'logical side not permitted' || true
+            unzip -p "$k" net/minecraft/world/entity/Entity.java 2>/dev/null | grep -n -A8 'boolean \(canSimulateMovement\|isLocalInstanceAuthoritative\|isEffectiveAi\)' || true
+            unzip -p "$k" net/minecraft/world/entity/item/PrimedTnt.java 2>/dev/null | grep -n -A28 'void tick()' || true
+          done
       - name: Maçı oyna, resimleri al
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers imagemagick > /dev/null
@@ -54,7 +61,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/cikti
-          for f in run/vitrin-client/resimler/*.png; do convert "$f" -resize 1280x -quality 86 -strip "/tmp/cikti/$(basename "$f" .png).jpg"; done
+          find run/vitrin-client/resimler -name '*.png' | while read -r f; do convert "$f" -resize 1280x -quality 86 -strip "/tmp/cikti/$(basename "$f" .png).jpg"; done
           cp run/*.log /tmp/cikti/ || true
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"

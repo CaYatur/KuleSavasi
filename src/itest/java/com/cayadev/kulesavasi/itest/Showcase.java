@@ -18,7 +18,6 @@ import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.Posts;
 import com.cayadev.kulesavasi.gun.GunItem;
 import com.cayadev.kulesavasi.gun.Guns;
-import com.cayadev.kulesavasi.gun.ThrownGrenadeEntity;
 import com.cayadev.kulesavasi.item.ModItems;
 import com.cayadev.kulesavasi.rules.Context;
 import com.cayadev.kulesavasi.trap.TrapCoreBlockEntity;
@@ -440,12 +439,16 @@ final class Showcase {
             stand(friend, 14, 1, 41.5, 0, 1.6, 41);
             stand(r1, -20, 1, 42.5, 17, 1.6, 45);
             stand(r2, -24, 1, 38.5, 11, 1.6, 41);
-            face(friend, 4, 2.4, 47);
-            ThrownGrenadeEntity.spawn(a(), friend.player, ThrownGrenadeEntity.Kind.SMOKE, ThrownGrenadeEntity.Kind.SMOKE.defaultFuse);
-            face(friend, 4, 2.4, 36);
-            ThrownGrenadeEntity.spawn(a(), friend.player, ThrownGrenadeEntity.Kind.SMOKE, ThrownGrenadeEntity.Kind.SMOKE.defaultFuse);
+            for (BlockPos at : List.of(p(-2, 1, 47), p(-3, 1, 36))) {
+                put(at, ModBlocks.SMOKE_TNT.get());
+                friend.hold(Items.FLINT_AND_STEEL);
+                friend.at(at.getX() + 1, at.getY(), at.getZ());
+                friend.use(at, net.minecraft.core.Direction.UP);
+            }
+            friend.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Guns.loaded(Gun.RIFLE));
+            stand(friend, 14, 1, 41.5, 0, 1.6, 41);
         });
-        d.ticks(110);
+        d.ticks(200);
     }
 
     private void trap(Part part, int value) throws Exception {
