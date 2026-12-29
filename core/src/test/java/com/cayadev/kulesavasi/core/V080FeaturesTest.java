@@ -243,7 +243,6 @@ final class V080FeaturesTest {
         roster.join(b1, "m1", roster.byColor(TeamColor.BLUE));
         Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(10, 10, 3, 10, 10, 100, false));
         match.rules().watchHold = 20;
-        match.rules().idleAfter = 1;
         match.rules().idleHold = 20;
         match.setArenaReady(true);
         assertEquals(Match.StartProblem.NONE, match.startBuild(roster, List.of(r1, b1), false));
@@ -262,9 +261,7 @@ final class V080FeaturesTest {
         assertEquals(2, match.watchWork());
         match.holdWatch(Set.of(TeamColor.RED, TeamColor.BLUE));
         assertTrue(match.watchContested());
-        // Kuzey Hedef Karakolu açılınca ilerleme ve çekişme
-        match.tick();
-        match.tick();
+        // Kuzey Hedef Karakolu savaşın ilk anından açıktır
         assertTrue(match.idleOpen());
         match.holdIdle(Set.of(TeamColor.BLUE));
         assertEquals(TeamColor.BLUE, match.idleHolder());
@@ -373,7 +370,6 @@ final class V080FeaturesTest {
 
         Match match = new Match(ArenaSettings.defaults(2), 0, 0, new MatchOptions(2, 2, 2, 0, 0, 200, false));
         match.rules().watchHold = 2;
-        match.rules().idleAfter = 2;
         match.rules().idleHold = 2;
         match.rules().pointsCapture = 15;
         match.rules().pointsHold = 2;

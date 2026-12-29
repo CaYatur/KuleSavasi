@@ -36,9 +36,7 @@ public final class Match {
     private int resumeLeft = -1;
     /** Raunt bitince kendiliğinden tamire geçene kadar kalan süre; yoksa -1. */
     private int nextRoundLeft = -1;
-    private long lastHurt;
     private long battleStarted;
-    private boolean idleOpen;
     private TeamColor idleHolder;
     private int idleTicks;
     private boolean idleContested;
@@ -407,25 +405,29 @@ public final class Match {
         return watchContested;
     }
 
-    /** Gözetleme kulesindeki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme. */
-    public void holdWatch(Set<TeamColor> present) {
+    /**
+     * Gözetleme kulesindeki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme.
+     *
+     * @return bu tick'te ele geçirildiyse takımın kazandığı puan, yoksa 0
+     */
+    public int holdWatch(Set<TeamColor> present) {
         if (!rules.watch || phase != Phase.BATTLE || paused) {
-            return;
+            return 0;
         }
         if (present.size() >= 2) {
             watchContested = true;
-            return;
+            return 0;
         }
         watchContested = false;
         if (present.isEmpty()) {
-            return;
+            return 0;
         }
         TeamColor only = present.iterator().next();
         if (watchWorker == null || watchWork <= 0) {
             if (only == watchOwner) {
                 watchWorker = null;
                 watchWork = 0;
-                return;
+                return 0;
             }
             watchWorker = only;
             watchWork = 1;
@@ -437,7 +439,7 @@ public final class Match {
                 watchWork = 0;
                 watchWorker = only == watchOwner ? null : only;
             }
-            return;
+            return 0;
         }
         if (watchWorker != null && watchWork >= rules.watchHold) {
             watchOwner = watchWorker;
@@ -445,10 +447,25 @@ public final class Match {
             watchWork = 0;
             watchContested = false;
             watchTimer = 0;
-            award(watchOwner, rules.pointsCapture);
             events().add(new MatchEvent.WatchTaken(watchOwner));
             events().add(new MatchEvent.WatchReveal(watchOwner));
+            return award(watchOwner, rules.pointsCapture);
         }
+        return 0;
+    }
+
+    /** Karakol ve kule yeni raunda sahipsiz, yarım ilerlemesi olmadan başlar. */
+    private void clearPoints() {
+        watchOwner = null;
+        watchWorker = null;
+        watchWork = 0;
+        watchContested = false;
+        watchTimer = 0;
+        objectiveOwner = null;
+        idleHolder = null;
+        idleTicks = 0;
+        idleContested = false;
+        holdPointsTimer = 0;
     }
 
     private void tickSupplies() {
@@ -544,8 +561,9 @@ public final class Match {
         return null;
     }
 
+    /** Hedef Karakolu savaşın ilk anından sonuna kadar açıktır; yalnız ayardan kapatılır. */
     public boolean idleOpen() {
-        return idleOpen;
+        return rules.objective && phase == Phase.BATTLE;
     }
 
     public TeamColor idleHolder() {
@@ -832,9 +850,7 @@ public final class Match {
         }
         truces.clear();
         crates.clear();
-        watchOwner = null;
-        objectiveOwner = null;
-        holdPointsTimer = 0;
+        clearPoints();
         for (PlayerState player : players.values()) {
             stand(player);
             player.quickRevives = 0;
@@ -892,7 +908,6 @@ public final class Match {
             }
         } else if (target == Phase.BATTLE) {
             wallDown = true;
-            idleOpen = true;
         }
         events().clear();
     }
@@ -980,7 +995,6 @@ public final class Match {
                 timer = Math.max(0, timer - 1);
                 if (timer == 0 && wallDown) {
                     battleStarted = clock;
-                    lastHurt = clock;
                     moveTo(Phase.BATTLE, 0);
                 }
             }
@@ -1059,9 +1073,8 @@ public final class Match {
             largest = Math.max(largest, members(team.color()).size());
         }
         relics.clear();
-        idleOpen = false;
-        idleTicks = 0;
-        idleHolder = null;
+        // Eski sürümden kalan yarım ilerleme de burada silinir.
+        clearPoints();
         for (TeamState team : teams) {
             team.cap = largest * options.livesPerPlayer();
             team.lives = team.withdrawn ? 0 : team.cap;
@@ -1112,15 +1125,6 @@ public final class Match {
         tickTruces();
         tickSupplies();
         tickLastStand();
-        if (allAtPeace()) {
-            lastHurt++;
-        }
-        if (!idleOpen && rules.idleAfter > 0 && clock - lastHurt >= rules.idleAfter) {
-            idleOpen = true;
-            idleTicks = 0;
-            idleHolder = null;
-            events().add(new MatchEvent.IdleObjective(true));
-        }
     }
 
     /** Çevrimdışı oyuncunun hiçbir süresi ilerlemez. */
@@ -1147,11 +1151,6 @@ public final class Match {
     }
 
     // --- Savaş
-
-    /** Oyuncular birbirine hasar verdi; hareket hedefinin sayacı baştan başlar. */
-    public void noteDamage() {
-        lastHurt = clock;
-    }
 
     /**
      * Canı biten oyuncu: yere düşer veya ölür.
@@ -1563,27 +1562,31 @@ public final class Match {
         return true;
     }
 
-    // --- Hareket hedefi ve son direniş
+    // --- Hedef Karakolu ve son direniş
 
-    /** Hedef karakolundaki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme. */
-    public void holdIdle(Set<TeamColor> standing) {
-        if (!idleOpen || phase != Phase.BATTLE) {
-            return;
+    /**
+     * Hedef Karakolu'ndaki takımlar; sıfırlanmayan çekişmeli (tug-of-war) ele geçirme.
+     *
+     * @return bu tick'te ele geçirildiyse takımın kazandığı puan, yoksa 0
+     */
+    public int holdIdle(Set<TeamColor> standing) {
+        if (!idleOpen() || paused) {
+            return 0;
         }
         if (standing.size() >= 2) {
             idleContested = true;
-            return;
+            return 0;
         }
         idleContested = false;
         if (standing.isEmpty()) {
-            return;
+            return 0;
         }
         TeamColor only = standing.iterator().next();
         if (idleHolder == null || idleTicks <= 0) {
             if (only == objectiveOwner) {
                 idleHolder = null;
                 idleTicks = 0;
-                return;
+                return 0;
             }
             idleHolder = only;
             idleTicks = 1;
@@ -1595,20 +1598,20 @@ public final class Match {
                 idleTicks = 0;
                 idleHolder = only == objectiveOwner ? null : only;
             }
-            return;
+            return 0;
         }
         if (idleHolder != null && idleTicks >= rules.idleHold) {
             TeamColor winner = idleHolder;
             idleHolder = null;
             idleTicks = 0;
             idleContested = false;
-            lastHurt = clock;
             objectiveOwner = winner;
-            award(winner, rules.pointsCapture);
-            events().add(new MatchEvent.IdleObjective(false));
+            int points = award(winner, rules.pointsCapture);
             gain(winner, rules.idleReward, MatchEvent.Gain.IDLE);
             members(winner).forEach(player -> player.addClips(1));
+            return points;
         }
+        return 0;
     }
 
     private void tickLastStand() {

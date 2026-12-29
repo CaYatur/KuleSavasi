@@ -8,7 +8,9 @@ import com.cayadev.kulesavasi.core.TeamColor;
 import com.cayadev.kulesavasi.rules.Context;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -84,10 +86,7 @@ public final class ArenaBuilder {
                 line(work, layout.area(slot), layout.groundY(), concrete(color));
             }
         }
-        // Kuzey yan kanadı: içine girilebilir taktik hedef karakolu.
-        buildObjectiveBunker(work, layout);
-        // Güney yan kanadı: içine girilebilir ve tırmanılabilir gözetleme kulesi.
-        buildWatchtower(work, layout);
+        work.addAll(wings(layout));
         // Yenilenmiş üst orta bekleme/gözlem platformu.
         platform(work, layout);
         return new ArenaBuilder(level, work, whenDone);
@@ -103,8 +102,30 @@ public final class ArenaBuilder {
         return new ArenaBuilder(level, work, whenDone);
     }
 
+    /** Yeni raunt: orta duvar geri gelir, karakol ve gözetleme kulesi boyasız ve sağlam hâline döner. */
     public static ArenaBuilder raiseWall(ServerLevel level, ArenaLayout layout, Runnable whenDone) {
-        return new ArenaBuilder(level, architecturalWall(layout), whenDone);
+        List<Column> work = architecturalWall(layout);
+        work.addAll(wings(layout));
+        return new ArenaBuilder(level, work, whenDone);
+    }
+
+    /**
+     * Kuzeydeki karakol ve güneydeki gözetleme kulesi. Her blok yalnız son hâliyle bir kez yazılır; parçası geç
+     * yüklenen bir sütunun sırası kaysa da üst üste binen tanımlar (önce hava, sonra duvar) birbirini silmez.
+     */
+    private static List<Column> wings(ArenaLayout layout) {
+        List<Column> drawn = new ArrayList<>();
+        buildObjectiveBunker(drawn, layout);
+        buildWatchtower(drawn, layout);
+        Map<Long, BlockState> last = new LinkedHashMap<>();
+        for (Column column : drawn) {
+            for (int y = column.from(); y <= column.to(); y++) {
+                last.put(BlockPos.asLong(column.x(), y, column.z()), column.state());
+            }
+        }
+        List<Column> work = new ArrayList<>();
+        last.forEach((at, state) -> work.add(new Column(BlockPos.getX(at), BlockPos.getZ(at), BlockPos.getY(at), BlockPos.getY(at), state)));
+        return work;
     }
 
     /**

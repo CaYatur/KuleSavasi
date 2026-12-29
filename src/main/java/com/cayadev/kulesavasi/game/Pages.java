@@ -253,7 +253,7 @@ public final class Pages {
         PRESETS.put("objects.dog_tags", List.of("true", "false"));
         PRESETS.put("objects.banners", List.of("true", "false"));
         PRESETS.put("fight.last_stand", List.of("true", "false"));
-        PRESETS.put("reward.idle_after", List.of("600", "1200", "0", "300"));
+        PRESETS.put("reward.objective", List.of("true", "false"));
         PRESETS.put("shop.shop", List.of("true", "false"));
         PRESETS.put("clones.clones", List.of("true", "false"));
         PRESETS.put("clones.leave_body", List.of("0", "30"));
@@ -397,12 +397,13 @@ public final class Pages {
     }
 
     private static PagePayload guide(GameService game, ServerPlayer player, boolean open) {
+        com.cayadev.kulesavasi.core.Rules rules = game.match() == null ? com.cayadev.kulesavasi.KuleConfig.rules() : game.match().rules();
         List<Component> lines = List.of(
                 text("guide.guns").withStyle(ChatFormatting.GOLD),
                 text("guide.traps").withStyle(ChatFormatting.AQUA),
                 text("guide.tnt").withStyle(ChatFormatting.RED),
                 text("guide.capture").withStyle(ChatFormatting.GREEN),
-                text("guide.wings").withStyle(ChatFormatting.YELLOW),
+                text("guide.wings", rules.idleHold / 20, rules.watchHold / 20, rules.pointsCapture, rules.idleReward, rules.pointsHoldEvery / 20, rules.pointsHold).withStyle(ChatFormatting.YELLOW),
                 text("guide.image").withStyle(ChatFormatting.LIGHT_PURPLE),
                 text("guide.hud").withStyle(ChatFormatting.GRAY)
         );

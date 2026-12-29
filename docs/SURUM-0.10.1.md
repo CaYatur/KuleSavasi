@@ -39,6 +39,15 @@
 - WorldEdit'te seçimin sınırı aşıyorsa yalnız izinli kısmı değişir, kaç bloğun atlandığı yazılır. WorldEdit isteğe bağlıdır, 7.4 sürümü denendi. Savaşta `/fill` gibi tamamen kapalıdır.
 - Tamir raundunda kendi alanının 3 blokluk koruma şeridine yeniden blok koyabilirsin.
 
+## Hedef Karakolu
+- Kuzeydeki Hedef Karakolu savaş başlar başlamaz açık. Eskiden 10 dakika kimse hasar almayınca açılıyordu.
+- Yazıları doğru yeri ve ödülü söylüyor, sahibi takımın adıyla görünüyor.
+- Yeni rauntta Hedef Karakolu ve Gözetleme Kulesi temiz başlar: yarım kalan ele geçirme ve boya sıfırlanır, binalar yenilenir.
+
+## Ayarlar
+- `/kule ayar` ile verilebilen sayıların üst sınırları yükseldi. Değer yazmadan çalıştırınca en az ve en çok sayıyı gösterir.
+- Kaldırılan oyuncuya 10 kalpten fazlası verilirse fazlası altın kalp olur.
+
 ## Yazılar
 - İkmal sandığı inince yazıda gerçek yeri görünür (X, Y, Z). Eskiden "%s %s %s" yazıyordu. Sahte sandığı açanın adı da aynı nedenle çıkmıyordu, o da düzeldi.
 

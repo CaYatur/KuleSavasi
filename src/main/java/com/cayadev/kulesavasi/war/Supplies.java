@@ -232,7 +232,7 @@ public final class Supplies {
             }
         }
         TeamColor prevOwner = match.watchOwner();
-        match.holdWatch(present);
+        int earned = match.holdWatch(present);
         TeamColor newOwner = match.watchOwner();
         if (newOwner != null && newOwner != prevOwner) {
             com.cayadev.kulesavasi.game.ArenaBuilder.paintWatchtower(game.arena(), match.layout(), newOwner);
@@ -243,8 +243,8 @@ public final class Supplies {
                 double angle = Math.PI * 2 * i / 24;
                 game.arena().sendParticles(burst, point.x + Math.cos(angle) * 3.4, point.y + 8.0, point.z + Math.sin(angle) * 3.4, 2, 0.2, 0.6, 0.2, 0.04);
             }
-            game.broadcast(Component.translatable("kulesavasi.watch.captured",
-                    GameService.teamName(match.team(newOwner)), match.rules().pointsCapture).withColor(newOwner.rgb()));
+            game.broadcast(Component.translatable(earned > 0 ? "kulesavasi.watch.captured" : "kulesavasi.watch.captured.plain",
+                    GameService.teamName(match.team(newOwner)), earned).withColor(newOwner.rgb()));
         }
         int now = game.server().getTickCount();
         int pct = match.rules().watchHold <= 0 ? 0 : Math.clamp((int) Math.round(match.watchWork() * 100.0 / match.rules().watchHold), 0, 100);
