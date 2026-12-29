@@ -72,7 +72,7 @@ Her şey **K** tuşundaki menüden yapılır. Yanlarında aynı işin komutu yaz
 6. Herkes **Hazırım** deyince (`/kule hazir`) 10 saniye sayılır, duvar iner, savaş başlar.
 7. Bir takım bitince yeni raunt açın (`/kule yeniraunt`) veya maçı kapatın (`/kule kapat`). Kapatınca herkes eski yerine ve eşyasına döner.
 
-Tek başınıza denemek için 3. adımda `/kule basla tek` yazın. Yapıma sonradan gelen arkadaşlar da katılabilir.
+Tek başınıza denemek için 3. adımda `/kule basla tek` yazın. Normal başlatılan maçta, yapım sürerken gelen arkadaşlar da takımlarına girebilir.
 
 ## Bir maç nasıl ilerler
 

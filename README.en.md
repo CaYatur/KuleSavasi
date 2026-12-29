@@ -72,7 +72,7 @@ Everything is in the menu on the **K** key. The matching command is shown next t
 6. Once everyone is ready (`/kule hazir`), there is a 10 second countdown, the wall comes down and the battle starts.
 7. When one team is left, start a new round (`/kule yeniraunt`) or close the match (`/kule kapat`). Closing it sends everyone back to where they were, with their own items.
 
-To try it alone, use `/kule basla tek` in step 3. Friends can also join later while you are still building.
+To try it alone, use `/kule basla tek` in step 3. In a normal match, friends who arrive while you are still building can join their team then.
 
 ## How a match goes
 
