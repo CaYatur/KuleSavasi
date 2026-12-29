@@ -7,6 +7,7 @@ import com.cayadev.kulesavasi.rules.WorldGuard;
 import com.sk89q.worldedit.EditSession;
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.WorldEditException;
+import com.sk89q.worldedit.coremc.CoreMcPermissionsProvider;
 import com.sk89q.worldedit.entity.BaseEntity;
 import com.sk89q.worldedit.entity.Entity;
 import com.sk89q.worldedit.event.extent.EditSessionEvent;
@@ -15,8 +16,6 @@ import com.sk89q.worldedit.extent.AbstractDelegateExtent;
 import com.sk89q.worldedit.extent.Extent;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.neoforge.NeoForgeAdapter;
-import com.sk89q.worldedit.neoforge.NeoForgePermissionsProvider;
-import com.sk89q.worldedit.neoforge.NeoForgeWorldEdit;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.util.Location;
 import com.sk89q.worldedit.util.eventbus.Subscribe;
@@ -42,8 +41,8 @@ public final class WorldEditBridge {
     public static void start() {
         WorldEdit.getInstance().getEventBus().register(new WorldEditBridge());
         // Pusula savaşta ışınlardı; komutları FairPlay, blokları çit durdurur, bu ikisine de uğramaz.
-        NeoForgePermissionsProvider usual = NeoForgeWorldEdit.inst.getPermissionsProvider();
-        NeoForgeWorldEdit.inst.setPermissionsProvider(new NeoForgePermissionsProvider() {
+        CoreMcPermissionsProvider usual = CoreMcPermissionsProvider.current();
+        CoreMcPermissionsProvider.setCurrent(new CoreMcPermissionsProvider() {
             @Override
             public boolean hasPermission(ServerPlayer player, String permission) {
                 boolean travel = permission.startsWith("worldedit.navigation.") && permission.endsWith(".tool");
@@ -68,7 +67,7 @@ public final class WorldEditBridge {
         }
         ServerPlayer player = game.server().getPlayerList().getPlayer(who.getUniqueId());
         if (player != null) {
-            event.setExtent(new Fence(event.getExtent(), player, NeoForgeAdapter.adapt(event.getWorld()), event.getStage() == EditSession.Stage.BEFORE_CHANGE));
+            event.setExtent(new Fence(event.getExtent(), player, NeoForgeAdapter.get().toNativeWorld(event.getWorld()), event.getStage() == EditSession.Stage.BEFORE_CHANGE));
         }
     }
 
@@ -89,13 +88,13 @@ public final class WorldEditBridge {
         }
 
         private static BlockPos pos(Location at) {
-            return BlockPos.containing(at.x(), at.y(), at.z());
+            return pos(at.toVector().toBlockPoint());
         }
 
         @Override
         public <T extends BlockStateHolder<T>> boolean setBlock(BlockVector3 at, T block) throws WorldEditException {
             BlockPos pos = pos(at);
-            if (!guard.mayChange(pos, NeoForgeAdapter.adapt(block.toImmutableState()))) {
+            if (!guard.mayChange(pos, NeoForgeAdapter.get().toNativeBlockState(block.toImmutableState()))) {
                 return false;
             }
             if (!last || !WorldGuard.isArena(level)) {
