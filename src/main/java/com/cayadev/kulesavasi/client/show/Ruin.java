@@ -25,11 +25,14 @@ final class Ruin {
     private static final int UP = 100;
     private static final int DOWN = 18;
 
+    /** Bir bölümün değişen hücreleri; sırası {@link #cell}. */
     private static final class Cells {
-        /** Hücre sırası, eski hâl, yeni hâl. */
-        final Map<Integer, BlockState[]> blocks = new HashMap<>();
-        /** Hücrenin eski gök ışığı. */
-        final Map<Integer, Integer> light = new HashMap<>();
+        /** Eski hâl; değişmeyen hücrede null. */
+        final BlockState[] old = new BlockState[4096];
+        /** Yazılan hâlin {@link RuinShape} numarası. */
+        final byte[] fresh = new byte[4096];
+        /** Eski gök ışığının bir fazlası; dokunulmadıysa 0. */
+        final byte[] light = new byte[4096];
     }
 
     private record Tile(int x, int z, double away) {
@@ -43,6 +46,7 @@ final class Ruin {
     private final List<Tile> tiles = new ArrayList<>();
     private final Map<Long, Cells> changed = new HashMap<>();
     private int next;
+    private int count;
 
     /** @param reachX patlamanın değdiği alanın yarısı; arenadan geniştir */
     Ruin(ClientLevel level, RuinShape shape, double x, double y, double z, int reachX, int reachZ) {
@@ -74,7 +78,7 @@ final class Ruin {
     }
 
     int changedCells() {
-        return changed.values().stream().mapToInt(cells -> cells.blocks.size()).sum();
+        return count;
     }
 
     private void shatter(Tile tile, Map<Long, Boolean> dirty) {
@@ -100,7 +104,7 @@ final class Ruin {
                     BlockState old = section.getBlockState(x & 15, y & 15, z & 15);
                     int what = shape.of(dx, y - cy, dz, top, !old.isAir());
                     if (what != RuinShape.KEEP) {
-                        write(section, x, y, z, old, state(what), dirty);
+                        write(section, x, y, z, old, what, dirty);
                     }
                 }
             }
@@ -117,20 +121,22 @@ final class Ruin {
         }).defaultBlockState();
     }
 
-    private void write(LevelChunkSection section, int x, int y, int z, BlockState old, BlockState fresh, Map<Long, Boolean> dirty) {
+    private void write(LevelChunkSection section, int x, int y, int z, BlockState old, int what, Map<Long, Boolean> dirty) {
         long key = SectionPos.asLong(x >> 4, y >> 4, z >> 4);
         Cells cells = changed.computeIfAbsent(key, k -> new Cells());
         int cell = cell(x, y, z);
-        section.setBlockState(x & 15, y & 15, z & 15, fresh, false);
-        cells.blocks.put(cell, new BlockState[] {old, fresh});
-        if (fresh.isAir()) {
+        section.setBlockState(x & 15, y & 15, z & 15, state(what), false);
+        cells.old[cell] = old;
+        cells.fresh[cell] = (byte) what;
+        count++;
+        if (what == RuinShape.CLEAR) {
             // Açılan yer gün ışığını alır; yoksa krater kapkara görünürdü.
             DataLayer sky = sky(SectionPos.of(x >> 4, y >> 4, z >> 4));
             if (sky != null) {
                 int before = sky.get(x & 15, y & 15, z & 15);
                 if (before < 15) {
                     sky.set(x & 15, y & 15, z & 15, 15);
-                    cells.light.put(cell, before);
+                    cells.light[cell] = (byte) (before + 1);
                 }
             }
         }
@@ -177,24 +183,21 @@ final class Ruin {
                 return;
             }
             LevelChunkSection section = chunk.getSections()[level.getSectionIndexFromSectionY(at.y())];
-            cells.blocks.forEach((cell, states) -> {
+            DataLayer sky = sky(at);
+            for (int cell = 0; cell < 4096; cell++) {
                 int x = cell & 15;
                 int y = cell >> 8;
                 int z = cell >> 4 & 15;
-                if (section.getBlockState(x, y, z) == states[1]) {
-                    section.setBlockState(x, y, z, states[0], false);
+                if (cells.old[cell] != null && section.getBlockState(x, y, z) == state(cells.fresh[cell])) {
+                    section.setBlockState(x, y, z, cells.old[cell], false);
                     mark(dirty, at.minBlockX() + x, at.minBlockY() + y, at.minBlockZ() + z);
                 }
-            });
-            DataLayer sky = sky(at);
-            if (sky != null) {
-                cells.light.forEach((cell, before) -> {
-                    if (sky.get(cell & 15, cell >> 8, cell >> 4 & 15) == 15) {
-                        sky.set(cell & 15, cell >> 8, cell >> 4 & 15, before);
-                    }
-                });
+                if (cells.light[cell] > 0 && sky != null && sky.get(x, y, z) == 15) {
+                    sky.set(x, y, z, cells.light[cell] - 1);
+                }
             }
         });
+        count = 0;
         changed.clear();
         next = tiles.size();
         repaint(dirty);
