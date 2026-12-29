@@ -118,3 +118,10 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
 - **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
+
+## Ayar sınırları (dal `ayar-sinirlari`)
+
+- `/kule ayar` ile verilebilen sayıların üst sınırları yükseldi, başlangıç değerleri ve alt sınırlar aynı. Sınırların tek yeri `KuleConfig`; ayar dosyası, komut ve menü oradan okur. Komut değer yazılmadan çalıştırılınca en az ve en çok değeri gösterir, sınır dışı değerde aralığı söyler.
+- `downed.revive_hearts` en çok 100. Can çubuğuna sığmayan kısım (10 kalbin üstü) altın kalptir (`Players.goldHearts`): iyileşmez, harcanınca biter, yere düşünce veya canlanınca silinir. Zindandan kurtarma da aynı sayıyı kullanır.
+- Bilerek yükseltilmeyenler: arena ölçüleri (dünya yüksekliği, arenalar arası uzaklık), `build_millis_per_tick` (bir tick 50 ms), `buffer` (şeritten dar olmalı), `backup_keep` (liste sunucuda okunur), `traps.max_cores` (liste tek pakette gider), `clones.max` (klon başına yol arama).
+- `explosives.big_per_round` ve `explosives.fire_per_round` 0.8.1'den beri hiçbir şeyi sınırlamaz, çünkü özel TNT kullanım sınırı kaldırılmıştı.

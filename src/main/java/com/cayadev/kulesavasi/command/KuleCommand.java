@@ -516,9 +516,14 @@ public final class KuleCommand {
     private static LiteralArgumentBuilder<CommandSourceStack> settings() {
         return literal("ayar").requires(ORGANIZER).then(word("ad").suggests((context, builder) -> SharedSuggestionProvider.suggest(KuleConfig.settings().keySet(), builder))
                 .executes(run((context, game) -> {
-                    var setting = KuleConfig.settings().get(text(context, "ad"));
-                    return setting == null ? fail(context, "kulesavasi.error.setting")
-                            : ok(context, Component.translatable("kulesavasi.setting", text(context, "ad"), String.valueOf(setting.get()), String.valueOf(setting.getDefault())));
+                    String name = text(context, "ad");
+                    var setting = KuleConfig.settings().get(name);
+                    if (setting == null) {
+                        return fail(context, "kulesavasi.error.setting");
+                    }
+                    int[] range = KuleConfig.range(name);
+                    return ok(context, range == null ? Component.translatable("kulesavasi.setting", name, String.valueOf(setting.get()), String.valueOf(setting.getDefault()))
+                            : Component.translatable("kulesavasi.setting.number", name, String.valueOf(setting.get()), String.valueOf(setting.getDefault()), range[0], range[1]));
                 }))
                 .then(word("deger").executes(run((context, game) -> {
                     String name = text(context, "ad");
@@ -526,6 +531,11 @@ public final class KuleCommand {
                         return fail(context, "kulesavasi.error.locked");
                     }
                     if (!KuleConfig.settings().containsKey(name) || !KuleConfig.change(name, text(context, "deger"))) {
+                        int[] range = KuleConfig.range(name);
+                        if (range != null) {
+                            context.getSource().sendFailure(Component.translatable("kulesavasi.error.setting_range", name, range[0], range[1]));
+                            return 0;
+                        }
                         return fail(context, "kulesavasi.error.setting");
                     }
                     game.broadcast(Component.translatable("kulesavasi.setting.changed", name, text(context, "deger")));

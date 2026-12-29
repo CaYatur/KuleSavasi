@@ -1,5 +1,6 @@
 package com.cayadev.kulesavasi.itest;
 
+import com.cayadev.kulesavasi.KuleConfig;
 import com.cayadev.kulesavasi.block.BenchBlockEntity;
 import com.cayadev.kulesavasi.block.ModBlocks;
 import com.cayadev.kulesavasi.core.Match;
@@ -116,8 +117,21 @@ final class LongBattle {
             put(other.getX() + 2, other.getY() + 1, other.getZ(), Blocks.AIR);
         });
         d.check("kapısı olan zindan geçer", () -> com.cayadev.kulesavasi.game.Scan.team(a(), m(), TeamColor.RED).isEmpty());
+        d.console("kule ayar downed.revive_hearts 101");
+        d.check("sınırın üstündeki kalp ayarı reddedilir", () -> setting("downed.revive_hearts") == 3);
+        d.console("kule ayar downed.revive_hearts 11");
+        d.console("kule ayar downed.time 86400");
+        d.console("kule ayar guns.start_clips 40");
         ready();
+        d.check("eski sınırın üstündeki ayarlar savaşa geçer", () -> setting("downed.revive_hearts") == 11 && m().rules().reviveHearts == 11
+                && m().rules().downTime == 86400 * 20 && m().rules().clipsStart == 40);
+        d.waitFor("yığından çok şarjör eksiksiz verilir", 40, () -> m1.player.getInventory().countItem(com.cayadev.kulesavasi.item.ModItems.CLIP.get()) == 40);
         d.run(() -> {
+            KuleConfig.change("downed.revive_hearts", "3");
+            KuleConfig.change("downed.time", "30");
+            KuleConfig.change("guns.start_clips", "2");
+            m().rules().reviveHearts = 3;
+            m().rules().downTime = 600;
             m().rules().reviveTime = 20;
             m().rules().finishTime = 20;
             m().rules().rescueTime = 20;
@@ -161,6 +175,10 @@ final class LongBattle {
             }
         });
         d.waitFor("korumalar", 400, () -> List.of(k1, k2, m1, m2).stream().allMatch(bot -> st(bot).protection() == 0));
+    }
+
+    private static int setting(String name) {
+        return (Integer) KuleConfig.settings().get(name).get();
     }
 
     private void downed() throws Exception {
@@ -226,12 +244,15 @@ final class LongBattle {
         d.ticks(5);
         d.check("zindandan uzaklaşamaz", () -> m1.player.position().distanceTo(Vec3.atCenterOf(dungeon)) < 4.5);
         d.run(() -> {
+            m().rules().reviveHearts = 11;
             k1.player.setShiftKeyDown(false);
             at(k1, 5, 10);
             near(m2, dungeon);
         });
         d.ticks(30);
-        d.check("arkadaşı zindandan kurtarır", () -> st(m1).alive() && m1.player.getHealth() >= 6 && m1.player.getHealth() <= 9);
+        d.note("kurtulanın canı " + d.get(() -> m1.player.getHealth() + " + " + m1.player.getAbsorptionAmount()));
+        d.check("arkadaşı zindandan kurtarır, on bir kalple", () -> st(m1).alive() && m1.player.getHealth() == 20 && m1.player.getAbsorptionAmount() == 2);
+        d.run(() -> m().rules().reviveHearts = 3);
     }
 
     private void tag() throws Exception {
@@ -243,6 +264,7 @@ final class LongBattle {
                 && !a().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(new BlockPos(ox - 5, G + 1, 10)).inflate(3)).isEmpty());
         d.run(() -> at(k2, -5, 10));
         d.ticks(5);
+        d.check("altın kalp ölünce gider", () -> m1.player.getAbsorptionAmount() == 0);
         d.check("rakip künyeyi alamaz", () -> m().relicsOf(k2.player.getUUID()).isEmpty());
         d.run(() -> {
             at(k2, 5, 30);
@@ -252,7 +274,8 @@ final class LongBattle {
         d.check("arkadaşı künyeyi alır", () -> m().relicsOf(m2.player.getUUID()).size() == 1);
         d.run(() -> near(m2, post(TeamColor.BLUE, PostKind.BANNER)));
         d.ticks(5);
-        d.check("üsse götürünce hak harcanmadan canlanır", () -> st(m1).alive() && !m1.player.isSpectator() && m().team(TeamColor.BLUE).lives() == lives);
+        d.check("üsse götürünce hak harcanmadan canlanır", () -> st(m1).alive() && !m1.player.isSpectator() && m().team(TeamColor.BLUE).lives() == lives
+                && m1.player.getHealth() == 20 && m1.player.getAbsorptionAmount() == 0);
     }
 
     private void banner() throws Exception {
