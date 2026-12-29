@@ -115,7 +115,38 @@ def kovan(ad, govde, dip, uzun):
     kaydet(os.path.join(PAR, ad), im[..., :3], im[..., 3] / 255)
 
 
+def yumusak(n, f, rng):
+    """Döşenmeyen yumuşak gürültü, 0..1."""
+    g = rng.random((f + 2, f + 2))
+    t = (np.arange(n) + .5) / n * f
+    i = np.floor(t).astype(int)
+    q = t - i
+    q = q * q * (3 - 2 * q)
+    A = g[i][:, i] * (1 - q)[None] + g[i][:, i + 1] * q[None]
+    B = g[i + 1][:, i] * (1 - q)[None] + g[i + 1][:, i + 1] * q[None]
+    return A * (1 - q)[:, None] + B * q[:, None]
+
+
+def sis():
+    """Sis yumakları: yan yana dört çeşit. Örtmesi SmokePuffs.falloff eğrisidir, kenarı pamuk gibi girintili."""
+    n = 128
+    genis = []
+    for k in range(4):
+        rng = np.random.default_rng(500 + k)
+        X, Y = izgara(n)
+        g = yumusak(n, 5, rng) * .55 + yumusak(n, 11, rng) * .30 + yumusak(n, 23, rng) * .15
+        R = np.hypot(X, Y) * (1 + (g - .5) * .85)
+        t = np.clip(1 - R ** 2, 0, 1)
+        a = t * t * (3 - 2 * t) * np.clip((1 - np.hypot(X, Y)) * 5, 0, 1)
+        # Işık yukarıdan: tepesi açık, altı hafif gölgeli; girintiler koyu.
+        ton = 232 - 20 * Y + (g - .5) * 62
+        genis.append(np.concatenate([np.clip(np.repeat(ton[..., None], 3, -1), 0, 255), a[..., None] * 255], -1))
+    im = np.concatenate(genis, 1)
+    kaydet(os.path.join(FX, 'sis.png'), im[..., :3], im[..., 3] / 255)
+
+
 def main():
+    sis()
     durbun('scope_4x.png', 4)
     durbun('scope_8x.png', 8)
     kovan('shell_casing.png', (226, 178, 72), (176, 132, 46), False)

@@ -407,7 +407,7 @@ public final class GameService {
             handleEvents(match);
             field.tick(match);
             traps.tick(match);
-            guns.tick(match);
+            guns.tick(match, false);
             war.tick(match);
             clones.tick(match);
             handleEvents(match);
@@ -422,8 +422,12 @@ public final class GameService {
             if (match.phase().running()) {
                 dirty = true;
             }
-        } else if (match == null) {
-            field.tick(null);
+        } else {
+            if (match == null) {
+                field.tick(null);
+            }
+            // Maç yokken ve geri yükleme sürerken de silahlar çalışır; yoksa başlayan doldurma hiç bitmez, silah kilitlenirdi.
+            guns.tick(match, true);
         }
         // Yağmur arena dünyasında hiç başlamaz.
         ServerLevel arena = arena();
@@ -875,7 +879,15 @@ public final class GameService {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (instance != null && event.getEntity() instanceof ServerPlayer player) {
+            instance.guns.forget(player.getUUID());
             instance.players.sync(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (instance != null && event.getEntity() instanceof ServerPlayer player) {
+            instance.guns.forget(player.getUUID());
         }
     }
 

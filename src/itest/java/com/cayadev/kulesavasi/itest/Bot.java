@@ -96,6 +96,7 @@ final class Bot {
             case ClientboundSoundPacket sound -> hear(sound);
             case ClientboundLevelParticlesPacket particles -> hear(particles);
             case ClientboundExplodePacket explosion -> hear(explosion);
+            case net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom when custom.payload() instanceof com.cayadev.kulesavasi.net.CombatEventPayload -> hear(custom);
             case ClientboundAddEntityPacket entity -> hear(entity);
             case net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket info -> hear(info);
             default -> {

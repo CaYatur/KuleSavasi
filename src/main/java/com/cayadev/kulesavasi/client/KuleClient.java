@@ -88,11 +88,12 @@ public final class KuleClient {
         modBus.addListener(KuleClient::registerRenderers);
         modBus.addListener(KuleClient::registerParticles);
         modBus.addListener(KuleClient::registerItemExtensions);
+        modBus.addListener(SmokePipelines::register);
         NeoForge.EVENT_BUS.register(KuleClient.class);
         NeoForge.EVENT_BUS.register(GunHud.class);
         NeoForge.EVENT_BUS.register(ScreenEffects.class);
         NeoForge.EVENT_BUS.register(GunAnimator.class);
-        NeoForge.EVENT_BUS.register(SmokeFog.class);
+        NeoForge.EVENT_BUS.register(SmokeClouds.class);
         NeoForge.EVENT_BUS.register(RepairHud.class);
         NeoForge.EVENT_BUS.register(CloneControl.class);
         NeoForge.EVENT_BUS.register(BulletHoleDecals.class);
@@ -197,7 +198,7 @@ public final class KuleClient {
             bounds = payload;
             clientLayout = payload.active() ? payload.layout() : null;
         });
-        event.register(SmokePayload.TYPE, (payload, context) -> SmokeFog.update(payload));
+        event.register(SmokePayload.TYPE, (payload, context) -> SmokeClouds.update(payload));
         event.register(RepairPayload.TYPE, (payload, context) -> RepairHud.update(payload));
         event.register(com.cayadev.kulesavasi.net.TrapStatusPayload.TYPE, (payload, context) -> TrapStatusHud.update(payload));
         event.register(com.cayadev.kulesavasi.net.TrapRenamePayload.TYPE, (payload, context) -> Minecraft.getInstance().gui.setScreen(new TrapRenameScreen(payload.current())));
@@ -265,13 +266,20 @@ public final class KuleClient {
         lines = List.of();
         ScreenEffects.clear();
         GunHud.clear();
-        SmokeFog.clear();
+        SmokeClouds.clear();
         RepairHud.clear();
         ClientImageCache.clear();
         CloneControl.clear();
         BulletHoleDecals.clear();
         TrapStatusHud.clear();
         CaptureHud.clear();
+    }
+
+    /** Yeniden doğma ve dünya değişimi: sunucu silahın yarım kalan işlerini siler, istemci de baştan başlar. */
+    @SubscribeEvent
+    public static void onClone(ClientPlayerNetworkEvent.Clone event) {
+        GunAnimator.clear();
+        GunFx.clear();
     }
 
     /** #17: İstemci tarafı ön blok koyma denetimi — yasak bölgede hayalet blok (ghost block) oluşmadan iptal edilir! */

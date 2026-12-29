@@ -693,6 +693,8 @@
   "kulesavasi.gun.shotgun.used": "Jump back",
   "kulesavasi.gun.sniper.used": "Next hit marks for longer",
   "kulesavasi.gun.ready": "[%s] ready",
+  "kulesavasi.gun.only_battle": "Guns only fire in the arena while the battle is on.",
+  "kulesavasi.gun.climbing": "You cannot shoot while climbing the rope.",
   "kulesavasi.gun.no_clips": "No clips left. Check the ammo rack at your base",
   "kulesavasi.gun.no_apple": "Your shield just broke, no golden apples yet",
   "kulesavasi.gun.cannot_move": "You can't dash right now",

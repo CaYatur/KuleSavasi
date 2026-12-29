@@ -693,6 +693,8 @@
   "kulesavasi.gun.shotgun.used": "Geri sıçradın",
   "kulesavasi.gun.sniper.used": "Sıradaki isabet uzun işaretler",
   "kulesavasi.gun.ready": "[%s] hazır",
+  "kulesavasi.gun.only_battle": "Silahlar yalnız savaş sürerken arenada ateş eder.",
+  "kulesavasi.gun.climbing": "İpe tırmanırken ateş edemezsin.",
   "kulesavasi.gun.no_clips": "Şarjörün kalmadı. Üsteki mermi rafına bak",
   "kulesavasi.gun.no_apple": "Kalkanın yeni kırıldı, altın elma yiyemezsin",
   "kulesavasi.gun.cannot_move": "Şu an atılamazsın",

@@ -31,7 +31,7 @@ public final class ModPayloads {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("8");
+        PayloadRegistrar registrar = event.registrar("9");
         registrar.playToClient(HudPayload.TYPE, HudPayload.CODEC);
         registrar.playToClient(OpenMenuPayload.TYPE, OpenMenuPayload.CODEC);
         registrar.playToClient(PagePayload.TYPE, PagePayload.CODEC);

@@ -117,8 +117,8 @@ final class V080FeaturesTest {
             cloud = cloud.ticked();
         }
         assertFalse(cloud.expired());
-        assertTrue(cloud.densityAt(10, 64, 10) > 0.7F);
-        assertEquals(0.0F, cloud.densityAt(30, 64, 10));
+        assertTrue(SmokePuffs.clarity(cloud, cloud.ageTicks(), 2, 65.6, 10, 18, 65.6, 10) < 0.05);
+        assertEquals(1.0, SmokePuffs.clarity(cloud, cloud.ageTicks(), 30, 65.6, 10, 40, 65.6, 10), 1e-9);
     }
 
     @Test
@@ -282,7 +282,7 @@ final class V080FeaturesTest {
         }
         assertEquals(14.0, SmokeCloud.DEFAULT_RADIUS, 0.01);
         SmokeCloud wide = new SmokeCloud(0, 64, 0, SmokeCloud.DEFAULT_RADIUS, 40, SmokeCloud.DEFAULT_DURATION);
-        assertTrue(wide.densityAt(10, 64, 0) > 0.2F);
+        assertTrue(SmokePuffs.clarity(wide, 40, 10, 65.6, 0, 4, 65.6, 0) < 0.2);
     }
 
     @Test

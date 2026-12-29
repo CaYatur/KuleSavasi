@@ -52,7 +52,11 @@ public final class Blasts {
     private static final int PER_TICK = 48;
     private static int tick = -1;
     private static int exploded;
-    private static final List<SmokeCloud> ACTIVE_SMOKES = new ArrayList<>();
+    /** Bulutu istemci çizer; sunucu yalnız yerini ve yaşını tutar, maç olmasa da ilerletir. */
+    private record Smoke(net.minecraft.resources.ResourceKey<Level> where, SmokeCloud cloud) {
+    }
+
+    private static final List<Smoke> ACTIVE_SMOKES = new ArrayList<>();
 
     /** Büyük TNT: yalnız toprak, doğal taş ve zayıf bloklar. */
     private static final ExplosionDamageCalculator WEAK_ONLY = new ExplosionDamageCalculator() {
@@ -108,22 +112,20 @@ public final class Blasts {
         if (ACTIVE_SMOKES.isEmpty()) {
             return;
         }
-        List<SmokeCloud> next = new ArrayList<>(ACTIVE_SMOKES.size());
-        for (SmokeCloud cloud : ACTIVE_SMOKES) {
-            SmokeCloud ticked = cloud.ticked();
-            if (!ticked.expired()) {
-                next.add(ticked);
+        ACTIVE_SMOKES.replaceAll(one -> new Smoke(one.where, one.cloud.ticked()));
+        ACTIVE_SMOKES.removeIf(one -> one.cloud.expired());
+        if (event.getServer().getTickCount() % 10 == 0 || ACTIVE_SMOKES.isEmpty()) {
+            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+                sendSmoke(player);
             }
         }
-        ACTIVE_SMOKES.clear();
-        ACTIVE_SMOKES.addAll(next);
-        if (event.getServer().getTickCount() % 4 == 0 || ACTIVE_SMOKES.isEmpty()) {
-            SmokePayload payload = ACTIVE_SMOKES.isEmpty() ? SmokePayload.EMPTY : new SmokePayload(List.copyOf(ACTIVE_SMOKES));
-            for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-                if (player.connection.hasChannel(SmokePayload.TYPE)) {
-                    PacketDistributor.sendToPlayer(player, payload);
-                }
-            }
+    }
+
+    /** Oyuncuya yalnız bulunduğu dünyanın bulutları gider. */
+    private static void sendSmoke(ServerPlayer player) {
+        if (player.connection.hasChannel(SmokePayload.TYPE)) {
+            List<SmokeCloud> near = ACTIVE_SMOKES.stream().filter(one -> one.where == player.level().dimension()).map(Smoke::cloud).toList();
+            PacketDistributor.sendToPlayer(player, near.isEmpty() ? SmokePayload.EMPTY : new SmokePayload(near));
         }
     }
 
@@ -232,7 +234,6 @@ public final class Blasts {
         return !(one instanceof ServerPlayer player) || !player.isSpectator() && com.cayadev.kulesavasi.rules.Hands.tied(player).allowed();
     }
 
-    /** CS2 tarzı hacimsel beyaz sis bulutu: körlük vermez, 10 blokluk yoğun beyaz kubbe + içeride beyaz sis! */
     /** Sis Bombası ve Sis TNT'si için CS2 hacimsel beyaz sis bulutu oluşturur. */
     public static void spawnSmokeCloud(ServerLevel level, Vec3 at) {
         GameService game = GameService.get();
@@ -244,34 +245,8 @@ public final class Blasts {
     private static void cloud(GameService game, ServerLevel level, Vec3 at) {
         level.playSound(null, at.x, at.y, at.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 2.8F, 0.65F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1.8F, 0.7F);
-        SmokeCloud initial = new SmokeCloud(at.x, at.y, at.z, SmokeCloud.DEFAULT_RADIUS, 0, SmokeCloud.DEFAULT_DURATION);
-        ACTIVE_SMOKES.add(initial);
-        SmokePayload payload = new SmokePayload(List.copyOf(ACTIVE_SMOKES));
-        for (ServerPlayer p : level.players()) {
-            if (p.connection.hasChannel(SmokePayload.TYPE)) {
-                PacketDistributor.sendToPlayer(p, payload);
-            }
-        }
-        // İlk güçlü hacimsel şişme dalgası (14 blokluk geniş ve yoğun CS2 beyaz sis kubbesi).
-        level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + 1.4, at.z, 64, 3.6, 1.8, 3.6, 0.08);
-        game.traps().effects().run(SmokeCloud.DEFAULT_DURATION, age -> {
-            if (age % 2 == 0) {
-                double expand = Math.min(1.0, (age + 5) / 24.0);
-                double r = SmokeCloud.DEFAULT_RADIUS * 0.74 * expand;
-                double h = SmokeCloud.DEFAULT_RADIUS * 0.46 * expand;
-                int count = age < 390 ? 34 : 14;
-                level.sendParticles(ModParticles.WHITE_SMOKE.get(), at.x, at.y + h * 0.52, at.z, count, r * 0.68, h * 0.46, r * 0.68, 0.02);
-                if (age < 380 && age % 4 == 0) {
-                    // Kubbenin dış çeperinde dolgun yumuşak bulut halkası.
-                    double ang = age * 0.35;
-                    double ringR = r * 0.62;
-                    level.sendParticles(ModParticles.WHITE_SMOKE.get(),
-                            at.x + Math.cos(ang) * ringR, at.y + 1.6, at.z + Math.sin(ang) * ringR,
-                            8, 1.8, 1.2, 1.8, 0.015);
-                }
-            }
-            return true;
-        });
+        ACTIVE_SMOKES.add(new Smoke(level.dimension(), new SmokeCloud(at.x, at.y - 0.5, at.z, SmokeCloud.DEFAULT_RADIUS, 0, SmokeCloud.DEFAULT_DURATION)));
+        level.players().forEach(Blasts::sendSmoke);
     }
 
     /** Özel modlu Alev TNT patlaması: genişleyen ateş şok dalgası, yükselen INFERNO_FLAME alev topları ve kor kıvılcımları. */

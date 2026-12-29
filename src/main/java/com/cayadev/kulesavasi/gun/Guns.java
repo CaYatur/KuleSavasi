@@ -83,7 +83,8 @@ public final class Guns {
         final ArrayDeque<AABB> past = new ArrayDeque<>();
         final Map<Gun, FireClock> clocks = new EnumMap<>(Gun.class);
         int burstRemaining;
-        long burstNextTick;
+        double burstNext;
+        long toldAt = Long.MIN_VALUE;
         long rapidUntil;
         boolean longMark;
         Gun reloading;
@@ -166,6 +167,9 @@ public final class Guns {
     private final Map<TeamColor, List<Mark>> marks = new EnumMap<>(TeamColor.class);
     private final List<java.util.function.Supplier<List<? extends Target>>> targets = new ArrayList<>();
     private String match = "";
+    /** Atış saatleri, tick. Sunucu yavaşlayınca gerçek zamana yetişir; yoksa hızlı silahların mermileri yutulurdu. */
+    private double now;
+    private long lastNanos = System.nanoTime();
 
     public Guns(GameService game) {
         this.game = game;
@@ -189,6 +193,36 @@ public final class Guns {
             return true;
         }
         return player.getAbilities().instabuild || match == null || !match.phase().running();
+    }
+
+    /** Sunucu bu oyuncunun atışını şu an kabul eder mi. İstemci aynı cevaba bakar, boşuna alev ve ses üretmez. */
+    private boolean ready(Match match, ServerPlayer player) {
+        return !player.isSpectator() && canUseGuns(match, player) && Hands.tied(player).allowed() && !game.war().grapples().climbing(player.getUUID());
+    }
+
+    /** Silah neden çalışmıyor: sessizce yok saymak yerine oyuncuya yazılır, en çok iki saniyede bir. */
+    private void refuse(Match match, ServerPlayer player) {
+        Hand hand = hand(player.getUUID());
+        long time = game.server().getTickCount();
+        if (hand.toldAt != Long.MIN_VALUE && time - hand.toldAt < 40) {
+            return;
+        }
+        hand.toldAt = time;
+        var reason = Hands.tied(player);
+        player.sendOverlayMessage(Component.translatable(!reason.allowed() ? reason.key()
+                : canUseGuns(match, player) ? "kulesavasi.gun.climbing" : "kulesavasi.gun.only_battle").withStyle(ChatFormatting.RED));
+    }
+
+    /** Yarım kalmış doldurma silahı kilitleyemez: silah değiştiyse, saat geri gittiyse veya süresi çoktan dolduysa düşer. */
+    private static void dropStale(ServerPlayer player, Hand hand) {
+        if (hand.reloading == null) {
+            return;
+        }
+        long clock = reloadClock(player);
+        if (GunItem.of(player.getMainHandItem()) != hand.reloading || player.getInventory().getSelectedSlot() != hand.slot
+                || clock < hand.reloadStart || clock > hand.reloadEnd + 40) {
+            hand.reloading = null;
+        }
     }
 
     private long nowTick(Match match, ServerPlayer player) {
@@ -398,7 +432,15 @@ public final class Guns {
 
     // --- Her tick
 
-    public void tick(Match match) {
+    /**
+     * Maç yokken de her tick çağrılır: serbest denemede doldurma, seri atış ve sapma da ilerler.
+     *
+     * @param frozen maç yok veya geri yükleme yüzünden duruyor; kimseye silah dağıtılmaz, kalkan ilerlemez
+     */
+    public void tick(Match match, boolean frozen) {
+        long nanos = System.nanoTime();
+        now += Math.clamp((nanos - lastNanos) / 5e7, 1, 40);
+        lastNanos = nanos;
         if (match != null && !this.match.equals(match.id() + match.round())) {
             this.match = match.id() + match.round();
             hands.clear();
@@ -410,7 +452,7 @@ public final class Guns {
         for (ServerPlayer player : game.server().getPlayerList().getPlayers()) {
             PlayerState state = match == null ? null : match.player(player.getUUID());
             boolean arena = WorldGuard.isArena(player.level());
-            if (match != null && state != null) {
+            if (match != null && state != null && !frozen) {
                 if (arena && match.phase() == Phase.BUILD && game.server().getTickCount() % 10 == 0) {
                     stripForBuild(player);
                     if (com.cayadev.kulesavasi.core.RuleEngine.isSpecialTntBlocked(match.phase(), match.rules().specialTntInBuild)) {
@@ -427,11 +469,11 @@ public final class Guns {
             hand.speed = hand.lastPos == null ? 0 : Math.min(1, at.subtract(hand.lastPos).horizontalDistance());
             hand.lastPos = at;
             hand.bloom = SpreadModel.decay(hand.bloom);
-            if (on && arena && state != null) {
+            if (on && arena && state != null && !frozen) {
                 if (!match.paused()) {
                     hand.shield.tick(clock);
                     tickReload(match, hand, player, rclock);
-                    tickBurst(match, state, hand, player, clock);
+                    tickBurst(match, state, hand, player);
                     if (state.alive()) {
                         give(player, new ItemStack(ModItems.CLIP.get(), state.takeBonusClips()));
                     }
@@ -444,7 +486,10 @@ public final class Guns {
                 hand.past.clear();
                 if (canUseGuns(match, player)) {
                     tickReload(match, hand, player, rclock);
-                    tickBurst(match, state, hand, player, clock);
+                    tickBurst(match, state, hand, player);
+                } else {
+                    hand.reloading = null;
+                    hand.burstRemaining = 0;
                 }
             }
             send(match, state, player, hand, (on && arena) || canUseGuns(match, player));
@@ -454,8 +499,8 @@ public final class Guns {
         }
     }
 
-    private void tickBurst(Match match, PlayerState state, Hand hand, ServerPlayer player, long clock) {
-        if (hand.burstRemaining <= 0 || clock < hand.burstNextTick) {
+    private void tickBurst(Match match, PlayerState state, Hand hand, ServerPlayer player) {
+        if (hand.burstRemaining <= 0 || now < hand.burstNext) {
             return;
         }
         ItemStack stack = player.getMainHandItem();
@@ -470,7 +515,7 @@ public final class Guns {
             return;
         }
         hand.burstRemaining--;
-        hand.burstNextTick = clock + Math.max(1, Math.round(gun.ticksPerShot()));
+        hand.burstNext = now + Math.max(1, Math.round(gun.ticksPerShot()));
         GunItem.setState(stack, st.consumeRound(gun));
         fireSingle(match, state, player, gun, GunItem.state(stack), hand);
     }
@@ -479,7 +524,8 @@ public final class Guns {
         if (!player.connection.hasChannel(GunPayload.TYPE)) {
             return;
         }
-        GunPayload next = GunPayload.OFF;
+        boolean ready = ready(match, player);
+        GunPayload next = ready ? GunPayload.IDLE : GunPayload.OFF;
         boolean alive = state == null || state.alive();
         if (on && alive) {
             ItemStack stack = player.getMainHandItem();
@@ -504,7 +550,8 @@ public final class Guns {
                     wait,
                     hand.hits,
                     hand.headshots,
-                    clock < hand.rapidUntil
+                    clock < hand.rapidUntil,
+                    ready
             );
         }
         if (!next.equals(hand.sent)) {
@@ -609,11 +656,16 @@ public final class Guns {
         Match match = game.match();
         ItemStack stack = player.getMainHandItem();
         Gun gun = GunItem.of(stack);
-        if (!canUseGuns(match, player) || gun == null || !Hands.tied(player).allowed()) {
+        if (gun == null) {
+            return;
+        }
+        if (!ready(match, player)) {
+            refuse(match, player);
             return;
         }
         GunState st = GunItem.state(stack);
         Hand hand = hand(player.getUUID());
+        dropStale(player, hand);
         if (hand.reloading != null) {
             return;
         }
@@ -782,11 +834,15 @@ public final class Guns {
         PlayerState state = match == null ? null : match.player(player.getUUID());
         ItemStack stack = player.getMainHandItem();
         Gun gun = GunItem.of(stack);
-        if (!canUseGuns(match, player) || gun == null || !Hands.tied(player).allowed()
-                || game.war().grapples().climbing(player.getUUID())) {
+        if (gun == null) {
+            return;
+        }
+        if (!ready(match, player)) {
+            refuse(match, player);
             return;
         }
         Hand hand = hand(player.getUUID());
+        dropStale(player, hand);
         long clock = nowTick(match, player);
         GunState st = GunItem.state(stack);
 
@@ -799,9 +855,8 @@ public final class Guns {
             }
         }
 
-        // Atış saati sunucu tick'iyle sayar: maç saati duraklayınca veya değişince silah takılmaz.
+        // Atış saati maçtan bağımsızdır: maç saati duraklayınca veya değişince silah takılmaz.
         FireClock timer = hand.clock(gun);
-        long now = game.server().getTickCount();
         if (!timer.ready(now)) {
             return;
         }
@@ -825,7 +880,7 @@ public final class Guns {
 
         if (burst && after.totalRounds() > 0) {
             hand.burstRemaining = gun.burstSize() - 1;
-            hand.burstNextTick = clock + Math.max(1, Math.round(rate));
+            hand.burstNext = now + Math.max(1, Math.round(rate));
         }
 
         fireSingle(match, state, player, gun, after, hand);
@@ -1082,6 +1137,7 @@ public final class Guns {
         return new PagePayload("silahlar", Component.translatable("kulesavasi.menu.page.silahlar"), text, buttons, 1, open);
     }
 
+    /** Oyuncu çıktı, yeniden doğdu veya dünya değiştirdi: silahın yarım kalan bütün durumu silinir, ekranı baştan gönderilir. */
     public void forget(UUID id) {
         Hand hand = hands.get(id);
         if (hand != null) {
@@ -1092,6 +1148,8 @@ public final class Guns {
             hand.ads = false;
             hand.lastPos = null;
             hand.clocks.clear();
+            hand.bloom = 0;
+            hand.toldAt = Long.MIN_VALUE;
         }
         lastWeapons.remove(id);
     }

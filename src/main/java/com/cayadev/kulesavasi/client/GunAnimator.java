@@ -1,7 +1,6 @@
 package com.cayadev.kulesavasi.client;
 
 import com.cayadev.kulesavasi.KuleConfig;
-import com.cayadev.kulesavasi.core.Phase;
 import com.cayadev.kulesavasi.core.gun.AmmoRules;
 import com.cayadev.kulesavasi.core.gun.FireClock;
 import com.cayadev.kulesavasi.core.gun.FireMode;
@@ -23,7 +22,6 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -63,6 +61,8 @@ public final class GunAnimator {
     // Mermi öngörüsü: sunucudan onay gelmemiş atışlar
     private static final Deque<Double> UNCONFIRMED = new ArrayDeque<>();
     private static int seenRounds = -1;
+    /** Sunucunun art arda saymadığı atışlar. Üçü geçince gösteri susar; oyuncu boşa ateş ettiğini görsün. */
+    private static int lost;
 
     private static double shotAt = -99;
     private static double shotInterval = 2;
@@ -185,6 +185,7 @@ public final class GunAnimator {
         BURST.clear();
         UNCONFIRMED.clear();
         seenRounds = -1;
+        lost = 0;
         shotIndex = 0;
         tailDue = false;
         bloom = 0;
@@ -367,12 +368,16 @@ public final class GunAnimator {
     /** Sunucudan gelen mermi sayısıyla kendi attıklarını eşleştirir. */
     private static void confirm(GunState state) {
         int rounds = state.totalRounds();
+        if (seenRounds > rounds) {
+            lost = 0;
+        }
         for (int gone = seenRounds - rounds; gone > 0 && !UNCONFIRMED.isEmpty(); gone--) {
             UNCONFIRMED.pollFirst();
         }
         seenRounds = rounds;
-        while (!UNCONFIRMED.isEmpty() && now - UNCONFIRMED.peekFirst() > 20) {
+        while (!UNCONFIRMED.isEmpty() && now - UNCONFIRMED.peekFirst() > 30) {
             UNCONFIRMED.pollFirst();
+            lost++;
         }
     }
 
@@ -380,13 +385,9 @@ public final class GunAnimator {
         return Math.max(0, state.totalRounds() - UNCONFIRMED.size());
     }
 
-    /** Sunucunun atışı kabul edeceği durum. Yerde, eli bağlı veya yapım aşamasında boşuna alev ve ses çıkmasın. */
+    /** Sunucu atışı kabul edecek mi: karar sunucudan gelir, istemci tahmin yürütmez. */
     private static boolean allowed(LocalPlayer player) {
-        if (player.getPose() == Pose.SWIMMING && !player.isInWater() || player.isSleeping()) {
-            return false;
-        }
-        var hud = KuleClient.hud();
-        return player.getAbilities().instabuild || !hud.phase().running() || hud.phase() == Phase.BATTLE;
+        return GunHud.state().ready() && !player.isSleeping();
     }
 
     private static void trigger(LocalPlayer player, Gun gun, GunState state, boolean down, boolean control) {
@@ -403,7 +404,16 @@ public final class GunAnimator {
             wantedFire = false;
             return;
         }
-        if (draw > .12 || !allowed(player) || !BURST.isEmpty()) {
+        if (draw > .12 || !BURST.isEmpty()) {
+            return;
+        }
+        if (!allowed(player)) {
+            // Tetik yine gider: sunucu neden ateş edilemediğini yazar.
+            if (!wantedFire) {
+                wantedFire = true;
+                send(player, ActionPayload.FIRE);
+            }
+            clickAt = -99;
             return;
         }
         if (GunHud.isReloading() && !(gun.shellByShell() && state.loaded() > 0)) {
@@ -450,6 +460,9 @@ public final class GunAnimator {
     /** Atışın oyuncuya görünen ve duyulan yanı, beklemeden. */
     private static void shoot(LocalPlayer player, Gun gun, GunState state, double rate) {
         UNCONFIRMED.addLast(now);
+        if (lost >= 3) {
+            return;
+        }
         shotAt = now;
         shotInterval = rate;
         inspectAt = -999;

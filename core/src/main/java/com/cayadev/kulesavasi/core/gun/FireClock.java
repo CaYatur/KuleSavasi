@@ -7,8 +7,11 @@ package com.cayadev.kulesavasi.core.gun;
 public final class FireClock {
     /** Sunucunun erken gelen atışa tanıdığı pay (tick). */
     public static final double SERVER_EARLY = 2.0;
-    /** Geç gelen atışların sırasını koruduğu süre (tick). */
-    public static final double SERVER_LATE = 3.0;
+    /**
+     * Geç gelen atışların sırasını koruduğu süre (tick). Ağ yarım saniye takılınca biriken atışlar birlikte gelir;
+     * hepsi kendi sırasına yazılır, hiçbiri yutulmaz. Ortalama hız yine aşılamaz.
+     */
+    public static final double SERVER_LATE = 14.0;
 
     private final double early;
     private final double late;
@@ -37,7 +40,8 @@ public final class FireClock {
     }
 
     public void fired(double now, double interval) {
-        double base = now - next < late ? next : now;
+        // Sunucuda ilk atış da gecikmiş olabilir: ardından gelenlere yer kalsın diye saat payı kadar geriden başlar.
+        double base = now - next < late ? next : early > 0 ? now - late : now;
         next = base + interval;
     }
 

@@ -91,6 +91,7 @@ public final class KuleItest {
     private void match() throws Exception {
         d.run(() -> List.of(k1, k2, m1, m2).forEach(Bot::join));
         d.ticks(5);
+        freePlay();
         d.run(() -> {
             k1.player.getInventory().setItem(3, new ItemStack(Items.DIAMOND, 7));
             k1.command("kule arena kur 2");
@@ -144,6 +145,72 @@ public final class KuleItest {
         d.check("çökmeden önce mavi1 ölü", () -> !m().player(Bot.id("mavi1")).alive());
         d.run(() -> d.server.saveEverything(true, true, true));
         d.finish(true);
+    }
+
+    /**
+     * Maç kurulmadan, dünyada silah denemesi. 0.10.0'da burada başlayan doldurma hiç bitmiyordu; o andan sonra oyuncunun
+     * bütün atışları sayılmıyor, duvarda iz çıkmıyor, cam kırılmıyor, ancak çıkıp girince düzeliyordu.
+     */
+    private void freePlay() throws Exception {
+        d.check("denemede maç yok", () -> m() == null);
+        BlockPos feet = d.get(() -> k1.player.blockPosition().atY(150));
+        BlockPos glass = feet.offset(0, 1, 4);
+        d.run(() -> {
+            ServerLevel world = k1.player.level();
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -1; y <= 3; y++) {
+                    world.setBlockAndUpdate(feet.offset(x, y, 7), Blocks.STONE.defaultBlockState());
+                }
+            }
+            world.setBlockAndUpdate(feet.below(), Blocks.STONE.defaultBlockState());
+            k1.at(feet.getX(), feet.getY(), feet.getZ());
+            k1.player.getInventory().setItem(8, new ItemStack(ModItems.INFINITE_AMMO.get()));
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.DEAGLE));
+        });
+        d.ticks(3);
+        fireAt(glass);
+        d.check("maç yokken silah ateş eder", () -> rounds() == 7);
+        d.run(() -> GameService.get().guns().reload(k1.player));
+        d.ticks(50);
+        d.check("sınırsız cephanede yarım şarjör dolar", () -> rounds() == 8);
+        for (int i = 0; i < 9; i++) {
+            fireAt(glass);
+            d.ticks(6);
+        }
+        d.check("şarjör boşalır", () -> rounds() == 0);
+        d.ticks(60);
+        d.check("boş silah kendiliğinden dolar", () -> rounds() == 7);
+        d.run(() -> {
+            k1.player.level().setBlockAndUpdate(glass, Blocks.GLASS.defaultBlockState());
+            k1.heard.clear();
+        });
+        fireAt(glass);
+        d.ticks(6);
+        fireAt(glass);
+        d.ticks(2);
+        d.check("doldurduktan sonra cam kırılır", () -> k1.player.level().getBlockState(glass).isAir());
+        d.check("doldurduktan sonra duvarda iz çıkar", () -> k1.heard.stream().anyMatch(packet -> packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket custom
+                && custom.payload() instanceof com.cayadev.kulesavasi.net.CombatEventPayload event && event.kind() == com.cayadev.kulesavasi.net.CombatEventPayload.KIND_BULLET_HOLE));
+        // Doldururken silah değiştirmek de kilitlemez.
+        d.run(() -> {
+            GameService.get().guns().reload(k1.player);
+            k1.player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.cayadev.kulesavasi.gun.Guns.loaded(com.cayadev.kulesavasi.core.gun.Gun.RIFLE));
+        });
+        int before = d.get(this::rounds);
+        fireAt(glass);
+        d.check("doldururken değişen silah hemen atar", () -> rounds() == before - 1);
+        d.run(() -> k1.player.getInventory().clearContent());
+    }
+
+    private int rounds() {
+        return com.cayadev.kulesavasi.gun.GunItem.loaded(k1.player.getMainHandItem());
+    }
+
+    private void fireAt(BlockPos target) {
+        d.run(() -> {
+            k1.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(target));
+            GameService.get().guns().shoot(k1.player);
+        });
     }
 
     /** Yapımda rakibin bilgisayarına hiçbir şey gitmez. */
