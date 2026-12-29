@@ -234,7 +234,7 @@ public final class Blasts {
         return !(one instanceof ServerPlayer player) || !player.isSpectator() && com.cayadev.kulesavasi.rules.Hands.tied(player).allowed();
     }
 
-    /** Sis Bombası ve Sis TNT'si için CS2 hacimsel beyaz sis bulutu oluşturur. */
+    /** Sis Bombası ve Sis TNT'si için hacimsel beyaz sis bulutu oluşturur. */
     public static void spawnSmokeCloud(ServerLevel level, Vec3 at) {
         GameService game = GameService.get();
         if (game != null) {

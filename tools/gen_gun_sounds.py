@@ -264,7 +264,7 @@ def main():
     write_ogg("gun/smoke_hiss", synth_smoke_hiss(506))
     write_ogg("gun/armor_plate", synth_armor_plate(507))
 
-    # CoD Hitmarkers
+    # Hitmarkers
     write_ogg("gun/hit_body", synth_click(0.08, [(1950, 0.7), (3200, 0.5)], 0.010, 601, 0.2))
     write_ogg("gun/hit_shield_break", synth_multi_click(0.26, [(0.0, [(1400, 0.6), (2600, 0.6), (4200, 0.4)], 0.04, 0.9, 0.35), (0.05, [(3800, 0.5), (5200, 0.4)], 0.06, 0.7, 0.2)], 602))
     write_ogg("gun/hit_headshot", synth_multi_click(0.16, [(0.0, [(3450, 0.8), (5120, 0.6)], 0.022, 1.0, 0.1), (0.025, [(4100, 0.6)], 0.035, 0.8, 0.05)], 603))

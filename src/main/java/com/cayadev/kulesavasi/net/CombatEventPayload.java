@@ -7,10 +7,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Savaş geri bildirim paketi (Sunucu -> İstemci):
- * - HITMARKER: 4 kademeli CoD hitmarker (0=Gövde, 1=Kalkan Kırıldı, 2=Kafa, 3=Öldürme)
- * - DAMAGE_DIR: Ateşin geldiği dünya yönü (CoD hasar yayı)
+ * - HITMARKER: 4 kademeli hitmarker (0=Gövde, 1=Kalkan Kırıldı, 2=Kafa, 3=Öldürme)
+ * - DAMAGE_DIR: Ateşin geldiği dünya yönü (hasar yayı)
  * - KILLFEED: Sağ üst öldürme akışı + çoklu öldürme
- * - FLASH: CS2 flaş bombası körlük yoğunluğu & süresi
+ * - FLASH: flaş bombası körlük yoğunluğu & süresi
  * - SHOT_FX: Kovan fırlatma & mermi izi görsel efekti
  */
 public record CombatEventPayload(

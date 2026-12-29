@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Kule Savaşı v0.9.0 Cephaneliği: 10 ateşli silah (6 sınıf) + RPG-7 Roketatar.
+ * Kule Savaşı v0.9.0 Cephaneliği: 10 ateşli silah (6 sınıf) + RK-7 Roketatar.
  *
- * <p>Eski kayıtlarla %100 geriye dönük uyumluluk için PISTOL (G19 Taktik), RIFLE (M4A1 Karabin),
- * SHOTGUN (M870 Pompalı) ve SNIPER (AWP Sürgülü) enum adları korunur.
+ * <p>Eski kayıtlarla %100 geriye dönük uyumluluk için PISTOL (NT-9), RIFLE (TK-4),
+ * SHOTGUN (PG-12) ve SNIPER (KX-338) enum adları korunur.
  */
 public enum Gun {
     //             class            caliber   near  far   hpN   hpF   clip int  tRel eRel sRel rng  vel   grav  spr   adsF  pel  hsM   rPit  rYaw  rpm   price  chamber modes                              defOptic
@@ -143,12 +143,12 @@ public enum Gun {
         return rpm;
     }
 
-    /** Kesirli tick aralığı (Vector .45 gibi 1100 RPM silahlarda pürüzsüz tarama için). */
+    /** Kesirli tick aralığı (VX-45 gibi 1100 RPM silahlarda pürüzsüz tarama için). */
     public double ticksPerShot() {
         return Math.max(1.0, 1200.0 / Math.max(1, rpm));
     }
 
-    /** Özel atış sırasında aralık kısalır. Vector'da tick başına birden çok mermi çıkabilir. */
+    /** Özel atış sırasında aralık kısalır. VX-45'te tick başına birden çok mermi çıkabilir. */
     public double ticksPerShot(boolean rapid) {
         return rapid && rapidSpecial() ? 1200.0 / Math.max(1, rpm) * RAPID_FACTOR : ticksPerShot();
     }
@@ -158,7 +158,7 @@ public enum Gun {
         return fireModes.contains(FireMode.AUTO);
     }
 
-    /** Seri atıştaki mermi sayısı: Vector 2, ötekiler 3. */
+    /** Seri atıştaki mermi sayısı: VX-45 2, ötekiler 3. */
     public int burstSize() {
         return this == VECTOR ? 2 : 3;
     }

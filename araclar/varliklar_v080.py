@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.8.0 Görsel varlık üreticisi: Modern taktik zırhlar, CS2 beyaz sis parçacıkları, Resim Panosu dokusu."""
+"""0.8.0 Görsel varlık üreticisi: Modern taktik zırhlar, beyaz sis parçacıkları, Resim Panosu dokusu."""
 import os
 import struct
 import zlib
@@ -28,7 +28,7 @@ def rect(img, x0, y0, x1, y1, col):
 
 
 def make_white_smoke_particles():
-    """4 adet yumuşak, kabarık, CS2 tarzı 64x64 RGBA beyaz-gri sis bulutu dokusu."""
+    """4 adet yumuşak, kabarık, 64x64 RGBA beyaz-gri sis bulutu dokusu."""
     rng = np.random.default_rng(2026)
     for idx in range(4):
         size = 64

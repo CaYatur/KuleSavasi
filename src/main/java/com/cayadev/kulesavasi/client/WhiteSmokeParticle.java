@@ -8,7 +8,7 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 
-/** CS2 tarzı yoğun, yumuşak kenarlı beyaz-gri hacimsel sis bulutu parçacığı. */
+/** Yoğun, yumuşak kenarlı beyaz-gri hacimsel sis bulutu parçacığı. */
 public final class WhiteSmokeParticle extends SingleQuadParticle {
     private final float targetSize;
     private final float spin;

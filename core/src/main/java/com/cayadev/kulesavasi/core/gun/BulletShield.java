@@ -5,7 +5,7 @@ package com.cayadev.kulesavasi.core.gun;
  *
  * <p>0.8.0: Kalkan ilk isabetleri emer; kırılınca hasar verir ve kalkan kapalıyken gelen mermiler
  * doğrudan cana dengeli ve öldürücü hasar uygular.
- * <p>0.9.0: Warzone tarzı Zırh Plakası desteği ({@link #addPoints(double, long)}).
+ * <p>0.9.0: Zırh Plakası desteği ({@link #addPoints(double, long)}).
  */
 public final class BulletShield {
     /** Dolu kalkanın puanı. 0.10.1'de denge için 100'den 125'e çıktı: çoğu silahta kırmak bir, iki isabet daha ister. */
@@ -70,7 +70,7 @@ public final class BulletShield {
         brokenAt = Long.MIN_VALUE / 2;
     }
 
-    /** Warzone Zırh Plakası: kalkanı hızla doldurur ve kırıksa tekrar devreye alır. */
+    /** Zırh Plakası: kalkanı hızla doldurur ve kırıksa tekrar devreye alır. */
     public boolean addPoints(double amount, long clock) {
         tick(clock);
         if (points >= FULL - 0.01 && !down(clock)) {

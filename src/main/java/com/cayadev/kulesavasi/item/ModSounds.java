@@ -73,7 +73,7 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> SMOKE_HISS = sound("gun.smoke_hiss");
     public static final Supplier<SoundEvent> ARMOR_PLATE = sound("gun.armor_plate");
 
-    // CoD Hitmarker & Kalkan
+    // Hitmarker & Kalkan
     public static final Supplier<SoundEvent> HIT_BODY = sound("gun.hit_body");
     public static final Supplier<SoundEvent> HIT_SHIELD_BREAK = sound("gun.hit_shield_break");
     public static final Supplier<SoundEvent> HIT_HEADSHOT = sound("gun.hit_headshot");

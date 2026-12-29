@@ -43,7 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Fırlatılabilir 4 taktik bomba: El Bombası (parça tesirli + blok patlatan), Sis Bombası (CS2 beyaz sis),
+ * Fırlatılabilir 4 taktik bomba: El Bombası (parça tesirli + blok patlatan), Sis Bombası (beyaz sis),
  * Flaş Bombası (bakış açısına göre körlük + çınlama) ve Molotof Kokteyli (temasta kırılıp yangın yayar).
  */
 public final class ThrownGrenadeEntity extends Entity implements ItemSupplier {

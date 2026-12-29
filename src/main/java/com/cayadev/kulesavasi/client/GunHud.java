@@ -35,11 +35,11 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 /**
- * CoD / CS2 Seviyesi FPS Savaş HUD'u:
- * - 4 Kademeli CoD Hitmarker (Gövde beyaz, Kalkan kırılma mavi, Kafa altın-kırmızı, Öldürme kalın kırmızı X)
+ * FPS Savaş HUD'u:
+ * - 4 Kademeli Hitmarker (Gövde beyaz, Kalkan kırılma mavi, Kafa altın-kırmızı, Öldürme kalın kırmızı X)
  * - Sağ Üst Killfeed ([Öldüren] [Silah 🎯] [Ölen]) + Çoklu Öldürme Bannerı
- * - Yönlü Hasar Göstergesi (CoD kırmızı yay)
- * - CS2 Flaş Bombası Beyazlatma
+ * - Yönlü Hasar Göstergesi (kırmızı yay)
+ * - Flaş Bombası Beyazlatma
  * - Kalkan ve mermi panelleri (GunPanel)
  * - 4x/8x Keskin Nişancı Dürbün Kaplaması + Dinamik CS Nişangâhı
  */
@@ -74,7 +74,7 @@ public final class GunHud {
     // Yönlü Hasar Yayı
     private static final List<DamageArc> DAMAGE_ARCS = new ArrayList<>();
 
-    // CS2 Flaş Bombası
+    // Flaş Bombası
     private static float flashIntensity = 0F;
     private static int flashTicks = 0;
     private static int flashMaxTicks = 1;
@@ -268,10 +268,10 @@ public final class GunHud {
             renderDynamicCrosshair(g, w, h, player, held, st, 1.0F - ads / 0.45F);
         }
 
-        // 3. Yönlü Hasar Göstergesi (CoD kırmızı yay)
+        // 3. Yönlü Hasar Göstergesi (kırmızı yay)
         renderDamageArcs(g, player, mx, my);
 
-        // 4. 4 Kademeli CoD Hitmarker
+        // 4. 4 Kademeli Hitmarker
         if (hitTicks > 0) {
             renderHitmarker(g, w, h, pt);
         }
@@ -295,7 +295,7 @@ public final class GunHud {
             renderAmmo(g, font, w, h, player, heldStack, held, st, time);
         }
 
-        // 7. CS2 Flaş Bombası Beyazlatması (en üstte!)
+        // 7. Flaş Bombası Beyazlatması (en üstte!)
         if (flashTicks > 0 && flashIntensity > 0.02F) {
             float ratio = (float) flashTicks / Math.max(1, flashMaxTicks);
             float alphaF = flashIntensity * Math.min(1.0F, ratio * 1.45F);

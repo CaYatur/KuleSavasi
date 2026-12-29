@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.0. 0.10.1 de `main` dalında: ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar, taslağı hazırdır.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.1: ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü. 0.10.2 `marka-adlari` dalında, `main` dalına alınmadı: silahların görünen adları markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **Silah & FPS Sistemi:** 4 silah için çok parçalı 3B taktik modeller, ADS/dürbün animasyonları, geri tepme, şarjör yenileme animasyonu, çok katmanlı gerçekçi OGG sesler, ölümcül kalkan-sonrası can hasarı, kafadan vuruş bonusu, alt-sol kompakt kalkan HUD'u ve silah elde değilken gizlenen cephane HUD'u.
 - **Arena & Orta Bölge:** 31 blokluk geniş tarafsız şerit, kırılmaz zemin katman kayası merkez çizgisi, yenilenmiş mimari orta duvar ve 16×16 bekleme platformu, kuzeyde Orta Sığınak ve güneyde Gözetleme Kulesi yan kanatları, dış duvara içten blok yerleştirme ve arena dışında serbest yürüyüş.
 - **Hedefler & Sandıklar:** Sıfırlanmayan çekişmeli (tug-of-war) basılı tutarak sandık/kule/sığınak ele geçirme mekaniği.
-- **Özel TNT'ler:** Kullanım sınırı kaldırıldı, tam vanilya ateş/kızıltaş/fırlatıcı fiziği ve TNT topu fırlatma itkisi eklendi, CS2 tipi 10 blokluk hacimsel beyaz sis bulutu (körlük efekti olmadan), büyütülmüş patlama/itme/alev/gedik efektleri ve Savaş Atölyesi'nde satın alınabilir Kule Delici TNT.
+- **Özel TNT'ler:** Kullanım sınırı kaldırıldı, tam vanilya ateş/kızıltaş/fırlatıcı fiziği ve TNT topu fırlatma itkisi eklendi, 10 blokluk hacimsel beyaz sis bulutu (körlük efekti olmadan), büyütülmüş patlama/itme/alev/gedik efektleri ve Savaş Atölyesi'nde satın alınabilir Kule Delici TNT.
 - **Onarım Kiti (10×10×10):** Bloğa veya patlamış hava boşluğuna sağ tıklayarak 10×10×10 alanı onarma, eldeyken 3B çerçeve önizlemesi ve canlı onarım ilerleme HUD çubuğu.
 - **Klon & POV Kontrolü:** Klon cihazı aktif klon varken silinmez (kısa sağ tık yönlendirir, Shift+sağ tık klon POV'a girer/çıkar, basılı tutma komut menüsünü açar, klon bitince tüketilir); 1. şahısta kafa kırpılması giderildi, 1:1 akıcı WASD+eğilme+zıplama, klon gözünden yakın dövüş saldırısı ve üstte KLON KONTROLÜ HUD'u eklendi.
 - **Resim Panosu:** 1×1–8×8 boyutlanabilir, URL veya yerel dosyadan (SSRF korumalı, 1024px / 2MB sınırlı) özel resim yükleme bloğu.
@@ -136,7 +136,7 @@ Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki sil
 - **Sunucu (`Guns`):** Mermi `kulesavasi:bullet` hasar tipidir ve darbe sonrası korumaya takılmaz. Saçmalar `Strike` içinde hedef başına toplanır. Atış sesini, alevi ve çarpma efektini sunucu üretmez; `KIND_SHOT_FX` ve `KIND_BULLET_HOLE` olaylarını yollar.
 - **İstemci:** `GunAnimator` her karede bir çalışır (tetik, tepme, nişan, doldurma saati). `GunPose` girdiden poz üretir ve Minecraft'a bağlı değildir. `GunViewmodelRenderer` çizer, `Hands` elleri kaplamadan boyar, `GunFx` ses, kovan, duman, mermi izi ve çarpma üretir.
 - **Yalnız gerçek oyunda görülebilecekler:** seslerin kulağa nasıl geldiği, tepmenin eldeki hissi, 60 kare ve üstünde akıcılık, internet gecikmesinde atışın hissi, Iris veya Sodium ile görünüş.
-- **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` M4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
+- **Denemeler:** `ClientItest` 11 silahı elde çizer, 10'unu gerçek tetikle ateşler ve mermi hızını ölçer. `GunBattle` TK-4'ün dakikada 660 attığını ve her merminin işlediğini denetler.
 - **Karar bekleyenler:** eklentilerin fiyatı, kalkan kırıldıktan sonra merminin ne kadar öldürücü olacağı, dürbünde nefes tutma, başkalarının doldurma hareketi.
 
 ## 0.10.1: ilk gerçek oyunun düzeltmeleri
@@ -177,3 +177,26 @@ Son ölümden sonra 18 saniyelik nükleer bomba ve 30 saniyelik kazanan sahnesi 
 - **Denemeler:** `RoundShowTest`, sunucuda `-Pitest=gosteri` (`ShowBattle`: harita blok blok ve sandık sandık, eşya, yer, kip, çıkma ve dönme, atlama), istemcide `ClientItest.show`. Öteki denemelerde gösteri kapalıdır (`KuleItest` başında), yoksa raunt sonu süreleri tutmaz.
 - **Yeni ses veya dans eklemek:** müzik `muzik.py` içine, adı `Tune`'a; dans `Dance` ve `DancePose` içine, çevirisi `kulesavasi.dance.*`.
 - **Durum:** 0.10.1'e katıldı; derleme, sunucu ve istemci denemeleri geçti: harita (4,7 milyon hücre), sandıklar, eşya, yer, kip ve istemcideki gök ışığı gösteriden sonra aynı. Sesler çalındı ama kulakla dinlenmedi, oyun içindeki görüntüye insan gözüyle bakılmadı (önizleyicinin resimlerine bakıldı).
+
+## Silah adları (0.10.2)
+
+CurseForge'dan önce oyuncunun gördüğü yazılardan gerçek silah, dürbün ve oyun adları çıkarıldı. Yalnız yazılar ve yorumlar değişti; model, hasar ve davranış aynı.
+
+- **Kimlikler eski:** eşya, ses, ayar ve enum adları (`gun_mp5`, `Gun.AK47`, `acog_2x`, `kulesavasi:rpg_rocket`...) değişmedi, yoksa eski dünyalardaki silahlar silinirdi. Yeni bir yerde kimliği oyuncuya göstermeyin, adı `item.kulesavasi.gun_<kimlik>` yazısından alın.
+
+| Kimlik | Görünen ad |
+| --- | --- |
+| `pistol` | NT-9 |
+| `deagle` | Baron .50 |
+| `mp5` | HM-9 |
+| `vector` | VX-45 |
+| `rifle` | TK-4 |
+| `ak47` | KZ-47 |
+| `shotgun` | PG-12 |
+| `mk14` | DM-14 |
+| `sniper` | KX-338 |
+| `m249` | LT-60 |
+| `rpg7` | RK-7 |
+
+- **Deneme:** `GunNamesTest` iki dilin yazılarını, `README.md`, bu dosyayı, mod açıklamasını ve koddaki sabit yazıları tarar; gerçek bir ad geri gelirse derleme kalır. Yeni bir silah eklenirse adı oradaki listeye de yazılır.
+- Eski sürüm notları (`docs/SURUM-*`) ve git geçmişi olduğu gibi kaldı.

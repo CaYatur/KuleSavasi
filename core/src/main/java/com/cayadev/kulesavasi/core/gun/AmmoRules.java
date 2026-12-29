@@ -4,7 +4,7 @@ package com.cayadev.kulesavasi.core.gun;
  * v0.9.1 cephane kuralları: doldurma izni, cephane tüketimi ve Sınırsız Cephane.
  *
  * <p>Yaratıcı mod (sonsuz yapı) ve envanterde Sınırsız Cephane bulunan oyuncu bütün silahları
- * (RPG-7 dahil) her zaman doldurabilir; şarjör, roket, bomba tüketilmez.
+ * (RK-7 dahil) her zaman doldurabilir; şarjör, roket, bomba tüketilmez.
  */
 public final class AmmoRules {
     /** Boş tetik "klik" sesi en fazla bu kadar tickte bir çalar (OpenAL kanalları boğulmasın). */

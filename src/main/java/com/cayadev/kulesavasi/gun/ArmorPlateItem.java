@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.level.Level;
 
-/** Warzone tarzı Zırh Plakası: sağ tık basılı tutarak siperde hızla +50 mermi kalkanı takar. */
+/** Zırh Plakası: sağ tık basılı tutarak siperde hızla +50 mermi kalkanı takar. */
 public final class ArmorPlateItem extends Item {
     public static final int USE_TICKS = 28;
 

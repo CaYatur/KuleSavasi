@@ -54,7 +54,7 @@ public final class BallisticsMath {
     }
 
     /**
-     * CS2 tarzı Flaş Bombası körlük yoğunluğu (0.0 .. 1.0).
+     * Flaş Bombası körlük yoğunluğu (0.0 .. 1.0).
      *
      * @param distance   bombaya uzaklık (blok)
      * @param maxRadius  maksimum etki yarıçapı (ör. 16 blok)

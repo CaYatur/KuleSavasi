@@ -7,7 +7,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Özel mod parçacıkları (CS2 sis bulutu, alev, kovan, namlu dumanı, çarpma tozu ve kıvılcımı). */
+/** Özel mod parçacıkları (sis bulutu, alev, kovan, namlu dumanı, çarpma tozu ve kıvılcımı). */
 public final class ModParticles {
     public static final DeferredRegister<ParticleType<?>> TYPES = DeferredRegister.create(Registries.PARTICLE_TYPE, KuleSavasi.ID);
 

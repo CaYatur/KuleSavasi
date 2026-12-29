@@ -33,7 +33,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** RPG-7 Roketi: kalın duman izli hızlı kuşatma roketi, duvar yıkımı ve tam kaos (WorldGuard saygılı). */
+/** RK-7 Roketi: kalın duman izli hızlı kuşatma roketi, duvar yıkımı ve tam kaos (WorldGuard saygılı). */
 public final class RpgRocketEntity extends Entity implements ItemSupplier {
     private UUID ownerId;
     private TeamColor ownerTeam;

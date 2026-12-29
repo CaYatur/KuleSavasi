@@ -30,7 +30,7 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Takım seti, 11 FPS silahı, 4 fırlatılabilir bomba, RPG roketi, Zırh Plakası ve Hedef Kuklası. */
+/** Takım seti, 11 FPS silahı, 4 fırlatılabilir bomba, RK-7 roketi, Zırh Plakası ve Hedef Kuklası. */
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(KuleSavasi.ID);
 
@@ -51,9 +51,9 @@ public final class ModItems {
     private static final Map<Gun, DeferredItem<GunItem>> GUNS = guns();
     /** Her silaha uyan şarjör. */
     public static final DeferredItem<Item> CLIP = ITEMS.registerItem("gun_clip", properties -> new Item(properties.stacksTo(16)));
-    /** RPG-7 Roketatar mühimmatı. */
+    /** RK-7 Roketatar mühimmatı. */
     public static final DeferredItem<Item> RPG_ROCKET = ITEMS.registerItem("rpg_rocket", properties -> new Item(properties.stacksTo(4)));
-    /** Yaratıcı/GM deneme eşyası: envanterdeyken silahlar, RPG ve bombalar cephane tüketmez. */
+    /** Yaratıcı/GM deneme eşyası: envanterdeyken silahlar, RK-7 ve bombalar cephane tüketmez. */
     public static final DeferredItem<Item> INFINITE_AMMO = ITEMS.registerItem("infinite_ammo", properties -> new Item(properties.stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 
     // Fırlatılabilir 4 taktik bomba
@@ -66,7 +66,7 @@ public final class ModItems {
     public static final DeferredItem<ThrowableItem> MOLOTOV = ITEMS.registerItem("molotov",
             properties -> new ThrowableItem(ThrownGrenadeEntity.Kind.MOLOTOV, properties.stacksTo(4)));
 
-    /** Warzone tarzı Zırh Plakası. */
+    /** Zırh Plakası. */
     public static final DeferredItem<ArmorPlateItem> ARMOR_PLATE = ITEMS.registerItem("armor_plate",
             properties -> new ArmorPlateItem(properties.stacksTo(6)));
     /** Canlı hasar gösteren Poligon Hedef Kuklası. */
