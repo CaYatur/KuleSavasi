@@ -27,14 +27,17 @@ public final class StageScene {
     private final double back;
     private final boolean king;
     private final double detail;
+    private final boolean listed;
 
     /**
+     * @param listed sağda ödül listesi var; sahne sola kayar ki kimsenin önünü kapatmasın
      * @param team  kazanan takımın rengi; kazanan yoksa altın
      * @param stars sahnedeki kişi sayısı; ilki MVP'dir
      * @param king  MVP var mı; yoksa ortadaki kürsü kurulmaz
      */
-    public StageScene(double seconds, int team, int stars, boolean king, double detail) {
+    public StageScene(double seconds, int team, int stars, boolean king, boolean listed, double detail) {
         this.seconds = seconds;
+        this.listed = listed;
         this.team = team;
         this.light = tint(team, .55);
         this.king = king && stars > 0;
@@ -79,6 +82,10 @@ public final class StageScene {
         return List.copyOf(all);
     }
 
+    public double seconds() {
+        return seconds;
+    }
+
     public List<Place> places() {
         return places;
     }
@@ -101,7 +108,11 @@ public final class StageScene {
         double width = half - 1.5;
         double away = 4.9 + width * .74;
         double drift = Math.sin(time * .21);
-        Shot front = Shot.look(drift * width * .32, FLOOR + 2.7 + .35 * Math.sin(time * .17), away - .6 * Math.abs(drift), drift * .7, FLOOR + 1.95, -1.2, 62);
+        double aside = listed ? .20 * (away + 1.2) : 0;
+        if (listed) {
+            away += .8;
+        }
+        Shot front = Shot.look(drift * width * .3 + aside * .75, FLOOR + 2.7 + .35 * Math.sin(time * .17), away - .6 * Math.abs(drift), drift * .6 + aside, FLOOR + 1.95, -1.2, 62);
         Shot start = Shot.look(width * .9, FLOOR + 13, away + 22, 0, FLOOR + 3.5, -2, 66);
         if (part < CLOSE) {
             return Shot.between(start, king ? close(time) : front, Shot.smooth(0, CLOSE, part));
@@ -151,6 +162,7 @@ public final class StageScene {
         wall(p, time, beat, pulse);
         frame(p, pulse);
         flags(p, time);
+        clouds(p, eye, time);
         speakers(p, pulse);
         confetti(p, eye, time);
         lamps(p, eye, time, beat, pulse);
@@ -335,6 +347,30 @@ public final class StageScene {
             double y = top - 3.2;
             double at = z + Math.sin(time * 2.1 + 2.5 + side) * .32 * .5 + .12;
             p.quad(Layer.SIGN, x - .7, y - .7, at, x + .7, y - .7, at, x + .7, y + .7, at, x - .7, y + .7, at, uv[0], uv[1], uv[2], uv[3], 0xFFFFFFFF);
+        }
+    }
+
+    /** Sahnenin altında ağır ağır akan bulut denizi. */
+    private void clouds(Painter p, Shot eye, double time) {
+        double[] rt = eye.right();
+        double[] up = eye.up();
+        int many = (int) (56 * detail);
+        List<double[]> all = new ArrayList<>();
+        for (int i = 0; i < many; i++) {
+            double r = 12 + 46 * Math.sqrt(Noise.at(3, i, 1));
+            double turn = i * 2.39996 + time * .02;
+            double x = Math.cos(turn) * r;
+            double z = back - 4 + Math.sin(turn) * r;
+            double y = FLOOR - 9 - 7 * Noise.at(3, i, 2) + Math.sin(time * .3 + i) * .5;
+            double away = Math.hypot(x - eye.x(), z - eye.z());
+            all.add(new double[] {x, y, z, 9 + 7 * Noise.at(3, i, 3), i, away});
+        }
+        all.sort((a, b) -> Double.compare(b[5], a[5]));
+        for (double[] c : all) {
+            double fade = Shot.smooth(6, 16, c[5]);
+            double light = .20 + .16 * Noise.at(3, (int) c[4], 4);
+            int rgb = Boxes.dim(tint(team, .35), light) & 0xFFFFFF;
+            NukeScene.billboard(p, Layer.PUFF, c[0], c[1], c[2], rt, up, c[3], 0, 1, 0, (int) (200 * fade) << 24 | rgb, (int) c[4] % 4);
         }
     }
 

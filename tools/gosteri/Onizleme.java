@@ -3,6 +3,7 @@ import com.cayadev.kulesavasi.client.show.NukeScene;
 import com.cayadev.kulesavasi.client.show.Painter;
 import com.cayadev.kulesavasi.client.show.RuinShape;
 import com.cayadev.kulesavasi.client.show.Shot;
+import com.cayadev.kulesavasi.client.show.ShowHud;
 import com.cayadev.kulesavasi.client.show.StageScene;
 import com.cayadev.kulesavasi.core.show.Dance;
 import java.io.File;
@@ -212,7 +213,9 @@ public final class Onizleme {
         double dark = after < 0 ? 1 - .3 * sky[3] * 2 : .72;
         world(c, after > 0 ? ruined(shape, NukeScene.wave(after)) : blocks, new double[] {dark, dark, dark});
         scene.draw(time, shot, c);
-        return c.image(scene.flash(time, false), 0, .09);
+        java.awt.image.BufferedImage image = c.image(0, 0, 0);
+        hud(1).bomb(new Tahta(image, width / 480.0), scene, time, total, false);
+        return image;
     }
 
     /** Basit bir oyuncu: ten, saç, takım renginde gömlek, koyu pantolon ve demir göğüslük. */
@@ -283,10 +286,8 @@ public final class Onizleme {
         return new double[] {x2 * Math.cos(by[2]) - y1 * Math.sin(by[2]), x2 * Math.sin(by[2]) + y1 * Math.cos(by[2]), z2};
     }
 
-    private byte[] fallen;
-
     java.awt.image.BufferedImage stage(double time, double total, int width, int team, int stars, double bpm, Dance only) {
-        StageScene scene = new StageScene(total, team, stars, true, 1);
+        StageScene scene = new StageScene(total, team, stars, true, true, 1);
         Shot shot = scene.camera(time);
         Cizici c = new Cizici(width, width * 9 / 16, shot);
         double[] sky = scene.sky();
@@ -294,12 +295,6 @@ public final class Onizleme {
         c.fog = new double[] {sky[0] * 1.2, sky[1] * 1.2, sky[2] * 1.2};
         c.fogNear = 60;
         c.fogFar = 260;
-        synchronized (this) {
-            if (fallen == null) {
-                fallen = ruined(new RuinShape(77, HZ), 400);
-            }
-        }
-        world(c, fallen, new double[] {.45, .4, .5});
         double beat = time * bpm / 60;
         Cizici[] wrapped = {c};
         List<Object[]> later = new ArrayList<>();
@@ -320,8 +315,34 @@ public final class Onizleme {
             float[] t = (float[]) q[2];
             c.quad((Painter.Layer) q[0], v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], t[0], t[1], t[2], t[3], (int) q[3]);
         }
-        double veil = scene.veil(time);
-        return c.image(Math.max(0, veil), Math.max(0, -veil), 0);
+        java.awt.image.BufferedImage image = c.image(0, 0, 0);
+        List<double[]> heads = new ArrayList<>();
+        for (StageScene.Place place : scene.places()) {
+            heads.add(new double[] {place.x(), StageScene.FLOOR + place.y() + 2.15, place.z()});
+        }
+        hud(stars).stage(new Tahta(image, width / 480.0), scene, shot, time, beat, heads);
+        return image;
+    }
+
+    private static final String[] NAMES = {"Kovaru", "Tizemi", "YildizAvcisi", "Demir42", "gece_kusu", "Bozkir", "Pati", "MaviKaplan", "Lodos", "Orman_7", "Kuzey", "Safak"};
+
+    static ShowHud hud(int stars) {
+        int red = 0xD8322B;
+        int blue = 0x2F5BD8;
+        List<ShowHud.Star> all = new ArrayList<>();
+        String[] stats = {"9 öldürme", "214 hasar", "4 kaldırma", "3 tuzak", "", "2 sancak"};
+        for (int i = 0; i < stars; i++) {
+            all.add(new ShowHud.Star(NAMES[i % 12], 0xFF7068, stats[i % 6]));
+        }
+        List<ShowHud.Prize> prizes = List.of(new ShowHud.Prize("En çok öldürme", "9", List.of(new ShowHud.Name("Kovaru", red))),
+                new ShowHud.Prize("En çok hasar", "214", List.of(new ShowHud.Name("Tizemi", red))),
+                new ShowHud.Prize("Hayat kurtaran", "5", List.of(new ShowHud.Name("Lodos", blue), new ShowHud.Name("YildizAvcisi", red))),
+                new ShowHud.Prize("Tuzak ustası", "3", List.of(new ShowHud.Name("Demir42", red))),
+                new ShowHud.Prize("Sancaktar", "2", List.of(new ShowHud.Name("MaviKaplan", blue))),
+                new ShowHud.Prize("Kalkan kıran", "6", List.of(new ShowHud.Name("Bozkir", red))));
+        return new ShowHud(new ShowHud.Texts("NÜKLEER BOMBA DÜŞÜYOR", "KIRMIZI TAKIM KAZANDI", 0xFF5A50, "En değerli oyuncu", List.of(new ShowHud.Name("Kovaru", 0xFF7068)),
+                "1186 puan", List.of("9 öldürme", "176 hasar", "2 kaldırma"), "Kovaru seçti: Zafer Marşı", all, "RAUNDUN EN İYİLERİ", prizes,
+                List.of("Halay", "Zeybek", "Horon", "Kule Dizme", "Zafer", "Poz"), "Dans etmek için 1-6 tuşlarına bas"));
     }
 
     public static void main(String[] args) throws Exception {

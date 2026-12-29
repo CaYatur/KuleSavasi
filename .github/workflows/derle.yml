@@ -39,7 +39,7 @@ jobs:
           mkdir -p run/itest
           echo 'eula=true' > run/itest/eula.txt
           cp src/itest/server.properties run/itest/
-          for part in mac devam; do
+          for part in mac devam gosteri; do
             echo "== $part"
             rm -f run/itest/sonuc.txt
             timeout 600 ./gradlew runItestServer -Pitest=$part --console=plain > "run/$part.log" 2>&1 || true

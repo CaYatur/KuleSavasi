@@ -48,7 +48,7 @@ public final class KuleItest {
 
     public KuleItest() {
         String part = System.getProperty("kulesavasi.itest", "");
-        if (Set.of("mac", "devam", "savas", "cok", "istemci").contains(part)) {
+        if (Set.of("mac", "devam", "savas", "cok", "gosteri", "istemci").contains(part)) {
             NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
                 d = new Driver(event.getServer());
                 NeoForge.EVENT_BUS.register(d);
@@ -56,11 +56,14 @@ public final class KuleItest {
                 k2 = new Bot(event.getServer(), "kirmizi2");
                 m1 = new Bot(event.getServer(), "mavi1");
                 m2 = new Bot(event.getServer(), "mavi2");
+                // Gösteri raunt sonu akışını yarım dakika uzatır; kendi denemesi dışında kapalıdır.
+                com.cayadev.kulesavasi.KuleConfig.SHOW_ENABLED.set(false);
                 d.start(switch (part) {
                     case "mac" -> driver -> match();
                     case "devam" -> driver -> resume();
                     case "savas" -> driver -> battles(true);
                     case "cok" -> driver -> battles(false);
+                    case "gosteri" -> driver -> show();
                     default -> driver -> client();
                 });
             });
@@ -86,6 +89,18 @@ public final class KuleItest {
 
     private static BlockPos p(int x, int y, int z) {
         return new BlockPos(x, y, z);
+    }
+
+    private void show() throws Exception {
+        d.run(() -> List.of(k1, k2, m1, m2).forEach(Bot::join));
+        d.ticks(5);
+        d.run(() -> {
+            k1.command("kule takim katil kirmizi");
+            k2.command("kule takim katil kirmizi");
+            m1.command("kule takim katil mavi");
+            m2.command("kule takim katil mavi");
+        });
+        new ShowBattle(d, k1, k2, m1, m2).run();
     }
 
     private void match() throws Exception {
@@ -866,6 +881,7 @@ public final class KuleItest {
     }
 
     private volatile boolean over;
+    private volatile boolean show;
 
     private void client() throws Exception {
         for (String color : List.of("yesil", "sari", "mor", "turkuaz", "turuncu", "gri")) {
@@ -918,6 +934,9 @@ public final class KuleItest {
             if (event.getRawText().equals("DENEME-BITIR")) {
                 over = true;
             }
+            if (event.getRawText().equals("DENEME-GOSTERI")) {
+                show = true;
+            }
             if (event.getRawText().startsWith("DENEME-ESYA ")) {
                 String[] parts = event.getRawText().split(" ");
                 event.getPlayer().getInventory().setItem(Integer.parseInt(parts[1]),
@@ -929,6 +948,23 @@ public final class KuleItest {
                 event.getPlayer().sendSystemMessage(net.minecraft.network.chat.Component.literal("DENEME:etki-" + kind.key()));
             }
         });
+        d.waitFor("gösteri isteği", 12000, () -> show || over || guest() == null);
+        if (show) {
+            d.run(() -> {
+                com.cayadev.kulesavasi.KuleConfig.SHOW_ENABLED.set(true);
+                m().rules().downed = false;
+            });
+            for (int i = 0; i < 60 && d.get(() -> m().phase() == Phase.BATTLE); i++) {
+                d.waitFor("rakibin koruması", 400, () -> m().player(m1.player.getUUID()).dead() || m().player(m1.player.getUUID()).protection() == 0);
+                d.run(() -> {
+                    m1.vulnerable();
+                    m1.player.hurtServer(a(), a().damageSources().playerAttack(guest()), 1000);
+                    m1.command("kule canlan");
+                });
+            }
+            d.check("istemcili raunt gösteriyle biter", () -> m().phase() == Phase.ENDED && GameService.get().show().running());
+            d.waitFor("gösteri biter", 1600, () -> !GameService.get().show().running());
+        }
         // Maç kapanır, istemci aynı arenayı arşivde gezer.
         d.waitFor("arşiv isteği", 6000, () -> over || guest() == null);
         String match = d.get(() -> m().id());

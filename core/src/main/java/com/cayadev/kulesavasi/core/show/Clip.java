@@ -21,7 +21,7 @@ public final class Clip {
     public static final int MIN_SECONDS = 3;
     private static final int HEADER = 12;
     /** Parçadaki örnek sayısı, kanal başına. */
-    static final int BLOCK = 1024;
+    public static final int BLOCK = 1024;
     private static final int CHANNEL_BYTES = 4 + BLOCK / 2;
     public static final int MAX_BYTES = HEADER + blocks(RATE * MAX_SECONDS) * CHANNEL_BYTES * 2;
 

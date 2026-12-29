@@ -38,6 +38,22 @@ public record Shot(double x, double y, double z, double yaw, double pitch, doubl
         return part * part * (3 - 2 * part);
     }
 
+    /** Dünyadaki yerin ekrandaki yeri ve göze uzaklığı; arkada kalıyorsa null. */
+    double[] project(double px, double py, double pz, double width, double height) {
+        double[] r = right();
+        double[] u = up();
+        double[] f = forward();
+        double dx = px - x;
+        double dy = py - y;
+        double dz = pz - z;
+        double depth = dx * f[0] + dy * f[1] + dz * f[2];
+        if (depth < .3) {
+            return null;
+        }
+        double zoom = height / 2 / Math.tan(Math.toRadians(fov / 2)) / depth;
+        return new double[] {width / 2 + (dx * r[0] + dy * r[1] + dz * r[2]) * zoom, height / 2 - (dx * u[0] + dy * u[1] + dz * u[2]) * zoom, depth};
+    }
+
     // Kameranın eksenleri, ışık lekeleri ve dumanlar hep göze dönsün diye
 
     double[] right() {
