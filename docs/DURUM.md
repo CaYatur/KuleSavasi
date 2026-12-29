@@ -176,3 +176,5 @@ Son ölümden sonra 18 saniyelik nükleer bomba ve 30 saniyelik kazanan sahnesi 
 - **Sahnede olmayanlar:** çevrimdışı takım arkadaşı sahneye çıkmaz. Berabere bitende sahneye takımına bakılmadan rauntta en çok iş yapanlar çıkar.
 - **Denemeler:** `RoundShowTest`, sunucuda `-Pitest=gosteri` (`ShowBattle`: harita blok blok ve sandık sandık, eşya, yer, kip, çıkma ve dönme, atlama), istemcide `ClientItest.show`. Öteki denemelerde gösteri kapalıdır (`KuleItest` başında), yoksa raunt sonu süreleri tutmaz.
 - **Yeni ses veya dans eklemek:** müzik `muzik.py` içine, adı `Tune`'a; dans `Dance` ve `DancePose` içine, çevirisi `kulesavasi.dance.*`.
+- **Durum:** derleme, sunucu ve istemci denemeleri geçti: harita (4,7 milyon hücre), sandıklar, eşya, yer, kip ve istemcideki gök ışığı gösteriden sonra aynı. Sesler çalındı ama kulakla dinlenmedi, oyun içindeki görüntüye insan gözüyle bakılmadı (önizleyicinin resimlerine bakıldı).
+- **Birleştirirken:** `KuleItest` başındaki deneme adları listesinde ve `derle.yml` döngüsünde `gosteri` kalmalı, `SHOW_ENABLED.set(false)` satırı bütün eski denemeler için gereklidir.
