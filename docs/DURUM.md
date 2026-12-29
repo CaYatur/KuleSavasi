@@ -4,7 +4,7 @@ Bu dosya, işi devralacak kişi içindir. Tasarımın tamamı `docs/PLAN.md` dos
 
 ## Şu an
 
-Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.1: ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümü. 0.10.2 de `main` dalında, sürüm taslağı hazır: silahların adları ve kimlikleri markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
+Planın yedi adımı da (temel oyun, güvenli yapım, uzun savaş, tuzaklar, silahlar, atölye ve klon, 5-8 takım ve arşiv) bitti ve `main` dalında. Yayımlanan son sürüm 0.10.2 (30 Aralık). 0.10.1 ilk gerçek oyundan (29 Aralık) gelen hata ve isteklerin sürümüydü, 0.10.2'de silahların adları ve kimlikleri markasız oldu, ayrıntılar dosyanın sonunda. Sürümü depo sahibi yayımlar.
 
 | Parça | Yer | Durum |
 | --- | --- | --- |
