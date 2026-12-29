@@ -209,6 +209,12 @@ final class ManyBattle {
         });
         d.ticks(5);
         d.check("arşivde çıkan oyuncu arşive döner", () -> Museum.is(guest.player.level()));
+        // Dışarıda bekleyen balçık oyuncuyu öldürüp denemeyi yanıltmasın.
+        d.run(() -> {
+            java.util.List<net.minecraft.world.entity.Entity> mobs = new java.util.ArrayList<>();
+            d.server.overworld().getAllEntities().forEach(mobs::add);
+            mobs.stream().filter(net.minecraft.world.entity.Mob.class::isInstance).forEach(net.minecraft.world.entity.Entity::discard);
+        });
         d.run(() -> guest.command("kule arsiv cik"));
         d.ticks(3);
         d.check("çıkınca eşyası ve yeri geri gelir", () -> !Museum.is(guest.player.level()) && guest.player.getInventory().getItem(4).is(Items.GOLD_INGOT)

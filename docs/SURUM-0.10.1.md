@@ -22,6 +22,11 @@
 - Bir roket veya el bombası da parça başına en çok yüzde 1 yıpratır. Silah bir parçayı tamamen yok etmez.
 - Zırhın hasarı azaltması ve öldürme süresi değişmedi. Eski sürümde yıpranmış parçalar zırh tezgâhında onarılır.
 
+## Raunt geçişi
+- Yeni raunt başlayınca silahların, eklentilerin, mermin, bombaların, plakaların ve kutuların içindekiler sende kalır. Eskiden savaş açılırken hepsi siliniyor, yalnız tabanca ve seçtiğin silah veriliyordu.
+- Raunt başında yalnız eksiğin verilir: tabancan, seçtiğin silah veya başlangıç şarjörün yoksa gelir, aynısından ikinci gelmez.
+- Sandığa koyduğun savaş eşyası tamir boyunca saklanır, savaş açılınca aynı göze döner. Tamirde yaratıcı menüden alınıp saklanan silah, bomba ve takım seti kopyaları silinir.
+
 ## Yasaklı eşyalar
 - Yere atılan yasaklı eşya artık maç başlayınca kalmaz, yerden de alınamaz.
 - Hazır denetiminden sonra sandığa, fıçıya, huniye, çerçeveye veya zırh askısına saklanan yasaklı eşya da savaş açılırken temizlenir. Kutunun ve kesenin içindeki yalnız yasaklı olanlar silinir, serbest eşyana dokunulmaz.
