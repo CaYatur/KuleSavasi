@@ -276,7 +276,8 @@ Orta duvar kalkınca iki alan arasında 32 blok kalır (15 + 2 + 15). Rakibin k�
 - Rakibin sandığından alınan TNT kendi alanında veya şeritte kullanılabilir, rakip alanda kullanılamaz **[V]**.
 - Kendi alanından atılan TNT, ok ve mermi rakip alanda etkilidir **[V]**.
 - Piston, fırlatıcı ve akan sıvı, bloğu sahibinin izinli olmadığı bölgeye taşıyamaz. Şeritten rakip alana su veya lav akıtmak da engellenir **[Y]**.
-- Kendi tamponuna savaşta yalnız sahibi koyabilir **[V]**.
+- Kendi tamponuna savaşta yalnız sahibi koyabilir **[V]**. Tamir raundunda da sahibine açıktır **[K]**.
+- Komutlar ve WorldEdit de bu tabloya uyar: herkes yalnız kendi alanına ve izin verilen yerlere dokunur **[K]**. Savaşta ikisi de kapalıdır.
 
 ### 7.3 İhlal
 
