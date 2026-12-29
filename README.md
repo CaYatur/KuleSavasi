@@ -4,6 +4,10 @@
 
 Arkadaş gruplarıyla oynanan bir Minecraft modu. Takımlar birbirini görmeden saatlerce kule kurar, sonra ortadaki duvar iner ve savaş başlar. 2-8 takımla, birden çok raunt oynanır.
 
+![İki takımın kulesi ve aralarındaki boş şerit](docs/resimler/tr/genel.jpg)
+
+<sub>Resimler 0.10.2'den, oyunun kendi ekran görüntüleridir; yalnız küçültüldü. Çekim için otomatik bir deneme maçı kuruldu: kuleleri program dizdi, oyunu bir gerçek oyun penceresi oynadı, resimlerdeki öteki oyuncular deneme oyuncusudur.</sub>
+
 - **Yapım:** herkes yaratıcı modda, yalnız kendi alanında. Rakibin alanı bilgisayarınıza hiç gönderilmez.
 - **Savaş:** kılıç, yay, TNT, 11 silah, 80 parçalık tuzak sistemi, klonlar, kuşatma topu.
 - **Uzun dövüş:** canı biten hemen ölmez. Yere düşer, kaldırılır, esir alınır, kurtarılır.
@@ -39,6 +43,7 @@ Menü ve yazılar oyununuzun diline göre Türkçe veya İngilizcedir.
 - [Tuşlar](#tuşlar)
 - [Komutlar ve ayarlar](#komutlar-ve-ayarlar)
 - [Derleme ve belgeler](#derleme-ve-belgeler)
+- [Lisans](#lisans)
 
 ## Kurulum
 
@@ -74,6 +79,10 @@ Her şey **K** tuşundaki menüden yapılır. Yanlarında aynı işin komutu yaz
 
 Tek başınıza denemek için 3. adımda `/kule basla tek` yazın. Normal başlatılan maçta, yapım sürerken gelen arkadaşlar da takımlarına girebilir.
 
+![Savaş sırasında yetkilinin K menüsü](docs/resimler/tr/menu.jpg)
+
+*Savaş sırasında yetkilinin K menüsü*
+
 ## Bir maç nasıl ilerler
 
 | Aşama | Ne olur |
@@ -85,6 +94,10 @@ Tek başınıza denemek için 3. adımda `/kule basla tek` yazın. Normal başla
 | Savaş | Son takım kalana kadar sürer |
 | Raunt sonu | Gösteri, ödüller ve özet |
 | Tamir | Duvar geri gelir, kuleler kaldığı gibidir. Onarın, güçlendirin, yeniden hazır deyin |
+
+| ![Yapım: kendi alanınızda, yaratıcı modda](docs/resimler/tr/yapim.jpg) | ![Açılış: orta duvar iniyor, rakibin kulesi ilk kez görünüyor](docs/resimler/tr/duvar.jpg) |
+| --- | --- |
+| Yapım: kendi alanınızda, yaratıcı modda | Açılış: orta duvar iniyor, rakibin kulesi ilk kez görünüyor |
 
 Tamirde silahlarınız, eklentileriniz ve sandıktaki savaş eşyanız saklanır, savaş açılınca geri gelir. Raunt başında yalnız eksiğiniz verilir. Raunt sayısı başta sınırsızdır, ayarlardan sınırlanabilir.
 
@@ -144,6 +157,10 @@ Bir canda bir kez yere düşülür, ikincisi doğrudan ölümdür.
 
 **Esirlik:** esir 300 saniye zindanda kalır, sonra ölür. Arkadaşı zindana girip 5 saniyede kurtarabilir.
 
+![Zindandaki esir. Hücreyi takım kendisi kurar, mod yalnız zindan işaretini verir](docs/resimler/tr/zindan.jpg)
+
+*Zindandaki esir. Hücreyi takım kendisi kurar, mod yalnız zindan işaretini verir*
+
 **Künye:** ölenden künye düşer. Takım arkadaşı künyeyi 120 saniye içinde alıp üsse götürürse ölen bedava canlanır.
 
 **Sancak:** rakibin sancağını yerinden alıp üssünüze götürmek takıma 2 hak ve 15 puan kazandırır.
@@ -157,6 +174,10 @@ Bir canda bir kez yere düşülür, ikincisi doğrudan ölümdür.
 ## Silahlar
 
 Savaş başında herkese **NT-9**, yapımda seçtiği bir silah ve 2 şarjör verilir. Seçim **K** menüsündeki Silahım sayfasındadır. Diğerleri atölyeden alınır.
+
+![Silahım sayfası](docs/resimler/tr/silah-secimi.jpg)
+
+*Silahım sayfası*
 
 | Silah | Tür | Şarjör | Dakikada atış | Hasar yakın / uzak | Menzil | Atış | Nasıl alınır |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -173,6 +194,14 @@ Savaş başında herkese **NT-9**, yapımda seçtiği bir silah ve 2 şarjör ve
 | **RK-7** | Roketatar | 1 roket | 20 | 100 | 140 | Tek | 100 puan, 2 roketle gelir |
 
 Hasar, kalkana gövdeden giden sayıdır. Yakın 12 bloğa kadar, uzak 32 bloktan sonradır. Tam tablo oyunda silahın üstüne gelince ve **Z** ekranında görünür.
+
+| ![TK-4 ile ateş. Solda kalkan, sağda mermi](docs/resimler/tr/ates.jpg) | ![Holografik nişangâhla nişan](docs/resimler/tr/nisan.jpg) |
+| --- | --- |
+| TK-4 ile ateş. Solda kalkan, sağda mermi | Holografik nişangâhla nişan |
+
+| ![Şarjör değiştirme](docs/resimler/tr/doldurma.jpg) | ![KX-338 ve 8x dürbün, rakip kulenin tepesi](docs/resimler/tr/durbun.jpg) |
+| --- | --- |
+| Şarjör değiştirme | KX-338 ve 8x dürbün, rakip kulenin tepesi |
 
 **Mermi kalkanı:** herkesin 125 canlık bir kalkanı vardır. Mermi önce kalkanı bitirir, sonra cana geçer. Ok ve kılıç kalkana takılmaz.
 
@@ -191,6 +220,10 @@ Hasar, kalkana gövdeden giden sayıdır. Yakın 12 bloğa kadar, uzak 32 blokta
 | KX-338, DM-14 | Sıradaki isabet hedefi 10 saniye işaretler |
 
 **Eklentiler (Z):** ücretsizdir, istediğiniz an değişir.
+
+![Z ekranı: eklentiler ve silahın sayıları](docs/resimler/tr/eklentiler.jpg)
+
+*Z ekranı: eklentiler ve silahın sayıları*
 
 | Yer | Seçenekler |
 | --- | --- |
@@ -222,11 +255,19 @@ Hasar, kalkana gövdeden giden sayıdır. Yakın 12 bloğa kadar, uzak 32 blokta
 
 Hepsi çakmak, ateş, redstone ve fırlatıcıyla ateşlenir. Birbirlerini ittikleri için TNT topu kurulabilir.
 
+![Orta şeritte iki sis TNT'sinin bulutu](docs/resimler/tr/sis.jpg)
+
+*Orta şeritte iki sis TNT'sinin bulutu*
+
 **Kuşatma topu** kendi alanınıza kurulur. Biri doldurur (20 saniye), başka biri baktığı yöne ateşler. Top mermisi, TNT, sis ve ateş TNT'si atar.
 
 ## Tuzaklar
 
 Tuzakları siz tasarlarsınız. Bir **tuzak çekirdeğine** tetik ve etkiler takılır: birisi koşunca yer çöker, sandık açılınca kafes kapanır, ikinci geçen kişi havaya uçar.
+
+| ![Kafes tuzağına basan rakip](docs/resimler/tr/tuzak.jpg) | ![Tuzak çekirdeğinin ayar sayfası](docs/resimler/tr/tuzak-menusu.jpg) |
+| --- | --- |
+| Kafes tuzağına basan rakip | Tuzak çekirdeğinin ayar sayfası |
 
 - 20 tetik, 40 etki, 12 bağ ve 8 kaplama. Çekirdekler birbirine ve redstone'a bağlanır.
 - Kaplama çekirdeği duvar, zemin, sandık veya kapı gibi gösterir.
@@ -253,6 +294,10 @@ Puan takımındır ve savaşta kazanılır. Geride olan takım 1,5 kat puan alı
 | Zaman | 2 dakikada 1 |
 
 En çok 30 puan sonraki raunda geçer. Rakip onaylarsa `/kule puan iste` ile de puan alınabilir.
+
+![Savaş atölyesinin cephane sayfası](docs/resimler/tr/atolye.jpg)
+
+*Savaş atölyesinin cephane sayfası*
 
 <details>
 <summary><b>Atölyedeki bütün ürünler ve fiyatları</b></summary>
@@ -350,6 +395,10 @@ En çok 30 puan sonraki raunda geçer. Rakip onaylarsa `/kule puan iste` ile de 
 
 Son ölümden sonra sirenler çalar, arenaya bir bomba düşer (18 saniye) ve kazananlar sahneye çıkar (30 saniye).
 
+| ![Bomba sahnesi](docs/resimler/tr/bomba.jpg) | ![Kazananların sahnesi ve ödüller](docs/resimler/tr/sahne.jpg) |
+| --- | --- |
+| Bomba sahnesi | Kazananların sahnesi ve ödüller |
+
 - Sahnede **1-6** tuşları dans ettirir: Halay, Zeybek, Horon, Kule Dizme, Zafer, Poz. Basmayan alkışlar.
 - Rauntun en değerli oyuncusunun (MVP) müziği çalar. **K** menüsündeki Müziğim sayfasından altı hazır müzikten birini veya kendi MP3, OGG, WAV dosyanızın 45 saniyelik bölümünü seçin.
 - En çok öldürme, hayat kurtaran, tuzak ustası, sabotajcı gibi ödüller gösterilir.
@@ -427,4 +476,6 @@ JDK 25 ile `./gradlew build` çalıştırın. Mod dosyası `build/libs` içine g
 | [Tasarım](docs/PLAN.md) | Oyunun ilk tasarım planı |
 | [0.10.2 notları](docs/SURUM-0.10.2.md) | Son sürümde değişenler |
 
-Bütün hakları saklıdır (All Rights Reserved).
+## Lisans
+
+Bu modun bütün hakları ÇAĞAN TURGUT'a (CaYatur) aittir. Buradan indirip kendi oyununuzda ve sunucunuzda kullanabilir, oynarken çektiğiniz video ve resimleri paylaşabilirsiniz. Yeniden yüklemek, dağıtmak, satmak, dosyalarını başka işte kullanmak veya değiştirip yayımlamak için yazılı izin gerekir. Tam metin: [LICENSE](LICENSE)
