@@ -109,7 +109,7 @@ public final class Clones {
             shield += damage;
             ServerLevel level = clones.game.arena();
             level.broadcastDamageEvent(entity, level.damageSources().thrown(shooter, shooter));
-            if (shield >= 100) {
+            if (shield >= com.cayadev.kulesavasi.core.gun.BulletShield.FULL) {
                 clones.remove(this, true);
             }
         }

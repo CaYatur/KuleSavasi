@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -53,14 +52,8 @@ public final class Ballistics {
             Guns.Target otherTarget,
             LivingEntity testEntity,
             HitZone zone,
-            boolean hitSolidBlock,
-            Direction face,
-            BlockPos block
+            boolean hitSolidBlock
     ) {
-        public ShotHit(Vec3 endPos, double distance, double penetrationMult, UUID victimPlayer, TargetDummyEntity dummy,
-                       Guns.Target otherTarget, LivingEntity testEntity, HitZone zone, boolean hitSolidBlock) {
-            this(endPos, distance, penetrationMult, victimPlayer, dummy, otherTarget, testEntity, zone, hitSolidBlock, null, null);
-        }
     }
 
     private Ballistics() {
@@ -77,7 +70,8 @@ public final class Ballistics {
             Vec3 baseDir,
             int rewindTicks,
             Map<UUID, List<AABB>> playerHistory,
-            List<Guns.Target> extraTargets
+            List<Guns.Target> extraTargets,
+            List<BlockHitResult> marks
     ) {
         double maxRange = gun.range();
         double stepLen = maxRange / STEPS;
@@ -109,6 +103,7 @@ public final class Ballistics {
                         level.destroyBlock(hitPos, false, shooter);
                     } else {
                         level.playSound(null, hitPos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.7F, 1.2F);
+                        marks.add(wall);
                     }
                     cur = wall.getLocation().add(baseDir.scale(0.18));
                     traveled = eye.distanceTo(cur);
@@ -117,14 +112,15 @@ public final class Ballistics {
                 // Yumuşak/ince blok delme (en fazla 1 blok)
                 if (penetratedSoft < 1 && isSoftPenetrable(bState)) {
                     penetratedSoft++;
+                    marks.add(wall);
                     level.sendParticles(ParticleTypes.SMOKE, wall.getLocation().x, wall.getLocation().y, wall.getLocation().z, 2, 0.05, 0.05, 0.05, 0.02);
                     cur = wall.getLocation().add(baseDir.scale(0.45));
                     traveled = eye.distanceTo(cur);
                     continue;
                 }
+                marks.add(wall);
                 return new ShotHit(wall.getLocation(), eye.distanceTo(wall.getLocation()),
-                        BallisticsMath.penetrationMultiplier(penetratedSoft), null, null, null, null, HitZone.BODY, true,
-                        wall.getDirection(), hitPos);
+                        BallisticsMath.penetrationMultiplier(penetratedSoft), null, null, null, null, HitZone.BODY, true);
             }
 
             cur = next;

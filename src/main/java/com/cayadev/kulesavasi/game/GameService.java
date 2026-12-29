@@ -613,6 +613,9 @@ public final class GameService {
         KuleSavasi.LOGGER.info("Aşama: {} -> {}", from, to);
         log.add(match, MatchLog.Kind.PHASE, null, "kulesavasi.log.phase", "", "#kulesavasi.phase." + to.name().toLowerCase(java.util.Locale.ROOT));
         Veil.phaseChanged(this, match, from, to);
+        if (to.running()) {
+            com.cayadev.kulesavasi.rules.Sweep.ground(arena(), match, to == Phase.OPENING);
+        }
         switch (to) {
             case BUILD -> {
                 if (from == Phase.LOBBY) {
@@ -645,6 +648,12 @@ public final class GameService {
                     ServerPlayer sp = server.getPlayerList().getPlayer(ps.id());
                     if (sp != null) {
                         com.cayadev.kulesavasi.gun.Guns.strip(sp);
+                    }
+                }
+                for (TeamState team : match.teams()) {
+                    int hidden = com.cayadev.kulesavasi.rules.Sweep.stored(arena(), match, team);
+                    if (hidden > 0) {
+                        tellTeam(match, team.color(), Component.translatable("kulesavasi.scan.swept", hidden).withStyle(ChatFormatting.YELLOW));
                     }
                 }
                 players.fillKitChests(match);

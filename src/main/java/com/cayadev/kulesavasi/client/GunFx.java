@@ -290,7 +290,7 @@ public final class GunFx {
             return;
         }
         double distance = player.getEyePosition().distanceTo(at);
-        boolean pellet = p.intB() != 0;
+        boolean pellet = p.intB() == CombatEventPayload.MARK_PELLET;
         RandomSource random = level.getRandom();
         Surface surface = surface(state);
         Vec3 out = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());

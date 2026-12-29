@@ -117,14 +117,23 @@ public final class Bans {
             if (!stack.isEmpty() && illegal(match, player, stack)) {
                 taken = true;
                 WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(stack.getItem()));
-                inventory.setItem(i, ItemStack.EMPTY);
+                inventory.setItem(i, rest(match, player, stack));
+            }
+        }
+        // Ender sandığı oyuncuyla taşınır; maçtan önce içine konan yasak eşya da çıkar.
+        var ender = player.getEnderChestInventory();
+        for (int i = 0; i < ender.getContainerSize(); i++) {
+            ItemStack stack = ender.getItem(i);
+            if (!stack.isEmpty() && illegal(match, player, stack)) {
+                taken = true;
+                ender.setItem(i, rest(match, player, stack));
             }
         }
         ItemStack carried = player.containerMenu.getCarried();
         if (!carried.isEmpty() && illegal(match, player, carried)) {
             taken = true;
             WorldGuard.deny(player, Reason.BANNED, player.blockPosition(), name(carried.getItem()));
-            player.containerMenu.setCarried(ItemStack.EMPTY);
+            player.containerMenu.setCarried(rest(match, player, carried));
         }
         if (taken) {
             player.containerMenu.broadcastFullState();
@@ -132,7 +141,7 @@ public final class Bans {
         return taken;
     }
 
-    private static boolean illegal(Match match, ServerPlayer player, ItemStack stack) {
+    static boolean illegal(Match match, ServerPlayer player, ItemStack stack) {
         ServerLevel level = player.level();
         // Sınırsız Cephane Yaratıcı/GM deneme eşyasıdır: yaratıcıdaki GM yapımda da tutabilir, diğerlerinden alınır.
         if (building(match) && stack.is(ModItems.INFINITE_AMMO.get()) && player.getAbilities().instabuild) {
@@ -161,6 +170,12 @@ public final class Bans {
         return false;
     }
 
+    /** Kutunun veya kesenin yalnız yasak içeriği çıkar; eşyanın kendisi yasaksa hiçbir şey kalmaz. */
+    private static ItemStack rest(Match match, ServerPlayer player, ItemStack stack) {
+        ItemStack left = cleaned(match, player.level().registryAccess(), stack, false);
+        return left == stack ? ItemStack.EMPTY : left;
+    }
+
     /** Takım seti henüz hiç dağıtılmadı mı: ilk rauntun yapımı ve geri sayımı. */
     private static boolean undealt(Match match) {
         return match.round() == 1 && (match.phase() == Phase.BUILD || match.phase() == Phase.COUNTDOWN);
@@ -183,9 +198,13 @@ public final class Bans {
      * @return eşyanın kimliği, aşırı büyüyse büyünün kimliği; temizse null
      */
     public static String problem(Match match, RegistryAccess registries, Tag tag) {
+        return problem(match, registries, tag, undealt(match), building(match));
+    }
+
+    private static String problem(Match match, RegistryAccess registries, Tag tag, boolean undealt, boolean building) {
         if (tag instanceof ListTag list) {
             for (Tag entry : list) {
-                String found = problem(match, registries, entry);
+                String found = problem(match, registries, entry, undealt, building);
                 if (found != null) {
                     return found;
                 }
@@ -197,7 +216,7 @@ public final class Bans {
         }
         String id = compound.getString("id").orElse("");
         // Tek eşyanın sayısı yazılmaz; bu yüzden kimlik taşıyan her kayıt eşya sayılır.
-        if (!id.isEmpty() && (banned(match, id) || undealt(match) && id.startsWith("kulesavasi:team_") || building(match) && WAR_IDS.stream().anyMatch(id::startsWith)
+        if (!id.isEmpty() && (banned(match, id) || undealt && id.startsWith("kulesavasi:team_") || building && WAR_IDS.stream().anyMatch(id::startsWith)
                 && !(id.equals("kulesavasi:repair_kit") && compound.getCompound("components").flatMap(c -> c.getCompound("minecraft:custom_data"))
                         .map(c -> c.getBooleanOr(com.cayadev.kulesavasi.war.RepairKits.WAR_KEY, false)).orElse(false)))) {
             return id;
@@ -214,12 +233,74 @@ public final class Bans {
                 }
                 continue;
             }
-            String found = problem(match, registries, value);
+            String found = problem(match, registries, value, undealt, building);
             if (found != null) {
                 return found;
             }
         }
         return null;
+    }
+
+    /**
+     * Yerde veya bir kapta duran eşyanın yasak kısmı alınmış hâli.
+     *
+     * @param sealed yapım kuralları uygulansın: duvar inerken yapımdan kalan silah ve takım seti de yasaktır
+     * @return değişen bir şey yoksa aynı nesne, hiçbir şey kalmadıysa {@link ItemStack#EMPTY}
+     */
+    static ItemStack cleaned(Match match, RegistryAccess registries, ItemStack stack, boolean sealed) {
+        if (stack.isEmpty()) {
+            return stack;
+        }
+        boolean undealt = undealt(match) || sealed && match.round() == 1;
+        boolean building = building(match) || sealed;
+        boolean plain = !stack.has(DataComponents.ENCHANTMENTS) && !stack.has(DataComponents.STORED_ENCHANTMENTS) && !stack.has(DataComponents.CONTAINER)
+                && !stack.has(DataComponents.BUNDLE_CONTENTS) && !stack.has(DataComponents.UNBREAKABLE);
+        String id = name(stack.getItem());
+        if (plain && !banned(match, id) && !id.startsWith("kulesavasi:")) {
+            return stack;
+        }
+        Tag tag = tag(registries, stack);
+        if (problem(match, registries, tag, undealt, building) == null) {
+            return stack;
+        }
+        Tag left = strip(match, registries, tag, undealt, building);
+        return left == null ? ItemStack.EMPTY
+                : ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), left).result().orElse(ItemStack.EMPTY);
+    }
+
+    /** Listelerden yasak girdiyi düşürür; kendisi yasak olan eşya için null. */
+    private static Tag strip(Match match, RegistryAccess registries, Tag tag, boolean undealt, boolean building) {
+        if (problem(match, registries, tag, undealt, building) == null) {
+            return tag;
+        }
+        if (tag instanceof ListTag list) {
+            ListTag left = new ListTag();
+            for (Tag entry : list) {
+                Tag kept = strip(match, registries, entry, undealt, building);
+                if (kept != null) {
+                    left.add(kept);
+                }
+            }
+            return left;
+        }
+        if (!(tag instanceof CompoundTag compound)) {
+            return null;
+        }
+        CompoundTag left = new CompoundTag();
+        for (String key : compound.keySet()) {
+            Tag value = compound.get(key);
+            if (key.equals("minecraft:unbreakable") || key.equals("minecraft:enchantments") || key.equals("minecraft:stored_enchantments")) {
+                left.put(key, value);
+                continue;
+            }
+            Tag kept = strip(match, registries, value, undealt, building);
+            if (kept == null) {
+                return null;
+            }
+            left.put(key, kept);
+        }
+        // Hâlâ sorun varsa yasak olan eşyanın kendisidir.
+        return problem(match, registries, left, undealt, building) == null ? left : null;
     }
 
     private static String overLevel(RegistryAccess registries, CompoundTag levels) {

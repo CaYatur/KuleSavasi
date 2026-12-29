@@ -31,12 +31,12 @@ final class GunTest {
     void kalkanKirilincaOlumculCanHasariVerir() {
         BulletShield shield = new BulletShield();
         assertEquals(Hit.SHIELD, shield.hit(0, 60));
-        assertEquals(Hit.BROKEN, shield.hit(10, 50));
+        assertEquals(Hit.BROKEN, shield.hit(10, BulletShield.FULL - 60));
         assertTrue(shield.stunned(30));
         // Kalkan kırıkken gelen mermiler doğrudan ölümcül can hasarı (Hit.HEALTH) vurur (#9).
         assertEquals(Hit.HEALTH, shield.hit(100, 30));
         shield.tick(10 + BulletShield.DOWN);
-        assertEquals(100, shield.points());
+        assertEquals(BulletShield.FULL, shield.points());
         assertEquals(Hit.SHIELD, shield.hit(10 + BulletShield.DOWN + 1, 34));
     }
 
@@ -47,11 +47,11 @@ final class GunTest {
         for (int tick = 1; tick < BulletShield.COVER; tick++) {
             shield.tick(tick);
         }
-        assertEquals(40, shield.points());
+        assertEquals(BulletShield.FULL - 60, shield.points());
         for (int tick = BulletShield.COVER; tick < BulletShield.COVER + BulletShield.REFILL + 5; tick++) {
             shield.tick(tick);
         }
-        assertEquals(100, shield.points());
+        assertEquals(BulletShield.FULL, shield.points());
     }
 
     @Test

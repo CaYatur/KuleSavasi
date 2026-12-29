@@ -1,14 +1,15 @@
 package com.cayadev.kulesavasi.core.gun;
 
 /**
- * Mermiyi ilk karşılayan 100 puanlık taktik kalkan.
+ * Mermiyi ilk karşılayan taktik kalkan. Canı {@link #FULL} sayısından değişir, her yer onu okur.
  *
  * <p>0.8.0: Kalkan ilk isabetleri emer; kırılınca hasar verir ve kalkan kapalıyken gelen mermiler
  * doğrudan cana dengeli ve öldürücü hasar uygular.
  * <p>0.9.0: Warzone tarzı Zırh Plakası desteği ({@link #addPoints(double, long)}).
  */
 public final class BulletShield {
-    public static final double FULL = 100;
+    /** Dolu kalkanın puanı. 0.10.1'de denge için 100'den 125'e çıktı: çoğu silahta kırmak bir, iki isabet daha ister. */
+    public static final double FULL = 125;
     /** Kırıldıktan sonra kısa yavaşlama süresi. */
     public static final int STUNNED = 50;
     /** Kırıldıktan sonra yeniden dolana kadar geçen süre; bu arada mermiler doğrudan cana vurur. */
@@ -20,6 +21,7 @@ public final class BulletShield {
     public static final float BREAK_DAMAGE = 3.0F;
     /** Kafa vuruşu hasar çarpanı (geriye dönük sabit). */
     public static final double HEADSHOT_MULTIPLIER = 1.45;
+    public static final double LIMB_MULTIPLIER = 0.85;
     /** Tek Zırh Plakasının yenilediği kalkan puanı. */
     public static final double ARMOR_PLATE_RESTORE = 50.0;
 

@@ -277,6 +277,7 @@ public final class KuleItest {
             m1.command("kule hazir iptal");
             m2.command("kule hazir iptal");
         });
+        smuggling();
         // Sorulan eşya
         d.run(() -> k1.command("kule sor minecraft:mace"));
         d.check("yasak eşya rakibe sorulur", () -> m().votes().size() == 1);
@@ -295,6 +296,92 @@ public final class KuleItest {
         d.console("kule yasak mace kapat");
         d.ticks(8);
         d.check("kapatılınca alınır", () -> k1.player.getInventory().getItem(0).isEmpty());
+    }
+
+    private int onGround(net.minecraft.world.item.Item item) {
+        return a().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(p(30, G + 1, 30)).inflate(24), one -> one.getItem().is(item)).size();
+    }
+
+    private void toss(net.minecraft.world.item.ItemStack stack) {
+        var item = new net.minecraft.world.entity.item.ItemEntity(a(), 30.5, G + 1.5, 30.5, stack);
+        item.setThrower(k1.player);
+        a().addFreshEntity(item);
+    }
+
+    /** Yasaklı eşyayı envanter dışında saklama yolları. */
+    private void smuggling() throws Exception {
+        d.run(() -> {
+            k1.at(30, G + 1, 30);
+            toss(new ItemStack(Items.MACE));
+            toss(new ItemStack(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.RIFLE)));
+            toss(new ItemStack(Items.TOTEM_OF_UNDYING));
+            toss(new ItemStack(Items.DIAMOND, 3));
+        });
+        d.ticks(2);
+        d.check("yere atılan yasaklı eşya kaybolur, elmas kalır", () -> onGround(Items.MACE) == 0 && onGround(ModItems.gun(com.cayadev.kulesavasi.core.gun.Gun.RIFLE)) == 0
+                && onGround(Items.TOTEM_OF_UNDYING) == 0 && onGround(Items.DIAMOND) == 1);
+        d.run(() -> {
+            ItemStack box = new ItemStack(Items.SHULKER_BOX);
+            box.set(DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(new ItemStack(Items.ELYTRA), new ItemStack(Items.EMERALD, 5))));
+            toss(box);
+        });
+        d.ticks(2);
+        d.check("yerdeki kutunun yalnız yasak içeriği çıkar", () -> {
+            var found = a().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(p(30, G + 1, 30)).inflate(24), one -> one.getItem().is(Items.SHULKER_BOX));
+            String inside = found.isEmpty() ? "" : ItemStack.CODEC.encodeStart(a().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), found.getFirst().getItem()).result().orElseThrow().toString();
+            return found.size() == 1 && inside.contains("emerald") && !inside.contains("elytra");
+        });
+        // Kural maç içinde değişirse yerde kalan da silinir ve alınamaz.
+        d.console("kule yasak mace ac");
+        d.run(() -> toss(new ItemStack(Items.MACE)));
+        d.ticks(2);
+        d.check("izinliyken yerde durur", () -> onGround(Items.MACE) == 1);
+        d.console("kule yasak mace kapat");
+        d.run(() -> {
+            var item = a().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(p(30, G + 1, 30)).inflate(24), one -> one.getItem().is(Items.MACE)).getFirst();
+            item.setNoPickUpDelay();
+            k1.player.getInventory().clearContent();
+            item.playerTouch(k1.player);
+        });
+        d.check("yasaklanan eşya yerden alınamaz", () -> onGround(Items.MACE) == 0 && k1.player.getInventory().countItem(Items.MACE) == 0);
+        // Hazır kontrolünden sonra saklanan
+        d.run(() -> {
+            put(41, G + 1, 41, Blocks.BARREL.defaultBlockState());
+            put(43, G + 1, 41, Blocks.DROPPER.defaultBlockState());
+            ItemStack bundle = new ItemStack(Items.BUNDLE);
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(p(41, G + 1, 41));
+            barrel.setItem(0, new ItemStack(Items.MACE));
+            barrel.setItem(1, new ItemStack(Items.GOLDEN_APPLE, 4));
+            barrel.setItem(2, bundle);
+            ((net.minecraft.world.Container) a().getBlockEntity(p(43, G + 1, 41))).setItem(3, new ItemStack(ModItems.INFINITE_AMMO.get()));
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(a(), 45.5, G + 1, 41.5);
+            stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
+            stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+            a().addFreshEntity(stand);
+            k1.player.getEnderChestInventory().setItem(5, new ItemStack(Items.TOTEM_OF_UNDYING));
+            k1.player.getEnderChestInventory().setItem(6, new ItemStack(Items.EMERALD));
+        });
+        d.ticks(8);
+        d.check("ender sandığındaki yasaklı eşya çıkar, zümrüt kalır", () -> k1.player.getEnderChestInventory().getItem(5).isEmpty() && k1.player.getEnderChestInventory().getItem(6).is(Items.EMERALD));
+        d.run(() -> com.cayadev.kulesavasi.rules.Sweep.stored(a(), m(), m().team(TeamColor.RED)));
+        d.check("fıçı, düşenek ve askıdaki yasaklı eşya çıkar, izinli kalır", () -> {
+            var barrel = (net.minecraft.world.Container) a().getBlockEntity(p(41, G + 1, 41));
+            var stands = a().getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class, new AABB(p(45, G + 1, 41)).inflate(2));
+            return barrel.getItem(0).isEmpty() && barrel.getItem(1).getCount() == 4 && barrel.getItem(2).is(Items.BUNDLE)
+                    && ((net.minecraft.world.Container) a().getBlockEntity(p(43, G + 1, 41))).getItem(3).isEmpty()
+                    && stands.size() == 1 && stands.getFirst().getItemBySlot(EquipmentSlot.CHEST).isEmpty() && stands.getFirst().getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET);
+        });
+        d.run(() -> {
+            put(41, G + 1, 41, Blocks.AIR.defaultBlockState());
+            put(43, G + 1, 41, Blocks.AIR.defaultBlockState());
+            for (var one : a().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(p(38, G + 1, 38)).inflate(24), one -> !(one instanceof net.minecraft.world.entity.player.Player))) {
+                if (one instanceof net.minecraft.world.entity.item.ItemEntity || one instanceof net.minecraft.world.entity.decoration.ArmorStand) {
+                    one.discard();
+                }
+            }
+            k1.player.getInventory().clearContent();
+            k1.player.getEnderChestInventory().clearContent();
+        });
     }
 
     private String newest(String reason) {

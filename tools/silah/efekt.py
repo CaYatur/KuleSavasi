@@ -145,8 +145,90 @@ def sis():
     kaydet(os.path.join(FX, 'sis.png'), im[..., :3], im[..., 3] / 255)
 
 
+def mermi_izleri():
+    """Duvardaki izler: satırlar taş, metal, tahta, yumuşak, cam; her birinin dört çeşidi. Kare başına 32 piksel."""
+    n = 32
+    X, Y = izgara(n)
+    R, T = np.hypot(X, Y), np.arctan2(Y, X)
+    satirlar = []
+    for s in range(5):
+        kareler = []
+        for k in range(4):
+            rng = np.random.default_rng(900 + s * 10 + k)
+            g = yumusak(n, 9, rng)
+            pur = rng.random((n, n))
+            faz = rng.uniform(0, 6.28, 4)
+            kenar = 1 + .16 * np.sin(T * 3 + faz[0]) + .12 * np.sin(T * 5 + faz[1]) + .10 * np.sin(T * 9 + faz[2]) + (g - .5) * .35
+            Q = R / kenar
+            # Işık yukarıdan: çukurun üst kenarı gölgede, alt kenarı aydınlık.
+            egim = np.clip(Y / np.maximum(R, .05), -1, 1)
+            rgb = np.zeros((n, n, 3))
+            a = np.zeros((n, n))
+
+            def sur(maske, renk, ort):
+                nonlocal rgb, a
+                ort = np.clip(ort, 0, 1) * maske
+                rgb = rgb * (1 - ort[..., None]) + np.asarray(renk, float) * np.ones((n, n, 1)) * ort[..., None] if a.max() > 0 else np.asarray(renk, float) * np.ones((n, n, 3))
+                a = a + (1 - a) * ort
+
+            def catlak(adet, r0, r1, kalin):
+                m = np.zeros((n, n), bool)
+                for c in range(adet):
+                    aci = faz[3] + c * 6.283 / adet + rng.uniform(-.35, .35)
+                    boy = r1 * rng.uniform(.65, 1)
+                    kir = rng.uniform(-.5, .5)
+                    d = np.angle(np.exp(1j * (T - aci - kir * (R - r0))))
+                    m |= (np.abs(d) * R < kalin) & (R > r0) & (R < boy)
+                return m
+
+            if s == 0:
+                sur(Q < .98, (30, 28, 26), np.clip((.98 - Q) * .5, 0, .26))
+                sur(catlak(5, .40, .96, .034), (24, 22, 21), .62)
+                ic = (Q < .60) & (Q >= .27)
+                ton = 176 + 46 * egim + (pur - .5) * 46
+                sur(ic, np.repeat(ton[..., None], 3, -1) * (1, .985, .95), .80)
+                sur((Q < .36) & (Q >= .24), (58, 54, 50), .9)
+                sur(Q < .27, (13, 12, 12), 1)
+            elif s == 1:
+                sur(Q < .95, (22, 22, 26), np.clip((.95 - R) * .9, 0, .5))
+                halka = (R < .47) & (R >= .25)
+                ton = 188 + 62 * egim + (pur - .5) * 22
+                sur(halka, np.repeat(ton[..., None], 3, -1) * (.97, 1, 1.03), .95)
+                sur(catlak(7, .42, .74, .040), (214, 220, 228), .55)
+                sur(R < .26, (9, 9, 11), 1)
+            elif s == 2:
+                # Lif boyunca yukarı aşağı açılan kıymıklar
+                en = np.abs(X) * 1.0
+                for c in range(9):
+                    x0 = rng.uniform(-.36, .36)
+                    boy = rng.uniform(.45, .96) * (1 - abs(x0))
+                    acik = c % 3 != 0
+                    sur((np.abs(X - x0) < .055) & (np.abs(Y - rng.uniform(-.12, .12)) < boy), (214, 178, 120) if acik else (62, 40, 22), .78)
+                D = np.hypot(X * 1.15, Y * .82) / kenar
+                sur(D < .44, (74, 47, 25), .9)
+                sur(D < .29, (17, 10, 6), 1)
+            elif s == 3:
+                sur(Q < .92, (26, 20, 14), np.clip((.92 - Q) * .95, 0, .5))
+                sur((Q < .92) & (pur > .80), (20, 15, 10), .5)
+                sur((Q < .56) & (egim > .35) & (Q > .30), (232, 220, 198), .24)
+                sur(Q < .34, (14, 11, 8), np.clip((.36 - Q) * 6, .55, .92))
+            else:
+                sur(R < .5, (226, 240, 246), .20)
+                sur(catlak(9, .10, 1.0, .030), (244, 252, 255), .92)
+                for r0 in (.36, .62):
+                    sur((np.abs(Q - r0) < .035) & (np.sin(T * 4 + faz[int(r0 * 4)]) > -.35), (236, 247, 252), .74)
+                sur((R < .24) & (pur > .3), (250, 255, 255), .9)
+                sur(R < .12, (30, 40, 46), .92)
+            a = np.where(a < .11, 0, a)
+            kareler.append(np.concatenate([np.clip(rgb, 0, 255), a[..., None] * 255], -1))
+        satirlar.append(np.concatenate(kareler, 1))
+    im = np.concatenate(satirlar, 0)
+    kaydet(os.path.join(FX, 'mermi_izi.png'), im[..., :3], im[..., 3] / 255)
+
+
 def main():
     sis()
+    mermi_izleri()
     durbun('scope_4x.png', 4)
     durbun('scope_8x.png', 8)
     kovan('shell_casing.png', (226, 178, 72), (176, 132, 46), False)

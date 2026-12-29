@@ -221,16 +221,21 @@ public final class GunViewmodelRenderer {
 
     private static void hand(Batch batch, Mat hand, Hands.Shape shape, Mat mirror, float[] elbow, boolean leftArm, Skin skin, int light) {
         boolean sleeve = leftArm ? skin.leftSleeve() : skin.rightSleeve();
-        batch.add(Hands.hand(shape, leftArm, skin.slim(), false), hand, light, 0xFFFFFFFF);
+        fist(batch, Hands.hand(shape, leftArm, skin.slim(), false), hand, light);
         // Kol, aynalanmamış göz uzayında bilekten dirseğe kurulur.
         float[] wrist = hand.point(shape.wrist[0], shape.wrist[1], shape.wrist[2]);
         float[] start = mirror.point(wrist[0], wrist[1], wrist[2]);
-        float half = 1.72F * GunPose.UNIT;
+        float half = 1.52F * GunPose.UNIT;
         batch.add(Hands.arm(start, elbow, half, leftArm, skin.slim(), false), mirror, light, 0xFFFFFFFF);
         if (sleeve) {
-            batch.add(Hands.hand(shape, leftArm, skin.slim(), true), hand, light, 0xFFFFFFFF);
+            fist(batch, Hands.hand(shape, leftArm, skin.slim(), true), hand, light);
             batch.add(Hands.arm(start, elbow, half, leftArm, skin.slim(), true), mirror, light, 0xFFFFFFFF);
         }
+    }
+
+    private static void fist(Batch batch, float[][] parts, Mat hand, int light) {
+        batch.add(parts[0], hand, light, 0xFFFFFFFF);
+        batch.add(parts[1], hand, light, 0xFFEBE4E2);
     }
 
     /** Oyuncuya dönük kare. */

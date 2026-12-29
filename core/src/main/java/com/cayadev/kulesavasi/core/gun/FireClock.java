@@ -7,15 +7,17 @@ package com.cayadev.kulesavasi.core.gun;
 public final class FireClock {
     /** Sunucunun erken gelen atışa tanıdığı pay (tick). */
     public static final double SERVER_EARLY = 2.0;
+    public static final double SERVER_LATE = 3.0;
     /**
-     * Geç gelen atışların sırasını koruduğu süre (tick). Ağ yarım saniye takılınca biriken atışlar birlikte gelir;
-     * hepsi kendi sırasına yazılır, hiçbiri yutulmaz. Ortalama hız yine aşılamaz.
+     * Ağ yarım saniye takılınca biriken atışlar birlikte gelir. Sırası gelmemiş olanlar yutulmaz, bu süre kadar bekletilip
+     * silahın kendi hızında atılır; hız hiçbir durumda aşılamaz.
      */
-    public static final double SERVER_LATE = 14.0;
+    public static final double HOLD = 14.0;
 
     private final double early;
     private final double late;
     private double next = Double.NEGATIVE_INFINITY;
+    private int held;
 
     private FireClock(double early, double late) {
         this.early = early;
@@ -40,9 +42,30 @@ public final class FireClock {
     }
 
     public void fired(double now, double interval) {
-        // Sunucuda ilk atış da gecikmiş olabilir: ardından gelenlere yer kalsın diye saat payı kadar geriden başlar.
-        double base = now - next < late ? next : early > 0 ? now - late : now;
+        double base = now - next < late ? next : now;
         next = base + interval;
+    }
+
+    /** Sırası gelmemiş atışı bekletir. Çok erkense veya sıra doluysa almaz. */
+    public boolean hold(double now, double interval) {
+        if (wait(now) + held * interval > HOLD) {
+            return false;
+        }
+        held++;
+        return true;
+    }
+
+    /** Bekleyen atışın sırası geldiyse onu düşer. */
+    public boolean release(double now) {
+        if (held <= 0 || !ready(now)) {
+            return false;
+        }
+        held--;
+        return true;
+    }
+
+    public void drop() {
+        held = 0;
     }
 
     public void delay(double now, double ticks) {
@@ -50,6 +73,7 @@ public final class FireClock {
     }
 
     public void reset() {
+        held = 0;
         next = Double.NEGATIVE_INFINITY;
     }
 }

@@ -77,8 +77,7 @@ final class V0100GunFeelTest {
                 }
             }
         }
-        // Gecikme payı bir kerelik kazançtır, hıza eklenmez.
-        assertTrue(cheated <= Gun.RIFLE.rpm() + 3 + FireClock.SERVER_LATE / interval, "hileli atış " + cheated);
+        assertTrue(cheated <= Gun.RIFLE.rpm() + 3, "hileli atış " + cheated);
     }
 
     /** Hareketsiz hedefe bütün mermiler isabet ederse kalkan ve 20 canın bitme süresi, saniye. armor: zırhın geçirdiği pay. */

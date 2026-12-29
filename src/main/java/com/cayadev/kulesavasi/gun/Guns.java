@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -125,9 +126,8 @@ public final class Guns {
         Vec3 direction;
 
         void add(Gun gun, double distance, HitZone zone, double penetration, Vec3 direction) {
-            double share = penetration / gun.pellets();
-            shield += gun.damage(distance) * share * (zone == HitZone.HEAD ? BulletShield.HEADSHOT_MULTIPLIER : zone == HitZone.LIMB ? 0.85 : 1.0);
-            health += gun.healthDamage(distance, zone) * share;
+            shield += com.cayadev.kulesavasi.core.gun.DamageTable.shield(gun, distance, zone) * penetration;
+            health += com.cayadev.kulesavasi.core.gun.DamageTable.health(gun, distance, zone) * penetration;
             this.distance = distance;
             this.direction = direction;
             hits++;
@@ -466,6 +466,7 @@ public final class Guns {
             long clock = nowTick(match, player);
             long rclock = reloadClock(player);
             Vec3 at = player.position();
+            tickHeld(player, hand);
             hand.speed = hand.lastPos == null ? 0 : Math.min(1, at.subtract(hand.lastPos).horizontalDistance());
             hand.lastPos = at;
             hand.bloom = SpreadModel.decay(hand.bloom);
@@ -496,6 +497,25 @@ public final class Guns {
         }
         if (match != null) {
             marks.values().forEach(list -> list.removeIf(mark -> mark.until() <= match.clock()));
+        }
+    }
+
+    /** Ağ takılınca birlikte gelen atışlar silahın kendi hızında çıkar. Silah değişti veya doldurma başladıysa düşer. */
+    private void tickHeld(ServerPlayer player, Hand hand) {
+        Gun held = GunItem.of(player.getMainHandItem());
+        for (Map.Entry<Gun, FireClock> entry : hand.clocks.entrySet()) {
+            FireClock timer = entry.getValue();
+            if (entry.getKey() != held || hand.reloading != null) {
+                timer.drop();
+                continue;
+            }
+            while (timer.release(now)) {
+                double before = timer.wait(now);
+                shoot(player);
+                if (timer.wait(now) <= before) {
+                    timer.drop();
+                }
+            }
         }
     }
 
@@ -858,6 +878,7 @@ public final class Guns {
         // Atış saati maçtan bağımsızdır: maç saati duraklayınca veya değişince silah takılmaz.
         FireClock timer = hand.clock(gun);
         if (!timer.ready(now)) {
+            timer.hold(now, gun.ticksPerShot(clock < hand.rapidUntil));
             return;
         }
         if (st.totalRounds() <= 0) {
@@ -934,16 +955,17 @@ public final class Guns {
             double radius = gun.pellets() > 1 && i == 0 ? 0 : Math.tan(Math.toRadians(spread)) * Math.sqrt(level.getRandom().nextDouble());
             Vec3 dir = look.add(right.scale(Math.cos(angle) * radius)).add(up.scale(Math.sin(angle) * radius)).normalize();
 
-            Ballistics.ShotHit hit = Ballistics.traceShot(level, player, match, state, gun, gunState, eye, dir, back, historySnap, allTargets);
+            List<net.minecraft.world.phys.BlockHitResult> marks = new ArrayList<>(2);
+            Ballistics.ShotHit hit = Ballistics.traceShot(level, player, match, state, gun, gunState, eye, dir, back, historySnap, allTargets, marks);
             if (i == 0) {
                 primaryEnd = hit.endPos();
             }
-            if (hit.hitSolidBlock() && hit.face() != null && hit.block() != null) {
-                CombatEventPayload hole = CombatEventPayload.bulletHole(hit.endPos().x, hit.endPos().y, hit.endPos().z,
-                        hit.face().ordinal(), gun.pellets() > 1, hit.block().getX(), hit.block().getY(), hit.block().getZ());
+            for (net.minecraft.world.phys.BlockHitResult mark : marks) {
+                Vec3 at = mark.getLocation();
+                BlockPos block = mark.getBlockPos();
+                CombatEventPayload hole = CombatEventPayload.bulletHole(at.x, at.y, at.z, mark.getDirection().ordinal(), markSize(gun), block.getX(), block.getY(), block.getZ());
                 for (ServerPlayer viewer : level.players()) {
-                    if (viewer.distanceToSqr(hit.endPos().x, hit.endPos().y, hit.endPos().z) <= 96 * 96
-                            && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
+                    if ((viewer == player || viewer.distanceToSqr(at) <= 128 * 128) && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
                         PacketDistributor.sendToPlayer(viewer, hole);
                     }
                 }
@@ -974,11 +996,28 @@ public final class Guns {
         shotFx(level, player, gun, suppressed, muzzle, primaryEnd);
     }
 
+    /** Atışın duyulduğu uzaklık, blok. */
+    private static final double HEARD = 192;
+    private static final double HEARD_QUIET = 48;
+
+    static double heard(GunState state) {
+        return state.suppressed() ? HEARD_QUIET : HEARD;
+    }
+
+    private static int markSize(Gun gun) {
+        return switch (gun.weaponClass()) {
+            case SHOTGUN -> CombatEventPayload.MARK_PELLET;
+            case PISTOL, SMG -> CombatEventPayload.MARK_LIGHT;
+            case SNIPER -> CombatEventPayload.MARK_HEAVY;
+            default -> CombatEventPayload.MARK_RIFLE;
+        };
+    }
+
     /** Atışı duyabilecek ve görebilecek herkese bildirir. Ateş eden kendi sesini ve alevini beklemeden üretir. */
     private static void shotFx(ServerLevel level, ServerPlayer player, Gun gun, boolean suppressed, Vec3 muzzle, Vec3 end) {
         CombatEventPayload shot = CombatEventPayload.shotFx(player.getId(), gun.key(), suppressed,
                 muzzle.x, muzzle.y, muzzle.z, end.x, end.y, end.z);
-        double reach = suppressed ? 48 : 192;
+        double reach = suppressed ? HEARD_QUIET : HEARD;
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(player) <= reach * reach && viewer.connection.hasChannel(CombatEventPayload.TYPE)) {
                 PacketDistributor.sendToPlayer(viewer, shot);
@@ -1128,7 +1167,7 @@ public final class Guns {
             if (gun.primary()) {
                 boolean taken = gun == Gun.SNIPER && match.members(state.team()).stream().anyMatch(mate -> mate != state && mate.gun() == Gun.SNIPER);
                 Component label = new ItemStack(ModItems.gun(gun)).getHoverName().copy().withStyle(state.gun() == gun ? ChatFormatting.GREEN : taken ? ChatFormatting.DARK_GRAY : ChatFormatting.WHITE);
-                buttons.add(new PagePayload.Entry(label, "silah " + gun.key(), "kulesavasi:gun_" + gun.key(), Component.translatable("kulesavasi.gun." + gun.key() + ".hint"),
+                buttons.add(new PagePayload.Entry(label, "silah " + gun.key(), "kulesavasi:gun_" + gun.key(), GunText.hint(gun),
                         choosing && !taken && state.gun() != gun, false));
             }
         }

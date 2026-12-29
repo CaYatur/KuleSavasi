@@ -4,7 +4,6 @@ import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.core.gun.GunState;
 import com.cayadev.kulesavasi.item.ModComponents;
 import java.util.function.Consumer;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -73,12 +72,6 @@ public final class GunItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-        GunState st = state(stack);
-        int cap = st.effectiveClip(gun);
-        String ammoText = st.chambered() ? (st.loaded() + "+1") : String.valueOf(st.loaded());
-        lines.accept(Component.translatable("kulesavasi.gun.loaded", ammoText, cap).withStyle(ChatFormatting.GRAY));
-        lines.accept(Component.translatable("kulesavasi.gun.caliber_mode",
-                gun.caliber(), Component.translatable("kulesavasi.firemode." + st.fireMode().key())).withStyle(ChatFormatting.GOLD));
-        lines.accept(Component.translatable("kulesavasi.gun.controls_hint").withStyle(ChatFormatting.DARK_AQUA));
+        GunText.tooltip(gun, state(stack)).forEach(lines);
     }
 }

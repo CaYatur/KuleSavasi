@@ -35,6 +35,12 @@ public record CombatEventPayload(
     public static final int KIND_SHOT_FX = 4;
     public static final int KIND_BULLET_HOLE = 5;
 
+    /** Duvardaki izin boyu. */
+    public static final int MARK_LIGHT = 0;
+    public static final int MARK_PELLET = 1;
+    public static final int MARK_RIFLE = 2;
+    public static final int MARK_HEAVY = 3;
+
     public static final int HIT_BODY = 0;
     public static final int HIT_SHIELD_BREAK = 1;
     public static final int HIT_HEADSHOT = 2;
@@ -94,9 +100,9 @@ public record CombatEventPayload(
     }
 
     /** Merminin katı bloğa çarptığı nokta, yüzey yönü ve blok konumu (istemci mermi izi çıkartması). */
-    public static CombatEventPayload bulletHole(double x, double y, double z, int face, boolean shotgun,
+    public static CombatEventPayload bulletHole(double x, double y, double z, int face, int size,
                                                 int bx, int by, int bz) {
-        return new CombatEventPayload(KIND_BULLET_HOLE, face, shotgun ? 1 : 0, bx, (float) x, (float) y, (float) z,
+        return new CombatEventPayload(KIND_BULLET_HOLE, face, size, bx, (float) x, (float) y, (float) z,
                 by, bz, 0, "", "", "");
     }
 

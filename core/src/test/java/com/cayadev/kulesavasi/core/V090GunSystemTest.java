@@ -126,7 +126,7 @@ final class V090GunSystemTest {
     void armorPlateRefillsBrokenAndDamagedShield() {
         BulletShield shield = new BulletShield();
         assertFalse(shield.addPoints(BulletShield.ARMOR_PLATE_RESTORE, 10));
-        shield.hit(10, 120); // breaks shield
+        shield.hit(10, BulletShield.FULL + 20); // breaks shield
         assertTrue(shield.down(20));
         assertTrue(shield.addPoints(BulletShield.ARMOR_PLATE_RESTORE, 20));
         assertFalse(shield.down(20));

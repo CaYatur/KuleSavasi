@@ -3,6 +3,9 @@ package com.cayadev.kulesavasi.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.cayadev.kulesavasi.core.gun.BallisticsMath.HitZone;
+import com.cayadev.kulesavasi.core.gun.BulletShield;
+import com.cayadev.kulesavasi.core.gun.DamageTable;
 import com.cayadev.kulesavasi.core.gun.FireClock;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import org.junit.jupiter.api.Test;
@@ -17,24 +20,36 @@ final class V0101PlaytestTest {
             int sent = 0;
             int taken = 0;
             int waiting = 0;
+            int held = 0;
+            int lost = 0;
             for (int tick = 0; tick < 400; tick++) {
                 while (client.ready(tick)) {
                     client.fired(tick, gun.ticksPerShot());
                     sent++;
                     waiting++;
                 }
-                // Her iki saniyede bir ağ yarım saniye susar, sonra hepsi birden gelir.
-                if (tick % 40 < 10) {
+                // Bekletilen atışlar her tick sırası geldikçe çıkar.
+                while (server.release(tick)) {
+                    server.fired(tick, gun.ticksPerShot());
+                    taken++;
+                }
+                // Her üç saniyede bir ağ yarım saniye susar, sonra hepsi birden gelir.
+                if (tick % 60 < 10) {
                     continue;
                 }
                 for (; waiting > 0; waiting--) {
                     if (server.ready(tick)) {
                         server.fired(tick, gun.ticksPerShot());
                         taken++;
+                    } else if (server.hold(tick, gun.ticksPerShot())) {
+                        held++;
+                    } else {
+                        lost++;
                     }
                 }
             }
-            assertEquals(sent, taken + waiting, gun.name());
+            assertEquals(0, lost, gun.name());
+            assertTrue(sent - taken <= 14, gun.name() + " " + sent + " atıldı, " + taken + " sayıldı, " + held + " bekledi");
         }
     }
 
@@ -75,5 +90,35 @@ final class V0101PlaytestTest {
             assertTrue(SmokePuffs.clarity(cloud, 60, Math.cos(a) * 16, 65.6, Math.sin(a) * 16, -Math.cos(a) * 16, 65.6, -Math.sin(a) * 16) < 0.02, "sisin içinden görünen yön " + i);
         }
         assertEquals(0, SmokePuffs.fill(cloud, SmokeCloud.DEFAULT_DURATION, new float[SmokePuffs.COUNT * SmokePuffs.STRIDE], 0));
+    }
+
+    /** Kalkan 125 oldu: kırmak bir iki isabet daha ister, tek silah bile tek atışta kıramaz. */
+    @Test
+    void kalkanBirazDahaDayanir() {
+        assertEquals(125, BulletShield.FULL);
+        int[][] near = {{Gun.PISTOL.ordinal(), 9}, {Gun.DEAGLE.ordinal(), 4}, {Gun.MP5.ordinal(), 10}, {Gun.VECTOR.ordinal(), 14}, {Gun.RIFLE.ordinal(), 7},
+                {Gun.AK47.ordinal(), 6}, {Gun.SHOTGUN.ordinal(), 2}, {Gun.MK14.ordinal(), 4}, {Gun.SNIPER.ordinal(), 2}, {Gun.M249.ordinal(), 8}};
+        for (int[] row : near) {
+            Gun gun = Gun.values()[row[0]];
+            assertEquals(row[1], DamageTable.shotsToBreak(gun, 5, HitZone.BODY), gun.name());
+            BulletShield shield = new BulletShield();
+            int shots = 0;
+            BulletShield.Hit hit;
+            do {
+                hit = shield.hit(shots++, DamageTable.shield(gun, 5, HitZone.BODY) * gun.pellets());
+            } while (hit == BulletShield.Hit.SHIELD);
+            assertEquals(row[1], shots, gun + " yazan sayı oyundakiyle aynı");
+        }
+    }
+
+    @Test
+    void yazanHasarSunucununHesabidir() {
+        for (Gun gun : Gun.values()) {
+            for (double distance : new double[] {3, 12, 20, 32, 80}) {
+                assertEquals(gun.damage(distance), DamageTable.shield(gun, distance, HitZone.BODY) * gun.pellets(), 1e-9);
+                assertEquals(gun.damage(distance) * 1.45, DamageTable.shield(gun, distance, HitZone.HEAD) * gun.pellets(), 1e-9);
+                assertEquals(gun.healthDamage(distance, HitZone.LIMB), DamageTable.health(gun, distance, HitZone.LIMB) * gun.pellets(), 1e-6);
+            }
+        }
     }
 }

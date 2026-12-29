@@ -6,6 +6,7 @@ import com.cayadev.kulesavasi.core.PlayerState;
 import com.cayadev.kulesavasi.core.PostKind;
 import com.cayadev.kulesavasi.core.Stat;
 import com.cayadev.kulesavasi.core.TeamColor;
+import com.cayadev.kulesavasi.core.gun.BulletShield;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.game.GameService;
 import com.cayadev.kulesavasi.game.Posts;
@@ -146,7 +147,7 @@ final class GunBattle {
             fire(k1);
         });
         int expectedAfter1 = Gun.PISTOL.clip(); // 15+1 -> 15
-        d.check("mermi kalkanı azaltır, cana dokunmaz", () -> shield(m1) < 90 && shield(m1) > 70 && m1.player.getHealth() == 20 && GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1);
+        d.check("mermi kalkanı azaltır, cana dokunmaz", () -> shield(m1) < BulletShield.FULL - 10 && shield(m1) > BulletShield.FULL - 30 && m1.player.getHealth() == 20 && GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1);
         d.run(() -> fire(k1));
         d.check("atış aralığından önce ateş etmez", () -> GunItem.loaded(k1.player.getMainHandItem()) == expectedAfter1);
         d.run(() -> {
@@ -179,13 +180,13 @@ final class GunBattle {
             aim(k1, m1);
             fire(k1);
         });
-        d.check("arkadaşı merminin önünü kesmez, zarar görmez", () -> shield(m1) < before - 10 && shield(k2) == 100);
+        d.check("arkadaşı merminin önünü kesmez, zarar görmez", () -> shield(m1) < before - 10 && shield(k2) == BulletShield.FULL);
         d.run(() -> k2.at(ox + 25, G + 1, 40));
     }
 
     private void shields() throws Exception {
         d.run(() -> ready(k1, Gun.RIFLE, 3, 20));
-        d.waitFor("kalkan dolar", 500, () -> shield(m1) == 100);
+        d.waitFor("kalkan dolar", 500, () -> shield(m1) == BulletShield.FULL);
         int ticks = breakShield(k1, m1, 200);
         d.note("tüfekle kalkan " + ticks + " tickte kırıldı");
         d.check("tüfek dolu kalkanı kırar", ticks >= 3 && ticks <= 100);
@@ -221,7 +222,7 @@ final class GunBattle {
         });
         d.check("dört saniye sonra elma yenir", () -> m1.player.isUsingItem());
         d.run(() -> m1.player.stopUsingItem());
-        d.waitFor("kalkan 20 saniye sonra dolar", 420, () -> shield(m1) == 100);
+        d.waitFor("kalkan 20 saniye sonra dolar", 420, () -> shield(m1) == BulletShield.FULL);
         d.run(() -> {
             m1.at(ox - 3, G + 1, 20);
             m1.player.setHealth(3);
@@ -244,7 +245,7 @@ final class GunBattle {
             ready(m1, Gun.PISTOL, -3, 20);
             GameService.get().guns().setAds(k1.player, true);
         });
-        d.waitFor("kalkan yeniden dolu", 700, () -> shield(m1) == 100 && m1.player.getHealth() == 20);
+        d.waitFor("kalkan yeniden dolu", 700, () -> shield(m1) == BulletShield.FULL && m1.player.getHealth() == 20);
         breakShield(k1, m1, 200);
         float health = d.get(() -> m1.player.getHealth());
         int rounds = d.get(() -> GunItem.loaded(k1.player.getMainHandItem()));
@@ -321,7 +322,7 @@ final class GunBattle {
         d.check("özel atış 25 saniye bekler", () -> k1.player.getDeltaMovement().z == 0);
         d.run(() -> ready(m1, Gun.SHOTGUN, -3, 20));
         d.run(() -> ready(k1, Gun.PISTOL, 3, 20));
-        d.waitFor("kırmızının kalkanı", 500, () -> shield(k1) == 100);
+        d.waitFor("kırmızının kalkanı", 500, () -> shield(k1) == BulletShield.FULL);
         int ticks = breakShield(m1, k1, 140);
         d.note("pompalı " + ticks + " tickte kırdı");
         d.check("pompalı yakında hızla kırar", ticks >= 10 && ticks <= 84);
@@ -329,7 +330,7 @@ final class GunBattle {
             ready(k1, Gun.SNIPER, 20, 20);
             ready(m1, Gun.PISTOL, -20, 20);
         });
-        d.waitFor("mavinin kalkanı", 500, () -> shield(m1) == 100);
+        d.waitFor("mavinin kalkanı", 500, () -> shield(m1) == BulletShield.FULL);
         d.run(() -> {
             GameService.get().guns().setAds(k1.player, true);
             GameService.get().guns().special(k1.player);
