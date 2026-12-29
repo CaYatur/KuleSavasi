@@ -121,6 +121,9 @@ final class CommandBattle {
         d.run(() -> k1.command("kule basla"));
         d.ticks(5);
         d.check("modun kendi komutları oyuncudan da çalışır", () -> m().phase() == Phase.BUILD && block(83, 104, 40) == Blocks.BEDROCK && block(0, Y, 40) != Blocks.AIR);
+        // /fill yüklenmemiş parçada kuraldan önce oyunun kendi hatasını verir.
+        d.console("execute in kulesavasi:arena run forceload add -100 0 100 90");
+        d.waitFor("arena parçaları", 600, () -> a().hasChunkAt(p(-95, Y, 85)) && a().hasChunkAt(p(95, Y, 5)) && a().hasChunkAt(p(40, Y, 40)));
         d.run(() -> k1.at(36, Y, 5));
         blocks();
         reading();
@@ -481,11 +484,6 @@ final class CommandBattle {
         ServerLevel world = d.server.overworld();
         int y = 150;
         d.run(() -> {
-            for (int x = 1190; x <= 1230; x += 8) {
-                for (int z = 1190; z <= 1230; z += 8) {
-                    world.getChunkAt(p(x, y, z));
-                }
-            }
             m1.at(1200, y, 1200);
             m1.command("kule bolge sec 1");
             m1.at(1210, y + 5, 1210);
@@ -493,7 +491,8 @@ final class CommandBattle {
             m1.command("kule bolge kur komutdeneme mavi");
             k1.at(1190, y, 1190);
         });
-        d.ticks(20);
+        d.console("forceload add 1185 1185 1225 1225");
+        d.waitFor("bölge parçaları", 600, () -> world.hasChunkAt(p(1190, y, 1205)) && world.hasChunkAt(p(1205, y, 1205)) && world.hasChunkAt(p(1220, y, 1220)));
         d.check("bölge kuruldu", () -> GameService.get().state().regions().regions().size() == 1);
         java.util.function.BiPredicate<Integer, Block> at = (x, block) -> world.getBlockState(p(x, y, 1205)).is(block);
         refused("başkasının bölgesine /fill çalışmaz", "fill 1190 150 1205 1205 150 1205 stone", "enemy_buffer", () -> at.test(1190, Blocks.AIR) && at.test(1205, Blocks.AIR));
