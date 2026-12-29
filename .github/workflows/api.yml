@@ -1,0 +1,39 @@
+name: Oyun arayüzü
+
+# Geçici: oyunun sınıf imzalarını günlüğe yazar.
+on:
+  push:
+    branches: [raunt-sonu-gosterisi]
+    paths: ['araclar/api.md']
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - run: |
+          ./gradlew compileJava --console=plain > /dev/null 2>&1 || true
+          find build ~/.gradle -name '*.jar' -size +15M | head -20
+          jar=$(find build/moddev -name 'neoforge-*.jar' | grep -v sources | head -1)
+          [ -n "$jar" ] || jar=$(find ~/.gradle build -name '*neoforge*.jar' -size +15M | head -1)
+          echo "JAR $jar"
+          cp=$(find ~/.gradle -name '*.jar' | tr '\n' ':')
+          unzip -l "$jar" | awk '{print $4}' | grep class > /tmp/list
+          while read -r kind what more; do
+            case "$kind" in
+              BUL) echo "== BUL $what"; grep -iE "$what" /tmp/list | head -60;;
+              SINIF) echo "== SINIF $what"; javap -protected -cp "$jar:$cp" "$what";;
+              KOD) echo "== KOD $what $more"; javap -c -p -cp "$jar:$cp" "$what" | awk -v m="$more" '/^  [a-zA-Z<].*[;{]$/ {show = ($0 ~ m)} show' | grep -vE '^ +[0-9]+: (aload|iload|dload|fload|astore|istore|dup|pop|nop)' | cut -c1-230 | head -260;;
+            esac
+          done < araclar/api.md
