@@ -39,6 +39,7 @@ public final class KuleConfig {
     public static final ModConfigSpec.BooleanValue HIDE_CHUNKS;
     public static final ModConfigSpec.BooleanValue CUSTOM_IMAGES;
     public static final ModConfigSpec.BooleanValue SHOW_WAR_HUD;
+    public static final ModConfigSpec.IntValue AIM_SENSITIVITY;
     public static final ModConfigSpec.BooleanValue HIDE_CLOSED;
     public static final ModConfigSpec.IntValue BACKUP_INTERVAL;
     public static final ModConfigSpec.IntValue BACKUP_KEEP;
@@ -82,6 +83,8 @@ public final class KuleConfig {
         HIDE_CHUNKS = B.comment("Yapımda rakip alan oyuncunun bilgisayarına hiç gönderilmez").define("hide_enemy_chunks", true);
         CUSTOM_IMAGES = B.comment("Oyun içi Resim Panosu bloklarında özel görsel yüklemeye izin verir").define("custom_images", true);
         SHOW_WAR_HUD = B.comment("Sol üstteki savaş durum panelini bu istemcide gösterir").define("show_war_hud", true);
+        AIM_SENSITIVITY = B.comment("Nişan alırken fare hızı, yüzde. 100: yakınlaşma ne olursa olsun ekrandaki hız aynı kalır. Bu istemcide geçerlidir")
+                .defineInRange("aim_sensitivity", 100, 20, 200);
         HIDE_CLOSED = B.comment("Savaşta rakip alandaki her yanı kapalı bloklar taş olarak gönderilir").define("hide_closed_blocks", true);
         BACKUP_INTERVAL = B.comment("Yapımda kendiliğinden yedek aralığı").defineInRange("backup_interval", 600, 30, 7200);
         BACKUP_KEEP = B.comment("Saklanan yedek sayısı, en eskisi silinir. Arşiv bu sayıya girmez, hiç silinmez").defineInRange("backup_keep", 100, 5, 1000);

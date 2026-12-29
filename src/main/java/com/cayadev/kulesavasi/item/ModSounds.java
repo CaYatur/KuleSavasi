@@ -7,7 +7,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Modun kendi katmanlı FPS ses paketi. Dosyaları tools/gen_gun_sounds.py üretir. */
+/** Modun kendi katmanlı FPS ses paketi. Silah seslerini tools/silah/ses.py, ötekileri tools/gen_gun_sounds.py üretir. */
 public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, KuleSavasi.ID);
 
@@ -46,6 +46,23 @@ public final class ModSounds {
     public static final Supplier<SoundEvent> SHELL_CLINK = sound("gun.shell_clink");
     public static final Supplier<SoundEvent> RELOAD = sound("gun.reload");
     public static final Supplier<SoundEvent> EMPTY = sound("gun.empty");
+
+    public static final Supplier<SoundEvent> SHELL_HULL = sound("gun.shell_hull");
+    public static final Supplier<SoundEvent> DRAW = sound("gun.draw");
+
+    // Atıştan sonra yayılan yankı
+    public static final Supplier<SoundEvent> TAIL_LIGHT = sound("gun.tail_light");
+    public static final Supplier<SoundEvent> TAIL_HEAVY = sound("gun.tail_heavy");
+    public static final Supplier<SoundEvent> TAIL_INDOOR = sound("gun.tail_indoor");
+
+    // Merminin çarptığı yüzey, yanından geçen ve seken mermi
+    public static final Supplier<SoundEvent> IMPACT_STONE = sound("gun.impact_stone");
+    public static final Supplier<SoundEvent> IMPACT_METAL = sound("gun.impact_metal");
+    public static final Supplier<SoundEvent> IMPACT_WOOD = sound("gun.impact_wood");
+    public static final Supplier<SoundEvent> IMPACT_SOFT = sound("gun.impact_soft");
+    public static final Supplier<SoundEvent> IMPACT_GLASS = sound("gun.impact_glass");
+    public static final Supplier<SoundEvent> WHIZ = sound("gun.whiz");
+    public static final Supplier<SoundEvent> RICOCHET = sound("gun.ricochet");
 
     // Bombalar & Zırh Plakası
     public static final Supplier<SoundEvent> GRENADE_PIN = sound("gun.grenade_pin");

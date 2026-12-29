@@ -65,14 +65,68 @@ def alev_yan(k):
     kaydet(os.path.join(FX, 'flash_side_%d.png' % k), ates(np.clip(h * 1.5, 0, 1)), piksel(np.clip(h * 2.4, 0, 1)))
 
 
+def durbun(ad, buyut):
+    n = 1024
+    c = (np.arange(n) + .5) - n / 2
+    X, Y = np.meshgrid(c, c)
+    R = np.hypot(X, Y) / (n / 2)
+    # Dışı kara, kenarı yumuşak gölge
+    a = np.clip((R - .955) / .012, 0, 1)
+    a = np.maximum(a, np.clip((R - .74) / .215, 0, 1) ** 2.6 * .92)
+    rgb = np.zeros((n, n, 3))
+    ic = R < .95
+    AX, AY = np.abs(X), np.abs(Y)
+    cizgi = np.zeros((n, n), bool)
+    if buyut == 4:
+        kalin = ((AY < 5) & (AX > 210)) | ((AX < 5) & (AY > 210))
+        ince = ((AY < 1.5) & (AX > 14)) | ((AX < 1.5) & (AY > 14))
+        cizgi |= kalin | ince
+        for k in range(1, 5):
+            cizgi |= (np.hypot(AX - k * 46, Y) < 5) | (np.hypot(X, AY - k * 46) < 5)
+    else:
+        cizgi |= ((AY < 1.5) & (AX > 10)) | ((AX < 1.5) & (AY > 10))
+        cizgi |= ((AY < 5) & (AX > 330)) | ((AX < 5) & (AY > 330) & (Y < 0))
+        for k in range(1, 9):
+            boy = 13 if k % 2 == 0 else 7
+            cizgi |= (np.abs(AX - k * 40) < 1.5) & (AY < boy)
+            cizgi |= (np.abs(AY - k * 40) < 1.5) & (AX < boy)
+        for k in (2, 4, 6, 8):              # aşağı doğru genişleyen düşüş çizelgesi
+            for j in range(1, k // 2 + 2):
+                cizgi |= (np.abs(Y - k * 40) < 1.5) & (np.abs(AX - j * 28) < 6)
+    a = np.where(cizgi & ic, np.maximum(a, .93), a)
+    rgb[cizgi & ic] = (12, 13, 15)
+    nokta = R * n / 2 < (4.2 if buyut == 4 else 3.2)
+    a = np.where(nokta, 1, a)
+    rgb[nokta] = (255, 44, 36)
+    kaydet(os.path.join(FX, ad), rgb, a)
+
+
+def kovan(ad, govde, dip, uzun):
+    im = np.zeros((8, 8, 4))
+    y0, y1 = 3, 5
+    x0, x1 = (0, 8) if uzun else (1, 7)
+    im[y0 - 1:y1 + 1, x0:x1] = (*govde, 255)
+    im[y0 - 1, x0:x1, :3] *= 1.18
+    im[y1, x0:x1, :3] *= .66
+    im[y0 - 1:y1 + 1, x0:x0 + 2] = (*dip, 255)
+    im[y1, x0:x0 + 2, :3] *= .7
+    if not uzun:
+        im[y0 - 1, x1 - 1] = im[y1, x1 - 1] = 0
+    kaydet(os.path.join(PAR, ad), im[..., :3], im[..., 3] / 255)
+
+
 def main():
+    durbun('scope_4x.png', 4)
+    durbun('scope_8x.png', 8)
+    kovan('shell_casing.png', (226, 178, 72), (176, 132, 46), False)
+    kovan('shell_hull.png', (196, 40, 34), (222, 176, 76), True)
     for k in range(4):
         alev_on(k)
         alev_yan(k)
     X, Y = izgara(64)
     R = np.hypot(X, Y)
     beyaz = np.full((64, 64, 3), 255.)
-    kaydet(os.path.join(FX, 'glow.png'), beyaz, np.clip(1 - R, 0, 1) ** 2)
+    kaydet(os.path.join(FX, 'glow.png'), beyaz, np.clip(1 - R, 0, 1) ** 2.6)
     X, Y = izgara(16)
     R = np.hypot(X, Y)
     kaydet(os.path.join(FX, 'reticle_dot.png'), np.full((16, 16, 3), 255.), np.clip((1 - R) * 1.8, 0, 1) ** 1.5)

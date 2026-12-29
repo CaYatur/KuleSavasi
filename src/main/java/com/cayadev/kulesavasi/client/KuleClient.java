@@ -96,6 +96,7 @@ public final class KuleClient {
         NeoForge.EVENT_BUS.register(RepairHud.class);
         NeoForge.EVENT_BUS.register(CloneControl.class);
         NeoForge.EVENT_BUS.register(BulletHoleDecals.class);
+        NeoForge.EVENT_BUS.register(GunFx.class);
     }
 
     public static HudPayload hud() {
@@ -140,8 +141,11 @@ public final class KuleClient {
     private static void registerParticles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.WHITE_SMOKE.get(), WhiteSmokeParticle.Provider::new);
         event.registerSpriteSet(ModParticles.INFERNO_FLAME.get(), InfernoFlameParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.SHELL_CASING.get(), ShellCasingParticle.Provider::new);
-        event.registerSpriteSet(ModParticles.BULLET_TRACER.get(), BulletTracerParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SHELL_CASING.get(), ShellCasingParticle::brass);
+        event.registerSpriteSet(ModParticles.SHELL_HULL.get(), ShellCasingParticle::hull);
+        event.registerSpriteSet(ModParticles.GUN_SMOKE.get(), GunParticle::smoke);
+        event.registerSpriteSet(ModParticles.IMPACT_DUST.get(), GunParticle::dust);
+        event.registerSpriteSet(ModParticles.IMPACT_SPARK.get(), GunParticle::spark);
     }
 
     /** 3. şahısta silah tutan oyunculara çift elli nişan (BOW_AND_ARROW / CROSSBOW_HOLD) duruşu verir. */

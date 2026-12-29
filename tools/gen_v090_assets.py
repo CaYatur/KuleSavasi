@@ -99,6 +99,8 @@ def make_tracer_particle(path):
 
 
 def draw_icon(path, rows, palette):
+    if os.path.basename(path).startswith("gun_"):
+        return  # silahlar 0.10.0'dan beri tools/silah/uret.py ile üretilir
     px = []
     for r in rows:
         row = []
@@ -109,6 +111,8 @@ def draw_icon(path, rows, palette):
 
 
 def write_item_model_2d(name):
+    if name.startswith("gun_"):
+        return
     item_def = os.path.join(ASSETS, "items", f"{name}.json")
     model_def = os.path.join(ASSETS, "models/item", f"{name}.json")
     os.makedirs(os.path.dirname(item_def), exist_ok=True)
@@ -139,11 +143,7 @@ def main():
     make_reticle(os.path.join(ASSETS, "textures/block/gun_reticle.png"))
     make_muzzle_flash(os.path.join(ASSETS, "textures/block/gun_muzzle_flash.png"))
 
-    # Particles
-    make_shell_particle(os.path.join(ASSETS, "textures/particle/shell_casing.png"))
-    make_tracer_particle(os.path.join(ASSETS, "textures/particle/bullet_tracer.png"))
-    write_particle_json("shell_casing")
-    write_particle_json("bullet_tracer")
+    # Kovan, duman ve kıvılcım: tools/silah/efekt.py
 
     P = {
         ".": (0, 0, 0, 0),

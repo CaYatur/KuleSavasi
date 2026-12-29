@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Kule Savasi v0.9.0 - Layered Realistic Procedural FPS Sound Suite Generator.
+Bomba, isabet ve zırh sesleri. Silahların kendi sesleri 0.10.0'dan beri tools/silah/ses.py ile üretilir.
 Generates punchy, multi-layered .ogg audio files using Python 3 stdlib + ffmpeg (libvorbis).
 """
 import json
@@ -255,42 +255,7 @@ def synth_armor_plate(seed):
 def main():
     print("Generating Kule Savasi v0.9.0 layered sound suite...")
     # Close gunshots (per caliber)
-    write_ogg("gun/pistol", synth_gunshot(0.32, 260, 75, 0.010, 0.045, 0.11, 2100, 101, 2.0))
-    write_ogg("gun/deagle", synth_gunshot(0.50, 210, 52, 0.016, 0.085, 0.20, 1650, 102, 2.6, 1.0, 1.0, 0.45))
-    write_ogg("gun/mp5", synth_gunshot(0.26, 280, 88, 0.009, 0.038, 0.09, 2400, 103, 1.9))
-    write_ogg("gun/vector", synth_gunshot(0.22, 310, 95, 0.008, 0.032, 0.08, 2700, 104, 1.85))
-    write_ogg("gun/rifle", synth_gunshot(0.42, 230, 62, 0.013, 0.068, 0.17, 1950, 105, 2.3))
-    write_ogg("gun/ak47", synth_gunshot(0.48, 195, 50, 0.015, 0.080, 0.20, 1550, 106, 2.5, 0.95, 1.0, 0.42))
-    write_ogg("gun/shotgun", synth_gunshot(0.62, 165, 38, 0.022, 0.115, 0.26, 1200, 107, 2.8, 1.0, 1.15, 0.50))
-    write_ogg("gun/mk14", synth_gunshot(0.52, 200, 52, 0.016, 0.085, 0.22, 1750, 108, 2.45))
-    write_ogg("gun/sniper", synth_gunshot(0.85, 155, 34, 0.024, 0.145, 0.38, 1400, 109, 3.0, 1.1, 1.2, 0.58))
-    write_ogg("gun/m249", synth_gunshot(0.40, 220, 58, 0.013, 0.065, 0.16, 2050, 110, 2.35))
-    write_ogg("gun/rpg_fire", synth_rpg(111))
-
-    # Suppressed variants
-    write_ogg("gun/suppressed_light", synth_suppressed(0.20, 145, 201))
-    write_ogg("gun/suppressed_rifle", synth_suppressed(0.24, 120, 202))
-    write_ogg("gun/suppressed_heavy", synth_suppressed(0.30, 95, 203))
-
-    # Distant echoes (>32 blocks)
-    write_ogg("gun/distant_light", synth_distant(0.55, 95, 0.22, 301))
-    write_ogg("gun/distant_rifle", synth_distant(0.75, 78, 0.32, 302))
-    write_ogg("gun/distant_heavy", synth_distant(1.05, 58, 0.45, 303))
-
-    # Reload & mechanical foley
-    write_ogg("gun/mag_out", synth_multi_click(0.26, [(0.0, [(1100, 0.5), (1850, 0.4)], 0.025, 0.8, 0.3), (0.07, [(680, 0.6)], 0.04, 0.6, 0.4)], 401))
-    write_ogg("gun/mag_in", synth_multi_click(0.28, [(0.0, [(420, 0.7), (980, 0.4)], 0.03, 0.85, 0.25), (0.055, [(1750, 0.6), (2600, 0.4)], 0.018, 0.9, 0.2)], 402))
-    write_ogg("gun/bolt_pull", synth_multi_click(0.24, [(0.0, [(1450, 0.5), (2900, 0.3)], 0.03, 0.8, 0.35), (0.09, [(1850, 0.6)], 0.02, 0.7, 0.25)], 403))
-    write_ogg("gun/bolt_release", synth_multi_click(0.22, [(0.0, [(1650, 0.7), (3100, 0.45), (520, 0.5)], 0.025, 1.0, 0.3)], 404))
-    write_ogg("gun/shotgun_shell", synth_multi_click(0.20, [(0.0, [(780, 0.5), (1560, 0.3)], 0.022, 0.75, 0.3), (0.045, [(1950, 0.5)], 0.015, 0.8, 0.2)], 405))
-    write_ogg("gun/shotgun_pump", synth_multi_click(0.32, [(0.0, [(620, 0.6), (1350, 0.4)], 0.03, 0.85, 0.4), (0.13, [(740, 0.65), (1620, 0.45)], 0.03, 0.95, 0.35)], 406))
-    write_ogg("gun/fire_mode_click", synth_click(0.09, [(2800, 0.7), (4100, 0.4)], 0.012, 407, 0.15))
-    write_ogg("gun/attach_snap", synth_multi_click(0.18, [(0.0, [(1900, 0.6), (3400, 0.4)], 0.015, 0.9, 0.2), (0.04, [(1250, 0.5)], 0.02, 0.6, 0.15)], 408))
-    write_ogg("gun/shell_clink", synth_click(0.14, [(4600, 0.6), (6200, 0.5), (3800, 0.3)], 0.028, 409, 0.05))
-    write_ogg("gun/empty", synth_click(0.10, [(2100, 0.7), (3500, 0.4)], 0.014, 410, 0.2))
-    write_ogg("gun/reload", synth_multi_click(0.34, [(0.0, [(920, 0.6)], 0.03, 0.8, 0.3), (0.14, [(1680, 0.65), (520, 0.5)], 0.025, 0.9, 0.25)], 411))
-
-    # Throwables & Armor plate
+    # Silah atışları, mekanizma, kovan ve çarpma sesleri: tools/silah/ses.py
     write_ogg("gun/grenade_pin", synth_multi_click(0.24, [(0.0, [(3200, 0.6), (4800, 0.4)], 0.02, 0.75, 0.15), (0.07, [(2400, 0.5)], 0.03, 0.6, 0.2)], 501))
     write_ogg("gun/grenade_bounce", synth_click(0.14, [(820, 0.6), (1680, 0.45), (2900, 0.25)], 0.024, 502, 0.2))
     write_ogg("gun/flash_bang", synth_gunshot(0.55, 290, 65, 0.012, 0.085, 0.24, 3400, 503, 2.7, 1.2, 0.9, 0.45))
@@ -305,60 +270,7 @@ def main():
     write_ogg("gun/hit_headshot", synth_multi_click(0.16, [(0.0, [(3450, 0.8), (5120, 0.6)], 0.022, 1.0, 0.1), (0.025, [(4100, 0.6)], 0.035, 0.8, 0.05)], 603))
     write_ogg("gun/hit_kill", synth_multi_click(0.20, [(0.0, [(2200, 0.7), (3300, 0.5)], 0.025, 0.9, 0.1), (0.045, [(2950, 0.75), (4400, 0.45)], 0.045, 0.95, 0.05)], 604))
 
-    # Update sounds.json preserving existing shield sounds
-    sound_keys = [
-        ("gun.pistol", "kulesavasi:gun/pistol"),
-        ("gun.deagle", "kulesavasi:gun/deagle"),
-        ("gun.mp5", "kulesavasi:gun/mp5"),
-        ("gun.vector", "kulesavasi:gun/vector"),
-        ("gun.rifle", "kulesavasi:gun/rifle"),
-        ("gun.ak47", "kulesavasi:gun/ak47"),
-        ("gun.shotgun", "kulesavasi:gun/shotgun"),
-        ("gun.mk14", "kulesavasi:gun/mk14"),
-        ("gun.sniper", "kulesavasi:gun/sniper"),
-        ("gun.m249", "kulesavasi:gun/m249"),
-        ("gun.rpg_fire", "kulesavasi:gun/rpg_fire"),
-        ("gun.suppressed_light", "kulesavasi:gun/suppressed_light"),
-        ("gun.suppressed_rifle", "kulesavasi:gun/suppressed_rifle"),
-        ("gun.suppressed_heavy", "kulesavasi:gun/suppressed_heavy"),
-        ("gun.distant_light", "kulesavasi:gun/distant_light"),
-        ("gun.distant_rifle", "kulesavasi:gun/distant_rifle"),
-        ("gun.distant_heavy", "kulesavasi:gun/distant_heavy"),
-        ("gun.mag_out", "kulesavasi:gun/mag_out"),
-        ("gun.mag_in", "kulesavasi:gun/mag_in"),
-        ("gun.bolt_pull", "kulesavasi:gun/bolt_pull"),
-        ("gun.bolt_release", "kulesavasi:gun/bolt_release"),
-        ("gun.shotgun_shell", "kulesavasi:gun/shotgun_shell"),
-        ("gun.shotgun_pump", "kulesavasi:gun/shotgun_pump"),
-        ("gun.fire_mode_click", "kulesavasi:gun/fire_mode_click"),
-        ("gun.attach_snap", "kulesavasi:gun/attach_snap"),
-        ("gun.shell_clink", "kulesavasi:gun/shell_clink"),
-        ("gun.reload", "kulesavasi:gun/reload"),
-        ("gun.empty", "kulesavasi:gun/empty"),
-        ("gun.grenade_pin", "kulesavasi:gun/grenade_pin"),
-        ("gun.grenade_bounce", "kulesavasi:gun/grenade_bounce"),
-        ("gun.flash_bang", "kulesavasi:gun/flash_bang"),
-        ("gun.flash_ring", "kulesavasi:gun/flash_ring"),
-        ("gun.molotov_shatter", "kulesavasi:gun/molotov_shatter"),
-        ("gun.smoke_hiss", "kulesavasi:gun/smoke_hiss"),
-        ("gun.armor_plate", "kulesavasi:gun/armor_plate"),
-        ("gun.hit_body", "kulesavasi:gun/hit_body"),
-        ("gun.hit_shield_break", "kulesavasi:gun/hit_shield_break"),
-        ("gun.hit_headshot", "kulesavasi:gun/hit_headshot"),
-        ("gun.hit_kill", "kulesavasi:gun/hit_kill"),
-        ("shield.hit", "kulesavasi:shield/hit"),
-        ("shield.break", "kulesavasi:shield/break"),
-    ]
-    data = {}
-    for key, path in sound_keys:
-        data[key] = {
-            "subtitle": f"subtitles.kulesavasi.{key}",
-            "sounds": [path],
-        }
-    with open(SOUNDS_JSON, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-    print(f"Done! Generated {len(sound_keys) - 2} .ogg files and updated sounds.json.")
+    print("Bitti. sounds.json tools/silah/ses.py ile yazılır.")
 
 
 if __name__ == "__main__":

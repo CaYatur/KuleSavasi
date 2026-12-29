@@ -1,161 +1,257 @@
 package com.cayadev.kulesavasi.client;
 
+import com.cayadev.kulesavasi.KuleConfig;
+import com.cayadev.kulesavasi.core.Phase;
+import com.cayadev.kulesavasi.core.gun.AmmoRules;
+import com.cayadev.kulesavasi.core.gun.FireClock;
 import com.cayadev.kulesavasi.core.gun.FireMode;
 import com.cayadev.kulesavasi.core.gun.Gun;
 import com.cayadev.kulesavasi.core.gun.GunState;
+import com.cayadev.kulesavasi.core.gun.RecoilPattern;
+import com.cayadev.kulesavasi.core.gun.SpreadModel;
 import com.cayadev.kulesavasi.gun.GunItem;
+import com.cayadev.kulesavasi.item.ModSounds;
 import com.cayadev.kulesavasi.net.ActionPayload;
+import com.cayadev.kulesavasi.net.GunPayload;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * TaCZ / CoD Seviyesi FPS Silah Animasyon & Kontrol Motoru:
- * - Sol tık = Ateş (Tam Otomatik / Seri / Tekli mod uyumlu, kesirli tick ateş hızı)
- * - Sağ tık = Matematiksel sıfır sapmalı göz hizalı ADS + optik FOV yakınlaştırma
- * - Yaylı geri tepme, kamera toparlanması, fare ataleti (sway), 8-şekilli yürüme salınımı,
- *   iniş darbesi (landing dip), taktik koşu, [Y] silah inceleme, sürgü/pompa/namlu alevi zamanlayıcıları!
+ * Silahın istemci beyni. Her karede bir kez çalışır: tetik, atış saati, geri tepme, nişan, doldurma saati ve
+ * görünümü oynatan yaylar burada ilerler. Tick'e bağlı hiçbir hareket yoktur, bu yüzden kare hızı ne olursa olsun akıcıdır.
  */
 public final class GunAnimator {
-    private static float adsProgress = 0F;
-    private static float prevAds = 0F;
-    private static boolean adsSent = false;
+    private static final double TICK = 1.0 / 20;
+    /** Hazır olmadan önce basılan tetik bu süre saklanır (saniye). */
+    private static final double CLICK_MEMORY = 0.22;
 
-    private static float sprintProgress = 0F;
-    private static float prevSprint = 0F;
+    private static long lastNanos;
+    /** İstemci saati, tick. Yalnız oyun durmamışken ilerler. */
+    private static double now;
 
-    private static float recoil = 0F;
-    private static float prevRecoil = 0F;
-    private static float recoilVel = 0F;
-    private static float rollKick = 0F;
-    private static float prevRollKick = 0F;
-    private static float sprayBloom = 0F;
-    private static float prevSprayBloom = 0F;
-    private static float cameraRecoverPitch = 0F;
+    private static Gun held;
+    private static int slot = -1;
+    private static FireClock clock = FireClock.client();
+    private static double clickAt = -99;
+    private static boolean attackWasDown;
+    private static boolean wantedFire;
+    private static final Deque<Double> BURST = new ArrayDeque<>();
 
-    // Fare ataleti (sway) + yürüme salınımı + iniş darbesi
-    private static float swayX = 0F, prevSwayX = 0F;
-    private static float swayY = 0F, prevSwayY = 0F;
-    private static float lastYaw = 0F, lastPitch = 0F;
-    private static float bobPhase = 0F, prevBobPhase = 0F;
-    private static float bobAmp = 0F, prevBobAmp = 0F;
-    private static float landDip = 0F, prevLandDip = 0F;
+    // Mermi öngörüsü: sunucudan onay gelmemiş atışlar
+    private static final Deque<Double> UNCONFIRMED = new ArrayDeque<>();
+    private static int seenRounds = -1;
+
+    private static double shotAt = -99;
+    private static double shotInterval = 2;
+    private static int shotIndex;
+    private static boolean tailDue;
+    private static double cycleAt = -99;
+    private static double cycleTicks = 1;
+    private static int cycleStage = 3;
+    private static double bloom;
+    private static float flashSpin;
+
+    private static boolean adsSent;
+    private static double ads;
+    private static double sprint;
+    private static double draw;
+    private static double inspectAt = -999;
+
+    // Kamera geri tepmesi
+    private static double pendingPitch;
+    private static double pendingYaw;
+    private static double owedPitch;
+    private static float lastPitch;
+    private static float lastYaw;
+
+    // Doldurma
+    private static double reloadAt = -1;
+    private static double reloadTicks = 1;
+    private static boolean tactical;
+    private static double shellAt;
+    private static double shellHold;
+    private static boolean reloadEnding;
+
+    private static final Spring KICK_BACK = new Spring(430, 30);
+    private static final Spring KICK_PITCH = new Spring(320, 24);
+    private static final Spring KICK_YAW = new Spring(260, 20);
+    private static final Spring KICK_ROLL = new Spring(260, 19);
+    private static final Spring SWAY_X = new Spring(130, 17);
+    private static final Spring SWAY_Y = new Spring(130, 17);
+    private static final Spring LAND = new Spring(150, 15);
+    private static final Spring CAMERA_ROLL = new Spring(300, 20);
+    private static double bobPhase;
+    private static double bobAmount;
     private static boolean wasOnGround = true;
-
-    // Mekanik zamanlayıcılar
-    private static int muzzleFlashTicks = 0;
-    private static int boltCycleTicks = 0;
-    private static int boltCycleMax = 12;
-    private static float inspectProgress = 0F;
-    private static float prevInspect = 0F;
-    private static boolean inspecting = false;
-
-    private static float drawProgress = 0F;
-    private static float prevDraw = 0F;
-    private static Gun lastGun = null;
-    private static boolean attackWasDown = false;
-    private static double clientFireAccum = 0.0;
-    private static int sprayDir = 1;
+    private static double fallSpeed;
 
     private GunAnimator() {
     }
 
+    // --- Başkalarının baktığı değerler
+
     public static boolean isAiming() {
-        return adsProgress > 0.35F;
+        return ads > 0.35;
     }
 
-    public static float ads(float partialTick) {
-        return Mth.lerp(partialTick, prevAds, adsProgress);
+    /** Nişana geçiş, yumuşatılmış 0..1. */
+    static float ads() {
+        return GunPose.ease((float) ads);
+    }
+
+    static boolean reloadingNow() {
+        return GunHud.isReloading();
+    }
+
+    static float reloadProgress() {
+        return reloadAt < 0 ? 0F : (float) Math.clamp((now - reloadAt) / reloadTicks, 0, 1);
+    }
+
+    static boolean laserOn() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || held == null || draw > .2 || Minecraft.getInstance().options.getCameraType().isFirstPerson() && scoped()) {
+            return false;
+        }
+        GunState state = GunItem.state(player.getMainHandItem());
+        return state != null && state.hasLaser() && held.supportsUnderbarrel() && !player.isSpectator();
+    }
+
+    /** 4x veya 8x dürbünden bakıyor. */
+    static boolean scoped() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || held == null || ads < .8) {
+            return false;
+        }
+        GunState state = GunItem.state(player.getMainHandItem());
+        return state != null && state.optic().scopeOverlay();
+    }
+
+    /** Sunucunun atışı dağıtacağı yarıçap, derece. Nişangâh bunu çizer. */
+    static double spread(LocalPlayer player, GunState state) {
+        double speed = Math.min(1, player.position().subtract(player.xOld, player.yOld, player.zOld).horizontalDistance());
+        return SpreadModel.degrees(held, state, ads, speed, player.onGround(), player.isShiftKeyDown(), player.isSprinting(), bloom);
+    }
+
+    static float shotPulse() {
+        return (float) Math.max(0, 1 - (now - shotAt) * TICK / .12);
     }
 
     public static void startInspect() {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && GunItem.of(player.getMainHandItem()) != null && !GunHud.isReloading()) {
-            inspecting = true;
-            inspectProgress = 0F;
-            prevInspect = 0F;
-        }
-    }
-
-    /** Dinamik CS nişangâhı için anlık sapma değeri (0..1+). */
-    public static float dynamicSpread(float partialTick) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        float bloom = Mth.lerp(partialTick, prevSprayBloom, sprayBloom);
-        if (player == null) {
-            return bloom;
-        }
-        ItemStack stack = player.getMainHandItem();
-        GunState st = GunItem.state(stack);
-        float laserTight = st != null && st.hasLaser() ? 0.60F : 1.0F;
-        double move = player.getDeltaMovement().horizontalDistance();
-        float moveFactor = (float) Math.min(1.0, move * 4.5);
-        float airFactor = player.onGround() ? 0F : 0.65F;
-        float crouchTight = player.isCrouching() ? 0.58F : 1.0F;
-        return (0.12F + moveFactor * 0.55F + airFactor + bloom * 0.85F) * crouchTight * laserTight;
-    }
-
-    public static void triggerRecoil(Gun gun, GunState state) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        float adsDamp = isAiming() ? 0.52F : 1.0F;
-        float pitchBase = state != null ? state.effectiveRecoilPitch(gun) : gun.recoilPitch();
-        float yawBase = state != null ? state.effectiveRecoilYaw(gun) : gun.recoilYaw();
-
-        float kick = Math.min(1.6F, 0.35F + pitchBase * 0.25F);
-        recoil = Math.min(1.8F, recoil + kick);
-        recoilVel = Math.min(0.48F, recoilVel + kick * 0.24F);
-        sprayDir = -sprayDir;
-        rollKick = sprayDir * Math.min(4.8F, 1.2F + yawBase * 2.5F) * adsDamp;
-        sprayBloom = Math.min(1.6F, sprayBloom + (gun.weaponClass() == Gun.WeaponClass.SHOTGUN ? 0.72F : 0.26F));
-        muzzleFlashTicks = 2;
-        inspecting = false;
-
-        if (gun.isBoltAction()) {
-            boltCycleMax = 16;
-            boltCycleTicks = 16;
-        } else if (gun.isPumpAction()) {
-            boltCycleMax = 12;
-            boltCycleTicks = 12;
-        }
-
-        if (player != null) {
-            float pitchKick = adsDamp * (pitchBase * (1.0F + sprayBloom * 0.18F));
-            float yawSway = adsDamp * sprayDir * yawBase;
-            player.setXRot(Math.max(-90F, player.getXRot() - pitchKick));
-            player.setYRot(player.getYRot() + yawSway);
-            cameraRecoverPitch = Math.min(6.5F, cameraRecoverPitch + pitchKick * 0.56F);
+        if (player != null && held != null && !GunHud.isReloading() && ads < .1) {
+            inspectAt = now;
         }
     }
 
     static void clear() {
-        adsProgress = prevAds = 0F;
+        held = null;
+        slot = -1;
+        reset();
+        ads = sprint = 0;
         adsSent = false;
-        sprintProgress = prevSprint = 0F;
-        recoil = prevRecoil = recoilVel = 0F;
-        rollKick = prevRollKick = 0F;
-        sprayBloom = prevSprayBloom = 0F;
-        cameraRecoverPitch = 0F;
-        swayX = prevSwayX = swayY = prevSwayY = 0F;
-        bobPhase = prevBobPhase = bobAmp = prevBobAmp = 0F;
-        landDip = prevLandDip = 0F;
-        muzzleFlashTicks = boltCycleTicks = 0;
-        inspectProgress = prevInspect = 0F;
-        inspecting = false;
-        drawProgress = prevDraw = 0F;
-        lastGun = null;
-        attackWasDown = false;
-        clientFireAccum = 0.0;
+        for (Spring spring : new Spring[] {KICK_BACK, KICK_PITCH, KICK_YAW, KICK_ROLL, SWAY_X, SWAY_Y, LAND, CAMERA_ROLL}) {
+            spring.reset();
+        }
+    }
+
+    private static void reset() {
+        clock = FireClock.client();
+        clickAt = shotAt = cycleAt = -99;
+        cycleStage = 3;
+        inspectAt = -999;
+        BURST.clear();
+        UNCONFIRMED.clear();
+        seenRounds = -1;
+        shotIndex = 0;
+        tailDue = false;
+        bloom = 0;
+        pendingPitch = pendingYaw = owedPitch = 0;
+        reloadAt = -1;
+        reloadEnding = false;
+        shellHold = 0;
+        wantedFire = false;
+    }
+
+    // --- Sunucudan gelen durum
+
+    /** Doldurma başladı, sürüyor veya bitti; ilerlemeyi istemci kendi saatiyle sayar. */
+    static void serverState(GunPayload before, GunPayload next) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || held == null) {
+            return;
+        }
+        GunState state = GunItem.state(player.getMainHandItem());
+        if (state == null) {
+            return;
+        }
+        if (next.reload() >= 0 && before.reload() < 0) {
+            tactical = next.reload() == 1;
+            reloadAt = now;
+            shellAt = now;
+            reloadEnding = false;
+            inspectAt = -999;
+            reloadTicks = held.shellByShell()
+                    ? Math.max(1, state.effectiveClip(held) - state.loaded()) * (double) state.effectiveShellTicks(held)
+                    : state.effectiveReloadTicks(held, tactical);
+        } else if (next.reload() < 0 && before.reload() >= 0) {
+            if (held.shellByShell()) {
+                reloadAt = -1;
+                if (!tactical && now - shotAt > 3) {
+                    startCycle(16);
+                    cycleStage = 3;
+                }
+            } else if (reloadProgress() > .8F) {
+                reloadEnding = true;
+            } else {
+                reloadAt = -1;
+                draw = Math.max(draw, .3);
+            }
+        } else if (next.reload() >= 0 && next.loaded() > before.loaded()) {
+            shellAt = now;
+        }
+    }
+
+    // --- Girişler
+
+    /** Tıklama, kareler ve tick'ler arasında kaybolmasın diye basıldığı anda yazılır. */
+    @SubscribeEvent
+    public static void onMouse(InputEvent.MouseButton.Post event) {
+        if (event.getAction() == InputConstants.PRESS && bound(Minecraft.getInstance().options.keyAttack, InputConstants.Type.MOUSE, event.getButton())) {
+            click();
+        }
+    }
+
+    private static boolean bound(KeyMapping key, InputConstants.Type type, int code) {
+        return key.getKey().getType() == type && key.getKey().getValue() == code;
+    }
+
+    private static void click() {
+        if (held != null && Minecraft.getInstance().gui.screen() == null) {
+            clickAt = now;
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -188,226 +284,459 @@ public final class GunAnimator {
         }
     }
 
+    // --- Kare
+
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onFrame(RenderFrameEvent.Pre event) {
+        long nanos = System.nanoTime();
+        double seconds = Math.clamp((nanos - lastNanos) / 1e9, 0, 0.1);
+        lastNanos = nanos;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        prevAds = adsProgress;
-        prevSprint = sprintProgress;
-        prevRecoil = recoil;
-        prevRollKick = rollKick;
-        prevSprayBloom = sprayBloom;
-        prevSwayX = swayX;
-        prevSwayY = swayY;
-        prevBobPhase = bobPhase;
-        prevBobAmp = bobAmp;
-        prevLandDip = landDip;
-        prevDraw = drawProgress;
-        prevInspect = inspectProgress;
-
-        // Sönümlü yay geri tepme fiziği
-        recoilVel = (recoilVel - recoil * 0.42F) * 0.56F;
-        recoil = Math.max(0F, recoil + recoilVel);
-        if (recoil < 0.005F && Math.abs(recoilVel) < 0.005F) {
-            recoil = 0F;
-            recoilVel = 0F;
-        }
-        rollKick *= 0.65F;
-        if (Math.abs(rollKick) < 0.02F) {
-            rollKick = 0F;
-        }
-        sprayBloom *= 0.80F;
-        if (sprayBloom < 0.005F) {
-            sprayBloom = 0F;
-        }
-        if (muzzleFlashTicks > 0) {
-            muzzleFlashTicks--;
-        }
-        if (boltCycleTicks > 0) {
-            boltCycleTicks--;
-        }
-
-        if (player == null) {
+        if (player == null || mc.level == null || mc.isPaused()) {
             return;
         }
+        now += seconds / TICK;
+        ItemStack stack = player.getMainHandItem();
+        Gun gun = player.isDeadOrDying() || player.isSpectator() ? null : GunItem.of(stack);
+        int selected = player.getInventory().getSelectedSlot();
+        if (gun != held || gun != null && selected != slot) {
+            switched(player, gun, selected);
+        }
+        GunState state = gun == null ? null : GunItem.state(stack);
+        if (state == null) {
+            aim(player, false, 6, seconds);
+            attackWasDown = mc.options.keyAttack.isDown();
+            lastPitch = player.getXRot();
+            lastYaw = player.getYRot();
+            return;
+        }
+        confirm(state);
+        if (reloadEnding && now - reloadAt >= reloadTicks) {
+            reloadAt = -1;
+            reloadEnding = false;
+        }
 
-        // Fare ataleti (mouse inertia sway)
-        float dYaw = Mth.wrapDegrees(player.getYRot() - lastYaw);
-        float dPitch = player.getXRot() - lastPitch;
-        lastYaw = player.getYRot();
+        boolean control = mc.gui.screen() == null && mc.mouseHandler.isMouseGrabbed() && !player.isSpectator();
+        mouse(player);
+        trigger(player, gun, state, control && mc.options.keyAttack.isDown(), control);
+        burst(player, gun, state);
+        cycle(player, gun);
+
+        boolean wantAds = control && !GunHud.isReloading() && draw < .5 && (mc.options.keyUse.isDown() || KuleClient.ADS.isDown());
+        if (wantAds) {
+            inspectAt = -999;
+        }
+        aim(player, wantAds, gun.adsTicks() / state.optic().adsSpeedMult(), seconds);
+        recoil(player, seconds);
+        move(player, seconds);
+
+        bloom = SpreadModel.decay(bloom, seconds / TICK);
+        draw = Math.max(0, draw - seconds / TICK / gun.drawTicks());
+        if (now - shotAt > RecoilPattern.RESET_TICKS) {
+            shotIndex = 0;
+        }
+        if (tailDue && now - shotAt > shotInterval + 1.2) {
+            tailDue = false;
+            if (!state.suppressed()) {
+                GunFx.tail(player, gun);
+            }
+        }
+        boolean running = control && !wantAds && !GunHud.isReloading() && player.isSprinting() && now - shotAt > 7 && now - inspectAt > 60;
+        sprint += ((running ? 1 : 0) - sprint) * (1 - Math.exp(-seconds * (running ? 9 : 16)));
         lastPitch = player.getXRot();
-        float targetSwayX = Mth.clamp(-dYaw * 0.0022F, -0.045F, 0.045F);
-        float targetSwayY = Mth.clamp(-dPitch * 0.0020F, -0.038F, 0.038F);
-        swayX += (targetSwayX - swayX) * 0.35F;
-        swayY += (targetSwayY - swayY) * 0.35F;
+        lastYaw = player.getYRot();
+    }
 
-        // 8-şekilli yürüme salınımı & iniş darbesi
-        double speed = player.getDeltaMovement().horizontalDistance();
-        boolean onGround = player.onGround();
-        if (onGround && !wasOnGround) {
-            landDip = 0.055F;
+    private static void switched(LocalPlayer player, Gun gun, int selected) {
+        held = gun;
+        slot = selected;
+        reset();
+        ads = 0;
+        if (adsSent) {
+            send(player, ActionPayload.ADS_OFF);
+            adsSent = false;
         }
-        wasOnGround = onGround;
-        landDip *= 0.72F;
-        float targetBob = onGround && speed > 0.02 ? (float) Math.min(1.0, speed * 5.0) : 0F;
-        bobAmp += (targetBob - bobAmp) * 0.22F;
-        bobPhase += onGround && speed > 0.02 ? (float) (speed * 2.2) : 0F;
+        draw = gun == null ? 0 : 1;
+        attackWasDown = Minecraft.getInstance().options.keyAttack.isDown();
+        if (gun != null) {
+            GunFx.local(player, ModSounds.DRAW.get(), .45F, gun.sidearm() ? 1.15F : 1F);
+        }
+    }
 
-        ItemStack heldStack = player.getMainHandItem();
-        Gun held = GunItem.of(heldStack);
-        if (held != lastGun || player.isDeadOrDying()) {
-            lastGun = player.isDeadOrDying() ? null : held;
-            drawProgress = (held == null || player.isDeadOrDying()) ? 0F : 1.0F;
-            adsProgress = prevAds = 0F;
-            if (adsSent && player.connection.hasChannel(ActionPayload.TYPE)) {
-                adsSent = false;
-                ClientPacketDistributor.sendToServer(new ActionPayload(ActionPayload.ADS_OFF));
+    /** Sunucudan gelen mermi sayısıyla kendi attıklarını eşleştirir. */
+    private static void confirm(GunState state) {
+        int rounds = state.totalRounds();
+        for (int gone = seenRounds - rounds; gone > 0 && !UNCONFIRMED.isEmpty(); gone--) {
+            UNCONFIRMED.pollFirst();
+        }
+        seenRounds = rounds;
+        while (!UNCONFIRMED.isEmpty() && now - UNCONFIRMED.peekFirst() > 20) {
+            UNCONFIRMED.pollFirst();
+        }
+    }
+
+    private static int rounds(GunState state) {
+        return Math.max(0, state.totalRounds() - UNCONFIRMED.size());
+    }
+
+    /** Sunucunun atışı kabul edeceği durum. Yerde, eli bağlı veya yapım aşamasında boşuna alev ve ses çıkmasın. */
+    private static boolean allowed(LocalPlayer player) {
+        if (player.getPose() == Pose.SWIMMING && !player.isInWater() || player.isSleeping()) {
+            return false;
+        }
+        var hud = KuleClient.hud();
+        return player.getAbilities().instabuild || !hud.phase().running() || hud.phase() == Phase.BATTLE;
+    }
+
+    private static void trigger(LocalPlayer player, Gun gun, GunState state, boolean down, boolean control) {
+        if (down && !attackWasDown && now - clickAt > 2) {
+            clickAt = now;
+        }
+        attackWasDown = down;
+        if (!control || !player.connection.hasChannel(ActionPayload.TYPE)) {
+            return;
+        }
+        boolean clicked = now - clickAt <= CLICK_MEMORY / TICK;
+        boolean auto = state.fireMode() == FireMode.AUTO;
+        if (!clicked && !(auto && down)) {
+            wantedFire = false;
+            return;
+        }
+        if (draw > .12 || !allowed(player) || !BURST.isEmpty()) {
+            return;
+        }
+        if (GunHud.isReloading() && !(gun.shellByShell() && state.loaded() > 0)) {
+            return;
+        }
+        for (int i = 0; i < 2 && clock.ready(now); i++) {
+            if (rounds(state) <= 0) {
+                // Boş: sunucu tık sesini çalar ve doldurmayı başlatır.
+                if (UNCONFIRMED.isEmpty() && !wantedFire) {
+                    wantedFire = true;
+                    send(player, ActionPayload.FIRE);
+                }
+                clock.delay(now, AmmoRules.DRY_FIRE_INTERVAL);
+                clickAt = -99;
+                return;
             }
-            cameraRecoverPitch = 0F;
-            attackWasDown = false;
-            clientFireAccum = 0.0;
-            inspecting = false;
-            inspectProgress = 0F;
-        } else if (drawProgress > 0F) {
-            drawProgress = Math.max(0F, drawProgress - 0.16F);
-        }
-
-        if (inspecting) {
-            inspectProgress += 0.025F;
-            if (inspectProgress >= 1.0F) {
-                inspecting = false;
-                inspectProgress = 0F;
-            }
-        }
-
-        boolean canControl = !player.isSpectator() && mc.gui.screen() == null && held != null;
-        boolean attackDown = canControl && mc.options.keyAttack.isDown();
-        boolean reloading = GunHud.isReloading();
-        GunState st = held == null ? null : GunItem.state(heldStack);
-
-        if (clientFireAccum > 0) {
-            clientFireAccum = Math.max(0.0, clientFireAccum - 1.0);
-        }
-
-        // Sol tık = Ateş! (Otomatik modda basılı tutunca kesintisiz tarama; tekli/seride tıklama başına atış; pompalı doldururken kesilebilir)
-        if (attackDown && st != null && player.connection.hasChannel(ActionPayload.TYPE)) {
-            boolean canInterrupt = reloading && held.shellByShell() && st.loaded() > 0;
-            if (!reloading || canInterrupt) {
-                boolean autoMode = st.fireMode() == FireMode.AUTO;
-                if ((!attackWasDown || autoMode) && clientFireAccum <= 0.05) {
-                    ClientPacketDistributor.sendToServer(new ActionPayload(ActionPayload.FIRE));
-                    clientFireAccum = held.ticksPerShot();
-                    if (st.totalRounds() > 0) {
-                        triggerRecoil(held, st);
-                    }
+            double rate = gun.ticksPerShot(GunHud.state().rapid());
+            boolean burst = state.fireMode() == FireMode.BURST;
+            clock.fired(now, burst ? gun.burstTicks(rate) : rate);
+            // Mermi son tick'teki değil, şu an bakılan yöne gitsin.
+            player.connection.send(new ServerboundMovePlayerPacket.Rot(player.getYRot(), player.getXRot(), player.onGround(), player.horizontalCollision));
+            send(player, ActionPayload.FIRE);
+            shoot(player, gun, state, rate);
+            if (burst) {
+                int left = Math.min(gun.burstSize() - 1, rounds(state));
+                for (int k = 1; k <= left; k++) {
+                    BURST.add(now + rate * k);
                 }
             }
+            clickAt = -99;
+            if (!auto || !down) {
+                return;
+            }
         }
-        attackWasDown = attackDown;
+    }
 
-        // Tetiği bırakınca pürüzsüz kamera toparlanması
-        if (!attackDown && cameraRecoverPitch > 0.01F) {
-            float step = Math.min(cameraRecoverPitch, Math.max(0.12F, cameraRecoverPitch * 0.24F));
-            player.setXRot(Math.min(90F, player.getXRot() + step));
-            cameraRecoverPitch -= step;
+    private static void burst(LocalPlayer player, Gun gun, GunState state) {
+        while (!BURST.isEmpty() && now >= BURST.peekFirst()) {
+            BURST.pollFirst();
+            shoot(player, gun, state, gun.ticksPerShot(GunHud.state().rapid()));
         }
+    }
 
-        // Sağ tık basılı tut = Gerçek Göz Hizalı ADS!
-        boolean wantAds = canControl && !reloading && (mc.options.keyUse.isDown() || KuleClient.ADS.isDown());
-        if (wantAds) {
-            inspecting = false;
-        }
-        float adsSpeed = st != null ? 0.34F * st.optic().adsSpeedMult() : 0.34F;
-        float targetAds = wantAds ? 1.0F : 0.0F;
-        adsProgress += (targetAds - adsProgress) * adsSpeed;
-        if (Math.abs(adsProgress - targetAds) < 0.008F) {
-            adsProgress = targetAds;
-        }
-        if (wantAds != adsSent && player.connection.hasChannel(ActionPayload.TYPE)) {
-            adsSent = wantAds;
-            ClientPacketDistributor.sendToServer(new ActionPayload(wantAds ? ActionPayload.ADS_ON : ActionPayload.ADS_OFF));
-        }
+    /** Atışın oyuncuya görünen ve duyulan yanı, beklemeden. */
+    private static void shoot(LocalPlayer player, Gun gun, GunState state, double rate) {
+        UNCONFIRMED.addLast(now);
+        shotAt = now;
+        shotInterval = rate;
+        inspectAt = -999;
+        reloadAt = gun.shellByShell() ? -1 : reloadAt;
+        flashSpin = player.getRandom().nextFloat();
+        boolean auto = state.fireMode() == FireMode.AUTO;
+        GunFx.ownShot(player, gun, state, !auto);
+        tailDue = auto;
 
-        boolean sprinting = canControl && !wantAds && !reloading && player.isSprinting();
-        float targetSprint = sprinting ? 1.0F : 0.0F;
-        sprintProgress += (targetSprint - sprintProgress) * 0.25F;
-        if (Math.abs(sprintProgress - targetSprint) < 0.01F) {
-            sprintProgress = targetSprint;
+        double eased = ads();
+        double steady = 1 - eased * .30;
+        double pitch = state.effectiveRecoilPitch(gun) * RecoilPattern.pitch(gun, shotIndex) * steady;
+        double yaw = state.effectiveRecoilYaw(gun) * RecoilPattern.yaw(gun, shotIndex) * steady;
+        double noise = .92 + player.getRandom().nextDouble() * .16;
+        pendingPitch += pitch * noise;
+        pendingYaw += yaw * noise;
+        shotIndex++;
+        bloom = SpreadModel.afterShot(gun, bloom);
+
+        double[] kick = switch (gun) {
+            case PISTOL -> new double[] {.020, 3.6, 1.6};
+            case DEAGLE -> new double[] {.034, 9.0, 3.2};
+            case MP5 -> new double[] {.012, .9, 1.0};
+            case VECTOR -> new double[] {.010, .6, .8};
+            case RIFLE -> new double[] {.017, 1.2, 1.3};
+            case AK47 -> new double[] {.024, 1.9, 2.0};
+            case SHOTGUN -> new double[] {.058, 7.0, 2.6};
+            case MK14 -> new double[] {.034, 3.2, 2.0};
+            case SNIPER -> new double[] {.062, 6.0, 2.8};
+            case M249 -> new double[] {.020, 1.3, 1.5};
+            case RPG7 -> new double[] {.070, 5.0, 3.0};
+        };
+        double side = yaw >= 0 ? 1 : -1;
+        KICK_BACK.kick(kick[0] * (1 - eased * .35));
+        KICK_PITCH.kick(kick[1] * (1 - eased * .62));
+        KICK_YAW.kick(-side * kick[1] * .22 * (1 - eased * .6));
+        KICK_ROLL.kick(-side * kick[2] * (1 - eased * .45));
+        CAMERA_ROLL.kick(side * Math.min(1.1, .10 + kick[0] * 14) * (.7 + player.getRandom().nextDouble() * .5));
+
+        if (gun.isBoltAction() || gun.isPumpAction()) {
+            startCycle(rate);
+        } else {
+            GunFx.ejectOwn(player, gun);
+        }
+    }
+
+    private static void startCycle(double ticks) {
+        cycleAt = now;
+        cycleTicks = ticks;
+        cycleStage = 0;
+    }
+
+    private static float cycleProgress() {
+        double t = (now - cycleAt) / cycleTicks;
+        return t < 0 || t >= 1 ? -1 : (float) t;
+    }
+
+    /** Pompa ve sürgü sesleri ile kovan, elin hareketiyle aynı anda. */
+    private static void cycle(LocalPlayer player, Gun gun) {
+        float t = cycleProgress();
+        if (t < 0) {
+            return;
+        }
+        if (gun.isPumpAction()) {
+            if (cycleStage == 0 && t > .20F) {
+                cycleStage = 1;
+                GunFx.local(player, ModSounds.SHOTGUN_PUMP.get(), .85F, 1F);
+            }
+            if (cycleStage == 1 && t > .43F) {
+                cycleStage = 3;
+                GunFx.ejectOwn(player, gun);
+            }
+        } else {
+            if (cycleStage == 0 && t > .20F) {
+                cycleStage = 1;
+                GunFx.local(player, ModSounds.BOLT_PULL.get(), .85F, 1F);
+            }
+            if (cycleStage == 1 && t > .46F) {
+                cycleStage = 2;
+                GunFx.ejectOwn(player, gun);
+            }
+            if (cycleStage == 2 && t > .54F) {
+                cycleStage = 3;
+                GunFx.local(player, ModSounds.BOLT_RELEASE.get(), .85F, 1F);
+            }
+        }
+    }
+
+    private static void aim(LocalPlayer player, boolean want, double ticks, double seconds) {
+        double step = seconds / TICK / Math.max(1, ticks);
+        ads = Math.clamp(ads + (want ? step : -step * 1.25), 0, 1);
+        if (want != adsSent && player.connection.hasChannel(ActionPayload.TYPE)) {
+            adsSent = want;
+            send(player, want ? ActionPayload.ADS_ON : ActionPayload.ADS_OFF);
+        }
+    }
+
+    // --- Geri tepme
+
+    /** Oyuncu namluyu kendi indiriyorsa, sonradan geri inecek pay o kadar azalır. */
+    private static void mouse(LocalPlayer player) {
+        double pulled = player.getXRot() - lastPitch;
+        if (pulled > 0) {
+            owedPitch = Math.max(0, owedPitch - pulled);
+        }
+    }
+
+    private static void recoil(LocalPlayer player, double seconds) {
+        double share = 1 - Math.exp(-seconds / .030);
+        double up = pendingPitch * share;
+        double side = pendingYaw * share;
+        pendingPitch -= up;
+        pendingYaw -= side;
+        double down = 0;
+        double rest = (now - shotAt) * TICK;
+        if (rest > Math.max(.10, shotInterval * TICK * 1.15) && owedPitch > .01) {
+            down = owedPitch * (1 - Math.exp(-seconds / .13));
+            owedPitch -= down;
+        }
+        owedPitch = Math.min(9, owedPitch + up * .62);
+        turn(player, side, down - up);
+    }
+
+    private static void turn(LocalPlayer player, double yaw, double pitch) {
+        if (Math.abs(yaw) > 1e-5 || Math.abs(pitch) > 1e-5) {
+            player.turn(yaw / .15, pitch / .15);
+        }
+    }
+
+    // --- Görünümün hareketi
+
+    private static void move(LocalPlayer player, double seconds) {
+        KICK_BACK.toward(0, seconds);
+        KICK_PITCH.toward(0, seconds);
+        KICK_YAW.toward(0, seconds);
+        KICK_ROLL.toward(0, seconds);
+        CAMERA_ROLL.toward(0, seconds);
+        LAND.toward(0, seconds);
+        double per = seconds < 1e-4 ? 0 : 1 / seconds;
+        double turnX = Mth.wrapDegrees(player.getYRot() - lastYaw) * per;
+        double turnY = (player.getXRot() - lastPitch) * per;
+        SWAY_X.toward(Math.clamp(-turnX * .00011, -.030, .030), seconds);
+        SWAY_Y.toward(Math.clamp(turnY * .00010, -.024, .024), seconds);
+
+        double speed = Math.min(1, player.position().subtract(player.xOld, player.yOld, player.zOld).horizontalDistance());
+        boolean ground = player.onGround();
+        if (ground && !wasOnGround) {
+            LAND.kick(Math.min(.045, .012 + fallSpeed * .05));
+        } else if (!ground && wasOnGround && player.getDeltaMovement().y > .1) {
+            LAND.kick(-.012);
+        }
+        if (!ground) {
+            fallSpeed = Math.max(0, -player.getDeltaMovement().y);
+        }
+        wasOnGround = ground;
+        double target = ground ? Math.min(1, speed / .22) : 0;
+        bobAmount += (target - bobAmount) * (1 - Math.exp(-seconds * 9));
+        bobPhase += speed / TICK * seconds * 1.55;
+        double hold = GunHud.isReloading() && held != null && held.shellByShell() ? 1 : 0;
+        shellHold += (hold - shellHold) * (1 - Math.exp(-seconds * 11));
+        if (shellHold < .004) {
+            shellHold = 0;
+        }
+    }
+
+    private static void send(LocalPlayer player, int action) {
+        if (player.connection.hasChannel(ActionPayload.TYPE)) {
+            ClientPacketDistributor.sendToServer(new ActionPayload(action));
+        }
+    }
+
+    // --- Kamera
+
+    private static double zoom(GunState state) {
+        double factor = Math.min(.92, state.optic().fovFactor());
+        return 1 + (factor - 1) * ads();
+    }
+
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || held == null || ads <= 0) {
+            return;
+        }
+        GunState state = GunItem.state(player.getMainHandItem());
+        if (state != null) {
+            event.setFOV((float) (event.getFOV() * zoom(state)));
         }
     }
 
     @SubscribeEvent
-    public static void onFov(ComputeFovModifierEvent event) {
+    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        if (held != null) {
+            event.setRoll(event.getRoll() + CAMERA_ROLL.get());
+        }
+    }
+
+    /** Yakınlaştıkça fare de o oranda yavaşlar; ekrandaki hız hep aynı kalır. Ayardaki yüzde bunun üstüne çarpılır. */
+    @SubscribeEvent
+    public static void onMouseSpeed(CalculatePlayerTurnEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || adsProgress <= 0.01F) {
+        if (player == null || held == null || ads <= 0) {
             return;
         }
-        ItemStack stack = player.getMainHandItem();
-        Gun held = GunItem.of(stack);
-        if (held == null) {
+        GunState state = GunItem.state(player.getMainHandItem());
+        if (state == null) {
             return;
         }
-        GunState st = GunItem.state(stack);
-        float targetFov = st.optic().fovFactor();
-        float factor = Mth.lerp(adsProgress, 1.0F, targetFov);
-        event.setNewFovModifier(event.getNewFovModifier() * factor);
+        double fov = Math.toRadians(Minecraft.getInstance().options.fov().get());
+        double same = Math.tan(fov * zoom(state) / 2) / Math.tan(fov / 2);
+        double wish = 1 + (KuleConfig.AIM_SENSITIVITY.get() / 100.0 - 1) * ads();
+        double scale = Math.cbrt(same * wish);
+        // Oyunun hız eğrisi (0,6 s + 0,2) küpüdür; çarpan küpün içinden geçirilir.
+        event.setMouseSensitivity(((event.getMouseSensitivity() * .6 + .2) * scale - .2) / .6);
+    }
+
+    // --- Çizim
+
+    static GunPose.View view(Gun gun, GunState state) {
+        GunPose.View v = new GunPose.View();
+        v.gun = gun;
+        v.state = state;
+        v.ads = ads();
+        v.sprint = (float) sprint;
+        v.draw = (float) draw;
+        double looked = (now - inspectAt) / 62;
+        v.inspect = looked >= 0 && looked < 1 ? (float) looked : 0;
+        v.kickBack = KICK_BACK.get();
+        v.kickUp = KICK_BACK.get() * .22F * (1 - v.ads);
+        v.kickPitch = KICK_PITCH.get();
+        v.kickYaw = KICK_YAW.get();
+        v.kickRoll = KICK_ROLL.get();
+        v.swayX = SWAY_X.get();
+        v.swayY = SWAY_Y.get();
+        v.land = LAND.get();
+        double t = now * TICK;
+        v.breathX = (float) (Math.cos(t * .84) * .0022);
+        v.breathY = (float) (Math.sin(t * 1.7) * .0034);
+        v.bobX = (float) (Math.cos(bobPhase) * .0090 * bobAmount);
+        v.bobY = (float) (-Math.abs(Math.sin(bobPhase)) * .0100 * bobAmount);
+        v.bobRoll = (float) (Math.cos(bobPhase) * 1.1 * bobAmount);
+        double since = (now - shotAt) * TICK;
+        double span = Math.min(.085, shotInterval * TICK * .9);
+        v.action = since < 0 || since > span ? 0 : (float) (since < span * .3 ? since / (span * .3) : 1 - (since - span * .3) / (span * .7));
+        v.flash = (float) Math.max(0, 1 - since / (gun.isLauncher() ? .10 : .055));
+        v.flashSpin = flashSpin;
+        v.trigger = attackWasDown ? 1 : 0;
+        v.cycle = cycleProgress();
+        if (reloadAt >= 0 && !gun.shellByShell()) {
+            v.reload = Math.min(.999F, reloadProgress());
+            v.reloadSeconds = (float) (reloadTicks * TICK);
+        }
+        v.tactical = tactical;
+        v.shellHold = (float) shellHold;
+        double shell = (now - shellAt) / Math.max(1, state.effectiveShellTicks(gun));
+        v.shell = (float) (shell - Math.floor(shell));
+        v.rounds = rounds(state);
+        v.empty = v.rounds <= 0;
+        v.leftHanded = Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT;
+        return v;
     }
 
     @SubscribeEvent
     public static void onRenderHand(RenderHandEvent event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || GunItem.of(player.getMainHandItem()) == null) {
+            return;
+        }
+        // Silah iki elle tutulur; öteki elin eşyası da çizilmez.
         if (event.getHand() != InteractionHand.MAIN_HAND) {
+            event.setCanceled(true);
             return;
         }
         ItemStack stack = event.getItemStack();
         Gun gun = GunItem.of(stack);
-        if (gun == null) {
+        GunState state = gun == null ? null : GunItem.state(stack);
+        if (state == null) {
             return;
         }
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-        // Vanilla el çizimini iptal et -> kendi eklemli 3B viewmodelimizi kamera kökeninden çiz!
         event.setCanceled(true);
-
-        float pt = event.getPartialTick();
-        float ads = Mth.lerp(pt, prevAds, adsProgress);
-        GunState st = GunItem.state(stack);
-
-        // 4x/8x dürbün tam ADS'deyken viewmodel gizlenir, keskin dürbün kaplaması çizilir!
-        if (st.optic().scopeOverlay() && ads > 0.85F) {
+        if (gun != held || state.optic().scopeOverlay() && ads() > .85F) {
             return;
         }
-
-        float kick = Mth.lerp(pt, prevRecoil, recoil);
-        float roll = Mth.lerp(pt, prevRollKick, rollKick);
-        float sprint = Mth.lerp(pt, prevSprint, sprintProgress);
-        float draw = Mth.lerp(pt, prevDraw, drawProgress);
-        float inspect = inspecting ? Mth.lerp(pt, prevInspect, inspectProgress) : 0F;
-        float sx = Mth.lerp(pt, prevSwayX, swayX);
-        float sy = Mth.lerp(pt, prevSwayY, swayY);
-        float phase = Mth.lerp(pt, prevBobPhase, bobPhase);
-        float amp = Mth.lerp(pt, prevBobAmp, bobAmp);
-        float bobX = Mth.cos(phase) * 0.012F * amp;
-        float bobY = Math.abs(Mth.sin(phase)) * 0.014F * amp;
-        float land = Mth.lerp(pt, prevLandDip, landDip);
-        float flashAlpha = muzzleFlashTicks > 0 ? Math.min(1.0F, (muzzleFlashTicks - pt * 0.5F) / 2.0F) : 0F;
-        float bolt = boltCycleTicks > 0 ? Mth.sin((boltCycleTicks / (float) Math.max(1, boltCycleMax)) * (float) Math.PI) : 0F;
-        boolean reloading = GunHud.isReloading();
-        float relProg = GunHud.reloadProgress();
-
-        GunViewmodelRenderer.render(
-                gun, st,
-                event.getPoseStack(),
-                event.getSubmitNodeCollector(),
-                event.getPackedLight(),
-                ads, kick, roll, sprint, draw, inspect,
-                relProg, reloading,
-                sx, sy, bobX, bobY, land,
-                flashAlpha, bolt,
-                player.tickCount + pt,
-                Minecraft.getInstance().options.mainHand().get() == HumanoidArm.LEFT,
-                player
-        );
+        PlayerSkin skin = player.getSkin();
+        GunViewmodelRenderer.Skin arms = player.isInvisible() ? null : new GunViewmodelRenderer.Skin(
+                skin.body().texturePath(), skin.model() == PlayerModelType.SLIM,
+                player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE), player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        GunViewmodelRenderer.render(view(gun, state), event.getPoseStack(), event.getSubmitNodeCollector(), event.getPackedLight(), arms);
     }
 }

@@ -13,20 +13,19 @@ import net.minecraft.util.RandomSource;
 /** Fiziksel olarak fırlayıp yerde seken pirinç / 12G kovan parçacığı. */
 public final class ShellCasingParticle extends SingleQuadParticle {
     private final float spinSpeed;
+    private final boolean hull;
     private boolean bounced = false;
 
-    private ShellCasingParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites, RandomSource random) {
+    private ShellCasingParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites, RandomSource random, boolean hull) {
         super(level, x, y, z, sprites.get(random));
         this.xd = vx;
         this.yd = vy;
         this.zd = vz;
+        this.hull = hull;
         this.gravity = 0.85F;
         this.hasPhysics = true;
-        this.quadSize = 0.048F;
+        this.quadSize = hull ? 0.062F : 0.044F;
         this.lifetime = 32 + random.nextInt(16);
-        this.rCol = 1.0F;
-        this.gCol = 0.88F;
-        this.bCol = 0.42F;
         this.spinSpeed = (random.nextBoolean() ? 1 : -1) * (0.35F + random.nextFloat() * 0.45F);
         this.roll = random.nextFloat() * 6.28F;
         this.oRoll = this.roll;
@@ -46,7 +45,7 @@ public final class ShellCasingParticle extends SingleQuadParticle {
                 bounced = true;
                 this.yd = -prevYd * 0.38;
                 this.onGround = false;
-                this.level.playLocalSound(this.x, this.y, this.z, ModSounds.SHELL_CLINK.get(), SoundSource.PLAYERS, 0.28F, 0.92F + this.random.nextFloat() * 0.2F, false);
+                this.level.playLocalSound(this.x, this.y, this.z, (hull ? ModSounds.SHELL_HULL : ModSounds.SHELL_CLINK).get(), SoundSource.PLAYERS, 0.28F, 0.92F + this.random.nextFloat() * 0.2F, false);
             }
         }
         float life = (float) this.age / Math.max(1, this.lifetime);
@@ -60,17 +59,19 @@ public final class ShellCasingParticle extends SingleQuadParticle {
         return Layer.TRANSLUCENT;
     }
 
-    public static final class Provider implements ParticleProvider<SimpleParticleType> {
-        private final SpriteSet sprites;
-
-        public Provider(SpriteSet sprites) {
-            this.sprites = sprites;
-        }
-
+    private record Provider(SpriteSet sprites, boolean hull) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z,
                                        double vx, double vy, double vz, RandomSource random) {
-            return new ShellCasingParticle(level, x, y, z, vx, vy, vz, sprites, random);
+            return new ShellCasingParticle(level, x, y, z, vx, vy, vz, sprites, random, hull);
         }
+    }
+
+    static ParticleProvider<SimpleParticleType> brass(SpriteSet sprites) {
+        return new Provider(sprites, false);
+    }
+
+    static ParticleProvider<SimpleParticleType> hull(SpriteSet sprites) {
+        return new Provider(sprites, true);
     }
 }

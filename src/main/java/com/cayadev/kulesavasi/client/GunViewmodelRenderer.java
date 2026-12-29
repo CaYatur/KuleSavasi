@@ -207,7 +207,7 @@ public final class GunViewmodelRenderer {
         side.add(tongue.done(), muzzle.rotZ(view.flashSpin * 360 + 20), LightCoordsUtil.FULL_BRIGHT, alpha | 0xFFFFFF);
         side.submit(pose, collector, KuleSavasi.id("textures/fx/flash_side_" + variant + ".png"), true);
         Batch halo = new Batch();
-        halo.add(facing(size * 2.6F), muzzle.move(0, 0, -.6), LightCoordsUtil.FULL_BRIGHT, (int) (fade * 95) << 24 | 0xFFC070);
+        halo.add(facing(size * 2.6F), muzzle.move(0, 0, -.6), LightCoordsUtil.FULL_BRIGHT, (int) (fade * 170) << 24 | 0xFFC070);
         halo.submit(pose, collector, GLOW, true);
     }
 
