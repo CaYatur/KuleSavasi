@@ -56,6 +56,10 @@ public final class ShowcaseClient {
         bare("kule-2");
         ask("tuzakmenu", 3000);
         shoot("menu-tuzak");
+        for (int i = 1; i < 6; i++) {
+            Thread.sleep(700);
+            shoot("menu-tuzak-" + i);
+        }
         close();
         Thread.sleep(500);
         shoot("tuzak-cekirdegi");
@@ -164,6 +168,11 @@ public final class ShowcaseClient {
         waitFor("sayfa " + name, 20, () -> mc().gui.screen() != null);
         Thread.sleep(1200);
         shoot(picture);
+        // Düğmeye sığmayan yazı kayar; tamamının göründüğü an seçilebilsin.
+        for (int i = 1; i < 8 && (name.equals("atolye")); i++) {
+            Thread.sleep(700);
+            shoot(picture + "-" + i);
+        }
         close();
         Thread.sleep(300);
     }
