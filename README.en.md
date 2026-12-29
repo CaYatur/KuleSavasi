@@ -4,6 +4,10 @@
 
 A Minecraft mod for groups of friends. Teams spend hours building towers without seeing each other, then the wall in the middle comes down and the battle starts. It works with 2 to 8 teams and as many rounds as you like.
 
+![The two teams' towers with the empty strip between them](docs/resimler/en/genel.jpg)
+
+<sub>The pictures are the game's own screenshots from 0.10.2, only made smaller. They come from an automated test match: a program laid out the towers, one real game window played, and the other players you see are test players.</sub>
+
 - **Building:** everyone is in creative mode, in their own area only. The enemy area is never even sent to your computer.
 - **Battle:** swords, bows, TNT, 11 guns, a trap system with 80 parts, clones and a siege cannon.
 - **Long fights:** running out of health doesn't kill you right away. You go down, get revived, get captured, get rescued.
@@ -39,6 +43,7 @@ Menus and messages are in English or Turkish, following your game's language. Co
 - [Keys](#keys)
 - [Commands and settings](#commands-and-settings)
 - [Building from source and documents](#building-from-source-and-documents)
+- [Licence](#licence)
 
 ## Installation
 
@@ -74,6 +79,10 @@ Everything is in the menu on the **K** key. The matching command is shown next t
 
 To try it alone, use `/kule basla tek` in step 3. In a normal match, friends who arrive while you are still building can join their team then.
 
+![The K menu of an operator during the battle](docs/resimler/en/menu.jpg)
+
+*The K menu of an operator during the battle*
+
 ## How a match goes
 
 | Phase | What happens |
@@ -85,6 +94,10 @@ To try it alone, use `/kule basla tek` in step 3. In a normal match, friends who
 | Battle | Goes on until one team is left |
 | Round end | The show, the awards and the summary |
 | Repairs | The wall returns and the towers stay as they are. Fix them, make them stronger, get ready again |
+
+![Building: in your own area, in creative mode](docs/resimler/en/yapim.jpg)
+
+*Building: in your own area, in creative mode*
 
 During repairs your guns, attachments and the battle gear in your chests are stored, and they come back when the battle opens. At the start of a round you only get what you are missing. The number of rounds is unlimited unless you set one.
 
@@ -144,6 +157,10 @@ You can go down once per life. The second time you die directly.
 
 **Captives:** a captive stays in the dungeon for 300 seconds, then dies. A teammate can break in and free them in 5 seconds.
 
+![A captive in the dungeon. The team builds the cell, the mod only provides the dungeon marker](docs/resimler/en/zindan.jpg)
+
+*A captive in the dungeon. The team builds the cell, the mod only provides the dungeon marker*
+
 **Dog tags:** dead players drop one. If a teammate brings it home within 120 seconds, the owner comes back for free.
 
 **Banners:** taking an enemy banner and bringing it to your base earns your team 2 respawns and 15 points.
@@ -157,6 +174,10 @@ You can go down once per life. The second time you die directly.
 ## Guns
 
 Everyone starts the battle with an **NT-9**, one gun they picked while building, and 2 clips. Pick yours on the My gun page of the **K** menu. The others come from the workshop.
+
+![The My gun page](docs/resimler/en/silah-secimi.jpg)
+
+*The My gun page*
 
 | Gun | Type | Clip | Rounds a minute | Damage near / far | Range | Fire modes | How to get it |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -173,6 +194,14 @@ Everyone starts the battle with an **NT-9**, one gun they picked while building,
 | **RK-7** | Rocket launcher | 1 rocket | 20 | 100 | 140 | Single | 100 points, comes with 2 rockets |
 
 Damage is what a body shot takes off the shield. Near means up to 12 blocks, far means beyond 32. In the game, hover over a gun or press **Z** for the full table.
+
+| ![Firing the TK-4. Shield on the left, ammo on the right](docs/resimler/en/ates.jpg) | ![Aiming with the holographic sight](docs/resimler/en/nisan.jpg) |
+| --- | --- |
+| Firing the TK-4. Shield on the left, ammo on the right | Aiming with the holographic sight |
+
+| ![Changing the magazine](docs/resimler/en/doldurma.jpg) | ![KX-338 with the 8x scope, on top of the enemy tower](docs/resimler/en/durbun.jpg) |
+| --- | --- |
+| Changing the magazine | KX-338 with the 8x scope, on top of the enemy tower |
 
 **Bullet shield:** everyone has a shield of 125. Bullets wear it down first and only then hurt you. Arrows and swords ignore it.
 
@@ -191,6 +220,10 @@ Damage is what a body shot takes off the shield. Near means up to 12 blocks, far
 | KX-338, DM-14 | Your next hit marks the target for 10 seconds |
 
 **Attachments (Z):** free, and you can swap them at any time.
+
+![The Z screen: attachments and the gun's numbers](docs/resimler/en/eklentiler.jpg)
+
+*The Z screen: attachments and the gun's numbers*
 
 | Slot | Choices |
 | --- | --- |
@@ -222,11 +255,19 @@ Damage is what a body shot takes off the shield. Near means up to 12 blocks, far
 
 All of them can be lit with flint and steel, fire, redstone or a dispenser. They push each other, so TNT cannons work.
 
+![The cloud of two smoke TNTs in the middle strip](docs/resimler/en/sis.jpg)
+
+*The cloud of two smoke TNTs in the middle strip*
+
 The **siege cannon** goes in your own area. One player loads it (20 seconds) and another fires it where they look. It takes siege shells, TNT, smoke TNT and fire TNT.
 
 ## Traps
 
 You design the traps yourself. A **trap core** takes a trigger and effects: the floor drops when someone runs, a cage closes when a chest is opened, the second person through gets launched into the air.
+
+![An enemy who stepped on a cage trap](docs/resimler/en/tuzak.jpg)
+
+*An enemy who stepped on a cage trap*
 
 - 20 triggers, 40 effects, 12 links and 8 covers. Cores connect to each other and to redstone.
 - A cover makes the core look like a wall, a floor, a chest or a door.
@@ -350,6 +391,10 @@ The bunker and the watchtower are open from the start of the battle. With two te
 
 After the last death the sirens go off, a bomb falls on the arena (18 seconds) and the winners take the stage (30 seconds).
 
+| ![The bomb scene](docs/resimler/en/bomba.jpg) | ![The winners' stage and the awards](docs/resimler/en/sahne.jpg) |
+| --- | --- |
+| The bomb scene | The winners' stage and the awards |
+
 - On stage, keys **1-6** make you dance: Halay, Zeybek, Horon (Turkish folk dances), Tower Stack, Victory, Pose. If you press nothing, you clap.
 - The music of the most valuable player (MVP) plays. On the My music page of the **K** menu, pick one of six built-in tunes or up to 45 seconds of your own MP3, OGG or WAV file.
 - Awards such as most kills, life saver, trap master and saboteur are shown.
@@ -427,4 +472,6 @@ Run `./gradlew build` with JDK 25. The mod file ends up in `build/libs`.
 | [Design](docs/PLAN.md) | The original design plan (Turkish) |
 | [0.10.3 notes](docs/SURUM-0.10.3.md) | What changed in the latest version (Turkish) |
 
-All rights reserved.
+## Licence
+
+All rights to this mod belong to ÇAĞAN TURGUT (CaYatur). You may download it from here, use it in your own game and on your own server, and share videos and pictures of you playing. Uploading it elsewhere, redistributing or selling it, using its files in other work or publishing a modified version needs written permission. Full text: [LICENSE](LICENSE)

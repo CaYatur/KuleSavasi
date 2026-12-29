@@ -98,6 +98,8 @@ Yalnız gerçek oyuncularla görülebilecekler:
 
 - `README.md` Türkçe, `README.en.md` İngilizcedir ve aynı bölümleri taşır. Ayrıntılar iki dilde ayrı sayfadadır: `docs/TUZAKLAR.md` ve `docs/TRAPS.en.md`, `docs/KOMUTLAR-VE-AYARLAR.md` ve `docs/COMMANDS-AND-SETTINGS.en.md`.
 - Bir tuş, komut, fiyat, silah sayısı veya ayar değişince iki dili de düzeltin. Sayıların kaynağı: `Gun`, `Good`, `Part`, `KuleConfig`, `KuleCommand`.
+- **Resimler:** `docs/resimler/tr` ve `docs/resimler/en`. Gerçek istemcinin kendi ekran görüntüleridir, 1280 noktaya küçültülür, başka işlem görmez. Çekimi `resimler` dalındaki `Showcase`, `ShowcaseClient` ve `resimler.yml` yapar: dala gönderince iki dilde deneme maçı oynanır, resimler `resim-cikti-tr` ve `resim-cikti-en` dallarına konur.
+- **Lisans:** kökteki `LICENSE`, `mod_license` ile aynı şeyi söyler (bütün hakları saklıdır). Depoda başkasından alınan tek dosya grubu Gradle sarmalayıcısıdır (`gradlew`, `gradlew.bat`, `gradle/wrapper`), o Apache 2.0 ile gelir. Dokuları, modelleri ve sesleri `araclar` ve `tools` altındaki programlar üretir.
 - `GunNamesTest` bu sayfaların hepsini tarar.
 
 ## 0.10.3: yazılar kodla aynı
