@@ -72,6 +72,7 @@ public final class Puppets {
     }
 
     private final List<One> all = new ArrayList<>();
+    private boolean told;
 
     Puppets(ClientLevel level, List<ShowPayloads.Star> stars) {
         for (ShowPayloads.Star star : stars) {
@@ -128,7 +129,7 @@ public final class Puppets {
             double z = center.z + place.z() + dance.x * Math.sin(turn) + dance.z * Math.cos(turn);
             one.actor.setPos(x, y, z);
             one.actor.setOldPosAndRot();
-            EntityRenderState state = dispatcher.extractEntity(one.actor, 1);
+            EntityRenderState state = read(dispatcher, one.actor);
             if (!(state instanceof AvatarRenderState avatar)) {
                 continue;
             }
@@ -149,6 +150,20 @@ public final class Puppets {
             avatar.shadowPieces.clear();
             avatar.setRenderData(POSE, dance);
             dispatcher.submit(avatar, camera, x - camera.pos.x, y - camera.pos.y, z - camera.pos.z, pose, collector);
+        }
+    }
+
+    /** Başka bir modun eklediği görünüm okunamazsa oyuncu çizilmez, oyun düşmez. */
+    private EntityRenderState read(EntityRenderDispatcher dispatcher, Actor actor) {
+        try {
+            return dispatcher.extractEntity(actor, 1);
+        } catch (RuntimeException e) {
+            if (!told) {
+                told = true;
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                KuleSavasi.LOGGER.error("Sahnedeki oyuncu çizilemedi: {} {}", cause, List.of(cause.getStackTrace()).stream().limit(6).toList(), e);
+            }
+            return null;
         }
     }
 
