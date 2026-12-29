@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.cayadev.kulesavasi.core.gun.BallisticsMath.HitZone;
+import com.cayadev.kulesavasi.core.gun.ArmorWear;
+import com.cayadev.kulesavasi.core.gun.BallisticsMath;
 import com.cayadev.kulesavasi.core.gun.BulletShield;
 import com.cayadev.kulesavasi.core.gun.DamageTable;
 import com.cayadev.kulesavasi.core.gun.FireClock;
@@ -119,6 +121,65 @@ final class V0101PlaytestTest {
                 assertEquals(gun.damage(distance) * 1.45, DamageTable.shield(gun, distance, HitZone.HEAD) * gun.pellets(), 1e-9);
                 assertEquals(gun.healthDamage(distance, HitZone.LIMB), DamageTable.health(gun, distance, HitZone.LIMB) * gun.pellets(), 1e-6);
             }
+        }
+    }
+
+    /** Takım setinin parçaları: miğfer, göğüslük, pantolon, bot (elmasla aynı). */
+    private static final int[] SET = {363, 528, 495, 429};
+
+    /**
+     * 5 dakikalık dövüş: planın varsayımıyla 200 gövde isabeti eşit aralıkla gelir (yavaş silahlarda atabildiği kadar).
+     *
+     * @return {kırılma sayısı, bir setin dayandığı dövüş}
+     */
+    private static double[] fight(Gun gun, boolean old) {
+        int length = 5 * 60 * 20;
+        int hits = (int) Math.min(200, length / Math.max(gun.ticksPerShot(), 1) / 2);
+        double full = old ? 100 : BulletShield.FULL;
+        BulletShield shield = new BulletShield();
+        int breaks = 0;
+        int toHealth = 0;
+        for (int i = 0; i < hits; i++) {
+            // Eski kalkan 100 puandı; aynı hesap için hasar orana çevrilir.
+            switch (shield.hit((long) i * length / hits, DamageTable.shield(gun, 8, BallisticsMath.HitZone.BODY) * gun.pellets() * BulletShield.FULL / full)) {
+                case BROKEN -> breaks++;
+                case HEALTH -> toHealth++;
+                default -> {
+                }
+            }
+        }
+        double fights = Double.MAX_VALUE;
+        for (int max : SET) {
+            // Eskiden cana değen her mermi parçanın 120'de birini, oyunun kendisi de 1 puan daha götürüyordu.
+            double wear = old ? (breaks + toHealth) * (Math.max(1, max / 120) + 1.0) : breaks * (double) ArmorWear.points(max, ArmorWear.PER_BREAK);
+            fights = Math.min(fights, max / wear);
+        }
+        return new double[] {breaks, fights};
+    }
+
+    @Test
+    void zirhBesDakikalikDovusleriCikarir() {
+        for (Gun gun : Gun.values()) {
+            if (gun.isLauncher()) {
+                continue;
+            }
+            double[] before = fight(gun, true);
+            double[] after = fight(gun, false);
+            System.out.printf("ölçüm zırh %s: 0.10.0'da bir set %.1f dövüş (%.0f kırılma), şimdi %.1f dövüş (%.0f kırılma)%n", gun, before[1], before[0], after[1], after[0]);
+            assertTrue(after[1] >= 4, gun + " " + after[1]);
+        }
+        double[] rifle = fight(Gun.RIFLE, true);
+        assertTrue(rifle[1] < 1, "eskiden bir set bir dövüşü çıkaramıyordu: " + rifle[1]);
+    }
+
+    @Test
+    void silahYipranmasiYuzdeBirdirVeZirhiYokEtmez() {
+        for (int max : SET) {
+            assertEquals(max / 100.0, ArmorWear.points(max, ArmorWear.PER_BREAK), 0.51);
+            assertEquals(max - 1, ArmorWear.afterBreak(max, max - 2));
+            assertEquals(max - 1, ArmorWear.afterBreak(max, max - 1));
+            assertTrue(ArmorWear.blast(max, 40) <= ArmorWear.points(max, 0.01));
+            assertEquals(1, ArmorWear.blast(max, 1));
         }
     }
 }

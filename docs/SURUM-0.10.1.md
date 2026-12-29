@@ -16,6 +16,12 @@
 ## Kalkan
 - Kalkanın canı 100'den 125'e çıktı. Yakından gövdeye M4 ile 6 yerine 7, AK ile 5 yerine 6, MP5 ile 8 yerine 10 isabette kırılır. Zırh plakası yine 50 can verir.
 
+## Zırh
+- Silahlar zırhı artık çok az yıpratır: kırılan her kalkan parçalardan yüzde 1 götürür, tek tek mermiler hiç götürmez. Eskiden cana değen her mermi yaklaşık yüzde 1 götürüyordu.
+- 5 dakikalık bir dövüş hesabında M4'e karşı bir set eskiden 1 dövüşü bile çıkaramıyordu, şimdi 6 dövüş dayanıyor. Kılıç ve ok yine eskisi gibi yıpratır.
+- Bir roket veya el bombası da parça başına en çok yüzde 1 yıpratır. Silah bir parçayı tamamen yok etmez.
+- Zırhın hasarı azaltması ve öldürme süresi değişmedi. Eski sürümde yıpranmış parçalar zırh tezgâhında onarılır.
+
 ## Yasaklı eşyalar
 - Yere atılan yasaklı eşya artık maç başlayınca kalmaz, yerden de alınamaz.
 - Hazır denetiminden sonra sandığa, fıçıya, huniye, çerçeveye veya zırh askısına saklanan yasaklı eşya da savaş açılırken temizlenir. Kutunun ve kesenin içindeki yalnız yasaklı olanlar silinir, serbest eşyana dokunulmaz.

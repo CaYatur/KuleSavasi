@@ -125,6 +125,7 @@ final class GunBattle {
         shooting();
         shields();
         everyBulletCounts();
+        armorWear();
         switching();
         reloads();
         specials();
@@ -238,6 +239,71 @@ final class GunBattle {
             m1.player.setHealth(20);
         });
         d.waitFor("m1 yeniden doğma koruması", 400, () -> st(m1).alive() && st(m1).protection() == 0);
+    }
+
+    /** Takım seti giyen birinde: kırılan kalkan her parçadan yüzde 1 götürür, tek tek mermiler götürmez, zırh yine korur. */
+    private void armorWear() throws Exception {
+        List<net.minecraft.world.entity.EquipmentSlot> slots = List.of(net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET);
+        d.run(() -> {
+            if (!st(m1).alive()) {
+                m1.command(st(m1).dead() ? "kule canlan" : "kule vazgec");
+            }
+        });
+        d.waitFor("zırh denemesi için hazır", 700, () -> st(m1).alive() && st(m1).protection() == 0 && shield(m1) == BulletShield.FULL);
+        d.run(() -> {
+            ready(k1, Gun.RIFLE, 3, 20);
+            ready(m1, Gun.PISTOL, -3, 20);
+            m1.wear(ModItems.HELMET.get(), slots.get(0));
+            m1.wear(ModItems.CHESTPLATE.get(), slots.get(1));
+            m1.wear(ModItems.LEGGINGS.get(), slots.get(2));
+            m1.wear(ModItems.BOOTS.get(), slots.get(3));
+            GameService.get().guns().setAds(k1.player, true);
+        });
+        breakShield(k1, m1, 200);
+        List<Integer> once = d.get(() -> slots.stream().map(slot -> m1.player.getItemBySlot(slot).getDamageValue()).toList());
+        d.note("kırılan kalkandan sonra yıpranma: " + once);
+        d.check("kırılan kalkan her parçayı yüzde 1 yıpratır", () -> slots.stream().allMatch(slot -> {
+            ItemStack piece = m1.player.getItemBySlot(slot);
+            return piece.getDamageValue() == com.cayadev.kulesavasi.core.gun.ArmorWear.points(piece.getMaxDamage(), 0.01);
+        }));
+        float health = d.get(() -> {
+            m1.player.setHealth(20);
+            return m1.player.getHealth();
+        });
+        int rounds = d.get(() -> GunItem.loaded(k1.player.getMainHandItem()));
+        for (int i = 0; i < 20; i++) {
+            d.run(() -> {
+                aim(k1, m1);
+                fire(k1);
+            });
+            d.ticks(1);
+        }
+        int fired = rounds - d.get(() -> GunItem.loaded(k1.player.getMainHandItem()));
+        float lost = health - d.get(() -> m1.player.getHealth());
+        d.note("zırhlıya " + fired + " mermi " + lost + " can götürdü");
+        d.check("cana işleyen mermiler zırhı yıpratmaz", () -> fired >= 8 && slots.stream().map(slot -> m1.player.getItemBySlot(slot).getDamageValue()).toList().equals(once));
+        d.check("zırh merminin hasarını yine azaltır", lost > 0 && lost < fired * 0.8F);
+        d.run(() -> {
+            slots.forEach(slot -> m1.player.setItemSlot(slot, ItemStack.EMPTY));
+            m1.player.setHealth(20);
+        });
+        // Roket: bir patlama parça başına en çok yüzde 1
+        d.run(() -> {
+            m1.wear(ModItems.HELMET.get(), slots.get(0));
+            m1.vulnerable();
+            com.cayadev.kulesavasi.gun.RpgRocketEntity rocket = com.cayadev.kulesavasi.gun.RpgRocketEntity.spawn(k1.player.level(), k1.player);
+            m1.player.hurtServer(k1.player.level(), k1.player.level().damageSources().explosion(rocket, k1.player), 18);
+            m1.vulnerable();
+            m1.player.setHealth(20);
+            m1.player.hurtServer(k1.player.level(), k1.player.level().damageSources().explosion(rocket, k1.player), 18);
+            rocket.discard();
+        });
+        d.check("bir roket miğferi en çok yüzde 1 yıpratır", () -> m1.player.getItemBySlot(slots.get(0)).getDamageValue() == 4);
+        d.run(() -> {
+            m1.player.setItemSlot(slots.get(0), ItemStack.EMPTY);
+            m1.player.setHealth(20);
+        });
     }
 
     /** Kalkan kırıkken taramanın her mermisi işler, darbe sonrası koruma yutmaz. */

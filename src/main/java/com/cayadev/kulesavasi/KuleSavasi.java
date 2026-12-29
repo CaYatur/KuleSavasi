@@ -62,6 +62,7 @@ public final class KuleSavasi {
         NeoForge.EVENT_BUS.register(FairPlay.class);
         NeoForge.EVENT_BUS.register(com.cayadev.kulesavasi.rules.Sweep.class);
         NeoForge.EVENT_BUS.register(Hands.class);
+        NeoForge.EVENT_BUS.register(com.cayadev.kulesavasi.gun.GunWear.class);
         NeoForge.EVENT_BUS.register(Blasts.class);
     }
 

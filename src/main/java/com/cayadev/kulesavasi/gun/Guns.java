@@ -144,7 +144,7 @@ public final class Guns {
     }
 
     /** Mermi hasarı: darbe sonrası korumaya takılmaz, savurmaz. Etiketleri veri klasöründedir. */
-    private static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, KuleSavasi.id("bullet"));
+    static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, KuleSavasi.id("bullet"));
 
     private static DamageSource bullet(ServerLevel level, ServerPlayer shooter) {
         return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter, shooter);
@@ -1098,6 +1098,7 @@ public final class Guns {
             level.sendParticles(shatter, victim.getX() + Math.cos(ang) * 0.7, victim.getY() + 1.0, victim.getZ() + Math.sin(ang) * 0.7, 2, 0.1, 0.35, 0.1, 0.05);
         }
         dealLethalDamage(level, victim, shooter, BulletShield.breakDamage());
+        GunWear.shieldBroken(victim);
         mark(match, state.team(), victimId, BREAK_GLOW);
         state.count(Stat.SHIELDS, 1);
         ItemStack held = shooter.getMainHandItem();
@@ -1122,12 +1123,6 @@ public final class Guns {
         victim.damageCooldownTime = 0;
         victim.hurtServer(level, bullet(level, shooter), amount);
         victim.damageCooldownTime = cooldown;
-        for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
-            ItemStack armor = victim.getItemBySlot(slot);
-            if (armor.isDamageableItem()) {
-                armor.setDamageValue(Math.min(armor.getMaxDamage() - 1, armor.getDamageValue() + Math.max(1, armor.getMaxDamage() / 120)));
-            }
-        }
     }
 
     private static void playLocal(ServerPlayer target, SoundEvent sound, float volume, float pitch) {
