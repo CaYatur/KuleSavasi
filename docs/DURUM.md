@@ -94,6 +94,17 @@ Yalnız gerçek oyuncularla görülebilecekler:
 - **Deneme:** `./gradlew runItestServer -Pitest=komut` (`CommandBattle`). Actions'ta `komut` işi önce WorldEdit olmadan, sonra gerçek WorldEdit dosyasıyla çalıştırır.
 - **Denetlenmeyen:** Blokları kendi yoluyla yazan başka yapı modları (Axiom, Effortless Building gibi). Sunucu dosyalarına erişen kişinin veri paketi işlevleri konsol sayılır.
 
+## README ve belge sayfaları
+
+- `README.md` Türkçe, `README.en.md` İngilizcedir ve aynı bölümleri taşır. Ayrıntılar iki dilde ayrı sayfadadır: `docs/TUZAKLAR.md` ve `docs/TRAPS.en.md`, `docs/KOMUTLAR-VE-AYARLAR.md` ve `docs/COMMANDS-AND-SETTINGS.en.md`.
+- Bir tuş, komut, fiyat, silah sayısı veya ayar değişince iki dili de düzeltin. Sayıların kaynağı: `Gun`, `Good`, `Part`, `KuleConfig`, `KuleCommand`.
+- `GunNamesTest` yalnız `README.md` ve bu dosyayı tarar, öteki sayfalar 0.10.2'de aynı kuralla elle denetlendi.
+- README yazılırken oyundaki yazılarla kod arasında bulunan farklar (kod değiştirilmedi, README kodu anlatır):
+  - Atölyede "Zırh Plakası (x2)" yazıyor, `Shop` bir tane veriyor.
+  - Tüfeğin özel hareketinde "iki kat hızlı ateş" yazıyor, `Gun.RAPID_FACTOR` 0,65 yani yaklaşık 1,5 kat.
+  - Rehberde "sağ tık (veya Z) nişan alır" yazıyor, Z eklenti ekranını açar.
+  - Sis yazıları 10 blok ve 20 saniye diyor, `SmokeCloud` 14 blok ve 23 saniye. Ateş TNT'si 10 saniye diyor, `Blasts` 14 saniye.
+
 ## Çalışma kuralı
 
 Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
