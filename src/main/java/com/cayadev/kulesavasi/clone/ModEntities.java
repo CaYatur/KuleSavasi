@@ -24,7 +24,7 @@ public final class ModEntities {
             builder -> builder.sized(0.35F, 0.35F).clientTrackingRange(96).updateInterval(1));
 
     public static final Supplier<EntityType<TargetDummyEntity>> TARGET_DUMMY = TYPES.registerEntityType("target_dummy", TargetDummyEntity::new, MobCategory.MISC,
-            builder -> builder.sized(0.6F, 1.975F).eyeHeight(1.7775F).clientTrackingRange(48).updateInterval(4));
+            builder -> builder.sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(96).updateInterval(4));
 
     private ModEntities() {
     }

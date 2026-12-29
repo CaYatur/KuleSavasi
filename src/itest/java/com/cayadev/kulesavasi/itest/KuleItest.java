@@ -305,6 +305,7 @@ public final class KuleItest {
     private void toss(net.minecraft.world.item.ItemStack stack) {
         var item = new net.minecraft.world.entity.item.ItemEntity(a(), 30.5, G + 1.5, 30.5, stack);
         item.setThrower(k1.player);
+        item.setPickUpDelay(600);
         a().addFreshEntity(item);
     }
 

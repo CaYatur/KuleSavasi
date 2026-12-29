@@ -2,6 +2,7 @@
 import glob, os
 from silahlar import GUNS, OPTIC, attachments
 from kit import Model
+import esyalar
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/main/resources/assets/kulesavasi')
 GRIPS = {}
@@ -40,6 +41,7 @@ def main():
             lo, hi = w.bounds()
             w.write_item(os.path.join(R, 'models/item/rpg_rocket.json'), 'kulesavasi:block/gun/roket_esya', third=.6, grip=tuple((lo + hi) / 2), gui=14.5)
         print(key, len(m.boxes), 'kutu,', n, 'eşya parçası')
+    esyalar.yaz(R)
 
 
 if __name__ == '__main__':
