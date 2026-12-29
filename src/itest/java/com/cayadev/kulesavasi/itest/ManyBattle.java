@@ -37,7 +37,7 @@ final class ManyBattle {
         }
         this.guest = new Bot(d.server, "misafir");
         // Lobi dünyasında doğan bir sümük misafiri öldürüp denemeyi bozabiliyordu.
-        guest.player.setInvulnerable(true);
+        guest.player.getAbilities().invulnerable = true;
     }
 
     private static GameService game() {
