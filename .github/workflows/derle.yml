@@ -114,14 +114,10 @@ jobs:
       - name: Komutlar, önce WorldEdit olmadan, sonra onunla
         run: |
           mkdir -p run/itest/mods
-          surum=$(sed -n 's/^minecraft_version=//p' gradle.properties)
-          we=$(sed -n 's/^worldedit_version=//p' gradle.properties)
-          curl -fsSL -G https://api.modrinth.com/v2/project/worldedit/version --data-urlencode 'loaders=["neoforge"]' --data-urlencode "game_versions=[\"$surum\"]" > run/surumler.json
-          jq -r '.[] | [.version_number, .version_type, .files[0].filename] | @tsv' run/surumler.json
-          jq -r --arg v "$we" '[.[] | select(.version_number | startswith($v))] | (map(select(.version_type == "release")) + .)[0].files[0] | .url, .hashes.sha512' run/surumler.json > run/dosya.txt
+          we=$(sed -n 's/^worldedit_file=//p' gradle.properties)
+          curl -fsSL "https://api.modrinth.com/v2/version/$we" | jq -r '.files[0] | .url, .hashes.sha512' > run/dosya.txt
           curl -fsSLo run/worldedit.jar "$(sed -n 1p run/dosya.txt)"
           echo "$(sed -n 2p run/dosya.txt)  run/worldedit.jar" | sha512sum -c
-          jq -r '.[0].id' run/surumler.json; unzip -l run/worldedit.jar | grep -E 'worldedit/WorldEdit.class|EditSessionEvent|eventbus/Subscribe'; exit 1
           for tur in yalin worldedit; do
             echo "== $tur"
             rm -rf run/itest/dunya run/itest/kulesavasi-yedek run/itest/sonuc.txt

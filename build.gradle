@@ -68,23 +68,15 @@ neoForge {
 }
 
 repositories {
-    // Yalnız WorldEdit'in herkese açık arayüzü; dağıtılan jar'a girmez, WorldEdit yoksa mod onsuz çalışır.
+    // WorldEdit'in dosyası yalnız derlerken görülür; dağıtılan jar'a girmez, WorldEdit yoksa mod onsuz çalışır.
     exclusiveContent {
-        forRepository {
-            maven {
-                name = 'EngineHub'
-                url = 'https://maven.enginehub.org/repo/'
-                // Yalnız iki jar gerekir, bağımlılık listesi okunmaz.
-                metadataSources { artifact() }
-            }
-        }
-        filter { includeGroupAndSubgroups 'com.sk89q' }
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
 }
 
 dependencies {
-    compileOnly("com.sk89q.worldedit:worldedit-core:${worldedit_version}") { transitive = false }
-    compileOnly("com.sk89q.worldedit:worldedit-neoforge-mc${minecraft_version}:${worldedit_version}") { transitive = false }
+    compileOnly("maven.modrinth:worldedit:${worldedit_file}") { transitive = false }
     compileOnly project(':core')
     itestCompileOnly project(':core')
 }
