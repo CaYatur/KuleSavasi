@@ -313,6 +313,8 @@ public final class ClientItest {
         report.note("gösteri başladı, oyuncu " + mean[0] + " " + mean[1] + ", dünya özeti " + world[0] + " " + world[1]);
         int most = 0;
         boolean song2 = false;
+        boolean effects = false;
+        boolean danced = false;
         int still = 0;
         for (int i = 0; i < 60 && get(com.cayadev.kulesavasi.client.show.ShowClient::running); i++) {
             most = Math.max(most, get(com.cayadev.kulesavasi.client.show.ShowClient::ruined));
@@ -321,6 +323,8 @@ public final class ClientItest {
             int[] counts = shoot("gosteri-" + (i < 10 ? "0" : "") + i);
             still += counts[3] > 200 ? 1 : 0;
             song2 |= line.endsWith("müzik true");
+            effects |= line.startsWith("BOMB") && !line.contains(" ses 0 ");
+            danced |= line.contains(" sahnede 2/2 ");
             report.note(line + " | " + mc().getFps() + " kare/sn | " + tones);
             if (line.startsWith("STAGE") && i % 3 == 0) {
                 get(() -> {
@@ -332,6 +336,8 @@ public final class ClientItest {
         }
         waitFor("gösterinin bitmesi", 60, () -> !com.cayadev.kulesavasi.client.show.ShowClient.running());
         report.check("patlama ekrandaki haritayı yıkar: " + most + " hücre", most > 2000);
+        report.check("sirenler ve patlama duyulur", effects);
+        report.check("kazananlar sahnede çizilir", danced);
         report.check("sahnede müzik çalar", song2);
         report.check("gösteride eksik doku yok", still == 0);
         Thread.sleep(1000);

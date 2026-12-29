@@ -73,6 +73,7 @@ public final class Puppets {
 
     private final List<One> all = new ArrayList<>();
     private boolean told;
+    private int drawn;
 
     Puppets(ClientLevel level, List<ShowPayloads.Star> stars) {
         for (ShowPayloads.Star star : stars) {
@@ -92,6 +93,11 @@ public final class Puppets {
                 one.changed = time;
             }
         }
+    }
+
+    /** Son karede çizilenler. */
+    int drawn() {
+        return drawn;
     }
 
     int size() {
@@ -119,6 +125,7 @@ public final class Puppets {
 
     void submit(StageScene scene, double time, double beat, Vec3 center, CameraRenderState camera, PoseStack pose, SubmitNodeCollector collector) {
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        drawn = 0;
         for (int i = 0; i < Math.min(all.size(), scene.places().size()); i++) {
             One one = all.get(i);
             StageScene.Place place = scene.places().get(i);
@@ -149,6 +156,7 @@ public final class Puppets {
             avatar.lightCoords = LightCoordsUtil.FULL_BRIGHT;
             avatar.shadowPieces.clear();
             avatar.setRenderData(POSE, dance);
+            drawn++;
             dispatcher.submit(avatar, camera, x - camera.pos.x, y - camera.pos.y, z - camera.pos.z, pose, collector);
         }
     }
