@@ -294,7 +294,6 @@ final class Showcase {
             d.run(() -> {
                 stand(friend, 40.8, 17, below.getZ() + 1.5, 43, 16.5, below.getZ() + 0.5);
                 friend.use(below, net.minecraft.core.Direction.UP);
-                friend.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
             });
             d.ticks(4);
         }

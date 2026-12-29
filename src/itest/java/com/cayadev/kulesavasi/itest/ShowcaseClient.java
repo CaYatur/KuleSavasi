@@ -3,7 +3,6 @@ package com.cayadev.kulesavasi.itest;
 import com.cayadev.kulesavasi.KuleSavasi;
 import com.cayadev.kulesavasi.client.GunRefitScreen;
 import com.cayadev.kulesavasi.client.show.ShowClient;
-import com.mojang.blaze3d.platform.InputConstants;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -89,7 +88,7 @@ public final class ShowcaseClient {
         fire(false);
         Thread.sleep(400);
         shoot("ates-son");
-        key(InputConstants.KEY_R);
+        key("key.kulesavasi.reload");
         for (int i = 0; i < 6; i++) {
             shoot("doldur-" + i);
         }
@@ -190,9 +189,13 @@ public final class ShowcaseClient {
         });
     }
 
-    private void key(int code) throws Exception {
+    private void key(String name) throws Exception {
         get(() -> {
-            KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(code));
+            for (KeyMapping mapping : mc().options.keyMappings) {
+                if (mapping.getName().equals(name)) {
+                    KeyMapping.click(mapping.getKey());
+                }
+            }
             return null;
         });
     }
