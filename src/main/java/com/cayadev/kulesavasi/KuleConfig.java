@@ -99,21 +99,12 @@ public final class KuleConfig {
         count("rounds", "Oynanacak raunt sayısı. 0 = kurucu bitirene kadar", 0, 0, 1000, (rules, value) -> rules.rounds = value);
         time("next_round_delay", "Raunt bitince tamire kendiliğinden geçiş", 20, 5, DAY, (rules, value) -> rules.nextRoundDelay = value);
         B.pop().push("reward");
-<<<<<<< HEAD
         count("kill", "Öldürmenin kazandırdığı hak", 1, 0, 1000, (rules, value) -> rules.killReward = value);
         count("kill_behind", "Geride olan takımın öldürmesi", 2, 0, 1000, (rules, value) -> rules.killRewardBehind = value);
         time("repeat_kill", "Aynı oyuncu bu süre içinde yeniden ölürse hak gelmez", 120, 0, DAY, (rules, value) -> rules.repeatKill = value);
-        time("idle_after", "Bu kadar süre kimse hasar almazsa şeritte hedef çıkar. 0 = kapalı", 600, 0, DAY, (rules, value) -> rules.idleAfter = value);
-        count("idle_reward", "Hareket hedefinin kazandırdığı hak", 2, 0, 1000, (rules, value) -> rules.idleReward = value);
-        time("idle_hold", "Hedefi tek başına tutma süresi", 30, 1, DAY, (rules, value) -> rules.idleHold = value);
-=======
-        count("kill", "Öldürmenin kazandırdığı hak", 1, 0, 10, (rules, value) -> rules.killReward = value);
-        count("kill_behind", "Geride olan takımın öldürmesi", 2, 0, 10, (rules, value) -> rules.killRewardBehind = value);
-        time("repeat_kill", "Aynı oyuncu bu süre içinde yeniden ölürse hak gelmez", 120, 0, 3600, (rules, value) -> rules.repeatKill = value);
         flag("objective", "Hedef Karakolu savaş başından beri ele geçirilebilir", true, (rules, value) -> rules.objective = value);
-        count("idle_reward", "Hedef Karakolu'nu her ele geçirmenin kazandırdığı hak", 2, 0, 10, (rules, value) -> rules.idleReward = value);
-        time("idle_hold", "Hedef Karakolu'nu ele geçirmek için tek başına tutma süresi", 30, 1, 600, (rules, value) -> rules.idleHold = value);
->>>>>>> origin/karakol-duzeltme
+        count("idle_reward", "Hedef Karakolu'nu her ele geçirmenin kazandırdığı hak", 2, 0, 1000, (rules, value) -> rules.idleReward = value);
+        time("idle_hold", "Hedef Karakolu'nu ele geçirmek için tek başına tutma süresi", 30, 1, DAY, (rules, value) -> rules.idleHold = value);
         B.pop().push("downed");
         flag("enabled", "Canı biten oyuncu önce yere düşer", true, (rules, value) -> rules.downed = value);
         time("time", "Dövüşte yerde kalma süresi", 30, 1, DAY, (rules, value) -> rules.downTime = value);
