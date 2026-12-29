@@ -442,6 +442,7 @@ final class Showcase {
 
     private void smoke() throws Exception {
         d.run(() -> {
+            me().getInventory().setItem(0, gun(Gun.RIFLE, Optic.HOLO, Muzzle.COMPENSATOR, Underbarrel.NONE));
             go(22.5, 1, 45.5, -10, 5, 42);
             stand(friend, 14, 1, 41.5, 0, 1.6, 41);
             stand(r1, -20, 1, 42.5, 17, 1.6, 45);
@@ -471,7 +472,7 @@ final class Showcase {
         });
         d.ticks(40);
         d.run(() -> stand(r1, 50.5, 1, 57.5, 54.5, 1.6, 58.5));
-        d.ticks(part == Part.CAGE ? 10 : 3);
+        d.ticks(part == Part.CAGE ? 10 : 6);
     }
 
     private void dungeon() throws Exception {

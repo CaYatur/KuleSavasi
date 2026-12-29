@@ -37,6 +37,8 @@ jobs:
             if unzip -l "$k" net/minecraft/world/entity/Entity.class > /dev/null 2>&1; then
               echo "kaynak $k"; mkdir -p /tmp/sinif; unzip -qo "$k" 'net/minecraft/world/entity/*' 'net/minecraft/client/gui/Gui*.class' 'net/minecraft/client/gui/Hud*.class' 'net/minecraft/client/Options.class' -d /tmp/sinif || true
               javap -c -p -cp /tmp/sinif net.minecraft.world.entity.Entity > /tmp/entity.txt || true
+              javap -p -cp /tmp/sinif net.minecraft.world.entity.MoveSimulationType || true
+              javap -c -p -cp /tmp/sinif net.minecraft.world.entity.item.PrimedTnt | grep -A4 getMoveSimulationType || true
               grep -n -B22 -A6 'logical side not permitted' /tmp/entity.txt || true
               grep -n -A12 'boolean \(canSimulateMovement\|isLocalInstanceAuthoritative\|isClientAuthoritative\|isLocalClientAuthoritative\)' /tmp/entity.txt || true
               for c in $(cd /tmp/sinif && grep -rl canSimulateMovement . | grep -v '\$' | sed 's#^./##; s#.class##' | head -30); do javap -c -p -cp /tmp/sinif "${c//\//.}" | grep -A8 'boolean canSimulateMovement' | sed "s#^#$c #" || true; done

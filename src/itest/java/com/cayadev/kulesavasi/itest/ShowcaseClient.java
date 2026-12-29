@@ -125,13 +125,13 @@ public final class ShowcaseClient {
         ask("sis2", 3000);
         shoot("sis-3");
         bare("sis-4");
-        for (String trap : new String[] {"kafes", "diken", "ates"}) {
+        for (String trap : new String[] {"diken", "ates", "kafes"}) {
             ask(trap, 0);
             for (int i = 0; i < 5; i++) {
                 shoot("tuzak-" + trap + "-" + i);
             }
             bare("tuzak-" + trap + "-son");
-            Thread.sleep(1500);
+            Thread.sleep(6500);
         }
         ask("zindan", 2500);
         shoot("zindan-1");
@@ -144,12 +144,12 @@ public final class ShowcaseClient {
         }
         ask("arsiv", 9000);
         waitFor("arşiv dünyası", 60, () -> mc().level != null && mc().level.dimension() == KuleSavasi.MUSEUM);
-        ask("arsivgoz", 9000);
+        ask("arsivgoz", 25000);
         shoot("arsiv-1");
         bare("arsiv-2");
-        ask("arsivgoz2", 6000);
+        ask("arsivgoz2", 12000);
         bare("arsiv-3");
-        ask("arsivgoz3", 6000);
+        ask("arsivgoz3", 9000);
         bare("arsiv-4");
         ask("arsivgoz4", 6000);
         bare("arsiv-5");
