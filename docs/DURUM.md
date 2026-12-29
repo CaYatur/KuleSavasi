@@ -107,7 +107,7 @@ Commit, sürüm notu ve dosyalarda ortak yazar veya atıf satırı bulunmaz.
 - **Arşivden Devam Et (Gez'den Ayrı):** Yanlışlıkla bitirilen maçlar için arşiv kayıtlarında tam maç durumu (takımlar, puanlar, haklar, raunt, aşama, kurallar) saklanır; `K → Arşiv` menüsündeki ayrı **Maça devam et** düğmesi veya `/kule arsiv devam <kayıt>` komutu ile maç kaldığı yerden devam ettirilebilir.
 - **Hedef Karakolu Savaş Başından Açık:** Hedef Karakolu artık `BATTLE` başlar başlamaz ele geçirilebilir (kilitli beklemez).
 
-## 0.10.0: silahların yenilenmesi (dal `silah-paketi`)
+## 0.10.0: silahların yenilenmesi (`main` dalında)
 
 Silahların bugünkü mantığı burada anlatıldığı gibidir; yukarıdaki silah satırları eskidir.
 
