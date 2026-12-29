@@ -266,8 +266,9 @@ final class CommandBattle {
             put(8, Y, 70, Blocks.STRUCTURE_BLOCK.defaultBlockState());
             k1.player.connection.handleSetStructureBlock(packet(far, StructureBlockEntity.UpdateType.SAVE_AREA, StructureMode.SAVE, -48, "deneme:rakip"));
             put(8, Y, 70, Blocks.AIR.defaultBlockState());
+            structure(StructureBlockEntity.UpdateType.LOAD_AREA, StructureMode.LOAD, 10, 1, "deneme:rakip");
         });
-        d.check("yapı bloğu rakibin kulesini kaydetmez", () -> d.server.getStructureManager().get(net.minecraft.resources.Identifier.parse("deneme:rakip")).isEmpty());
+        d.check("yapı bloğu rakibin kulesini kaydetmez", () -> block(44, Y, 70) == Blocks.AIR);
         d.console("kule yasak structure_block kapat");
         d.run(() -> put(34, Y, 70, Blocks.AIR.defaultBlockState()));
     }
